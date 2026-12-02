@@ -9,7 +9,7 @@ const transistor: ModuleManifest = {
   summary:
     "Draft podcast episodes as tasks that finish when you publish them, scheduled episodes on your calendar, and your downloads as a number.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "creative",
   madeFor: ["Podcasters", "Podcast producers", "Show editors"],
   sources: ["TRANSISTOR"],

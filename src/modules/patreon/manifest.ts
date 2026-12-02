@@ -8,7 +8,7 @@ const patreon: ModuleManifest = {
   name: "Patreon",
   summary: "How many patrons your Patreon campaign has, read every 6 hours.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "creative",
   madeFor: ["Creators", "Podcasters", "Artists"],
   sources: [],

@@ -6,7 +6,7 @@ const inbox: ModuleManifest = {
   summary:
     "A private address anything can send work to: Zapier, Make, n8n, a phone shortcut or a script. What arrives becomes tasks and calendar events.",
   defaultOn: false,
-  beta: true,
+  stage: "beta",
   shelf: "anything",
   madeFor: [
     "Automators",

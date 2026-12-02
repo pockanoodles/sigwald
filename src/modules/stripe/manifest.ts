@@ -9,7 +9,7 @@ const stripe: ModuleManifest = {
   summary:
     "Your balance, recurring revenue and last month's charges as numbers, and every dispute that needs an answer as a task due by Stripe's deadline.",
   defaultOn: false,
-  beta: true,
+  stage: "beta",
   shelf: "money",
   madeFor: ["Founders", "Indie hackers", "Online sellers"],
   sources: ["STRIPE"],

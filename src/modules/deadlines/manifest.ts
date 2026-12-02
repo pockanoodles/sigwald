@@ -9,7 +9,7 @@ const deadlines: ModuleManifest = {
   summary:
     "Turns a calendar link of due dates into tasks: Blackboard, Brightspace, Moodle and Gradescope export one, and so do grant, filing and league calendars.",
   defaultOn: false,
-  beta: true,
+  stage: "beta",
   shelf: "calendar",
   madeFor: [
     "Students",

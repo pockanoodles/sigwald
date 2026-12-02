@@ -9,7 +9,7 @@ const jobs: ModuleManifest = {
   summary:
     "New openings at the companies you follow, matched to your words, as tasks to apply to. Reads the Greenhouse, Lever and Ashby boards most careers pages run on.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "people",
   madeFor: [
     "Job seekers",

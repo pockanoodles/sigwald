@@ -10,6 +10,7 @@ import { prisma } from "@/lib/prisma";
 
 import {
   hiddenSourcesOf,
+  isOffered,
   moduleById,
   nextPosition,
   resolveModuleStates,
@@ -84,10 +85,20 @@ export function visibleSourceWhere(
   return { OR: [{ source: null }, { source: { notIn: [...hidden] } }] };
 }
 
+/** A change to a module the catalog doesn't offer this person (a parked one they've never used). */
+export class ModuleNotOfferedError extends Error {
+  constructor(readonly id: ModuleId) {
+    super(`${moduleById(id).name} is parked`);
+    this.name = "ModuleNotOfferedError";
+  }
+}
+
 /**
  * Turns a module on or off, or moves it in the rail. Turning one on for the
  * first time puts it at the end of the rail. Turning one off never deletes
- * anything it stored.
+ * anything it stored. A parked module someone has never used can't be
+ * changed at all (`ModuleNotOfferedError`): even a move would save a row and
+ * offer it to them.
  */
 export async function updateModule(
   userId: string,
@@ -96,6 +107,9 @@ export async function updateModule(
 ): Promise<ModuleState[]> {
   const states = await loadModuleStates(userId);
   const current = states.find((s) => s.id === id);
+  if (!isOffered(moduleById(id), current)) {
+    throw new ModuleNotOfferedError(id);
+  }
   const turningOn = change.on === true && !current?.on;
   const position =
     change.position ??

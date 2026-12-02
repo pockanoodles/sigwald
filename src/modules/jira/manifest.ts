@@ -9,7 +9,7 @@ const jira: ModuleManifest = {
   summary:
     "Issues assigned to you in Jira Cloud, as tasks with their priority and due date that finish themselves when the issue is done.",
   defaultOn: false,
-  beta: true,
+  stage: "beta",
   shelf: "engineering",
   madeFor: ["Engineers", "Product teams", "Project managers"],
   sources: ["JIRA"],

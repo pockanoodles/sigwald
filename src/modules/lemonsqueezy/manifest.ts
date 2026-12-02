@@ -9,7 +9,7 @@ const lemonsqueezy: ModuleManifest = {
   summary:
     "Your stores' revenue and sales, all time and over the last 30 days, as numbers.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "money",
   madeFor: ["Indie hackers", "Software sellers", "Creators"],
   sources: [],

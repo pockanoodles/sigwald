@@ -51,13 +51,16 @@ async function patchModule(
   return statesFrom(await res.json());
 }
 
+/** The server's answer as states. Only the modules it says they've saved become rows, so `saved` survives. */
 function statesFrom(body: { modules: ModuleListing[] }): ModuleState[] {
   return resolveModuleStates(
-    body.modules.map((m) => ({
-      moduleId: m.id,
-      enabled: m.on,
-      position: m.position,
-    }))
+    body.modules
+      .filter((m) => m.saved)
+      .map((m) => ({
+        moduleId: m.id,
+        enabled: m.on,
+        position: m.position,
+      }))
   );
 }
 
@@ -143,12 +146,16 @@ export const useModulesStore = create<ModulesStore>()(
         return {
           ...current,
           known: true,
+          // A cache from before `saved` existed has none: keep its rows so the
+          // rail doesn't flash empty; the server's answer corrects it.
           states: resolveModuleStates(
-            cached.map((s) => ({
-              moduleId: s.id,
-              enabled: s.on,
-              position: s.position,
-            }))
+            cached
+              .filter((s) => s.saved !== false)
+              .map((s) => ({
+                moduleId: s.id,
+                enabled: s.on,
+                position: s.position,
+              }))
           ),
         };
       },

@@ -8,7 +8,7 @@ const training: ModuleManifest = {
   defaultOn: false,
   shelf: "health",
   madeFor: ["Lifters", "Anyone training"],
-  beta: true,
+  stage: "beta",
   page: {
     href: "/training",
     keywords: [

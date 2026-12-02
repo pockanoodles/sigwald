@@ -9,7 +9,7 @@ const uptimerobot: ModuleManifest = {
   summary:
     "A task for each UptimeRobot monitor that is down, done when it is up again, with monitors up and 30-day uptime as numbers.",
   defaultOn: false,
-  beta: true,
+  stage: "beta",
   shelf: "engineering",
   madeFor: ["Agencies", "Indie hackers", "On-call engineers"],
   sources: ["UPTIMEROBOT"],

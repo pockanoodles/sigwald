@@ -6,7 +6,7 @@ const daylight: ModuleManifest = {
   summary:
     "Golden and blue hour where you shoot, on your calendar every day, worked out on this machine.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "calendar",
   madeFor: ["Photographers", "Filmmakers", "Runners", "Outdoor crews"],
   sources: [],

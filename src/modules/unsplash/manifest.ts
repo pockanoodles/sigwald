@@ -9,7 +9,7 @@ const unsplash: ModuleManifest = {
   summary:
     "Your Unsplash photo downloads and views over the last 30 days, and your downloads of all time, as numbers.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "creative",
   madeFor: ["Photographers", "Visual artists"],
   sources: [],

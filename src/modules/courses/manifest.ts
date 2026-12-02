@@ -6,6 +6,7 @@ const courses: ModuleManifest = {
   summary:
     "Your Canvas courses: assignments ranked by what they're worth, with grades, files and announcements.",
   defaultOn: false,
+  stage: "ready",
   shelf: "learning",
   madeFor: ["Students on Canvas"],
   page: {

@@ -9,7 +9,7 @@ const zotero: ModuleManifest = {
   summary:
     "The papers you tagged to read as tasks, finished when you take the tag off in Zotero.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "research",
   madeFor: ["Researchers", "Grad students", "Anyone with a reading list"],
   sources: ["ZOTERO"],

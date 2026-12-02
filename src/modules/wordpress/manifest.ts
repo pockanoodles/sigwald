@@ -9,7 +9,7 @@ const wordpress: ModuleManifest = {
   summary:
     "Your drafts and posts awaiting review as tasks, and scheduled posts on the calendar. For self-hosted WordPress with Application Passwords, not WordPress.com.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "writing",
   madeFor: ["Bloggers", "Writers", "Site editors"],
   sources: ["WORDPRESS"],

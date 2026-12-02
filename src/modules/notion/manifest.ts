@@ -9,7 +9,7 @@ const notion: ModuleManifest = {
   summary:
     "The rows of any Notion databases you pick, as tasks with their date as the due date, finished when their status says done.",
   defaultOn: false,
-  beta: true,
+  stage: "beta",
   shelf: "projects",
   madeFor: ["Notion users", "Students", "Small teams"],
   sources: ["NOTION"],

@@ -9,7 +9,7 @@ const airtable: ModuleManifest = {
   summary:
     "The records of one Airtable table as tasks, titled by a field you pick, due by a date field and finished by a checkbox.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "projects",
   madeFor: ["Airtable users", "Small teams", "Operations"],
   sources: ["AIRTABLE"],

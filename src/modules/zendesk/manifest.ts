@@ -9,7 +9,7 @@ const zendesk: ModuleManifest = {
   summary:
     "The support tickets assigned to you in Zendesk, ranked by their priority and due when a task ticket says.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "clients",
   madeFor: ["Support agents", "Customer success", "Small teams"],
   sources: ["ZENDESK"],

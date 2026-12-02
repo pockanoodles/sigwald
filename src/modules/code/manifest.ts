@@ -8,7 +8,7 @@ const code: ModuleManifest = {
   defaultOn: false,
   shelf: "engineering",
   madeFor: ["Engineers", "Indie hackers"],
-  beta: true,
+  stage: "beta",
   sources: ["CODE"],
   claimLabels: { CODE: "All code work" },
   adds: [

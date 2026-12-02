@@ -8,7 +8,7 @@ const nutrition: ModuleManifest = {
   defaultOn: false,
   shelf: "health",
   madeFor: ["Anyone counting macros"],
-  beta: true,
+  stage: "beta",
   page: {
     href: "/nutrition",
     keywords: [

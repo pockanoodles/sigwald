@@ -9,7 +9,7 @@ const ghost: ModuleManifest = {
   summary:
     "Your Ghost drafts as tasks to finish, scheduled posts on the calendar, and your member count as a daily number.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "writing",
   madeFor: ["Writers", "Newsletter authors", "Independent publishers"],
   sources: ["GHOST"],

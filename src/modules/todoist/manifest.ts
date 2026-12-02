@@ -9,7 +9,7 @@ const todoist: ModuleManifest = {
   summary:
     "Your active Todoist tasks, ranked by their priority and due by their due date, finished when you check them off there.",
   defaultOn: false,
-  beta: true,
+  stage: "beta",
   shelf: "projects",
   madeFor: ["Todoist users", "Students", "Freelancers"],
   sources: ["TODOIST"],

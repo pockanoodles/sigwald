@@ -8,7 +8,7 @@ const toggl: ModuleManifest = {
   name: "Toggl Track",
   summary: "The hours you tracked today and this week, as numbers.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "money",
   madeFor: ["Freelancers", "Consultants", "Anyone who bills by the hour"],
   sources: [],

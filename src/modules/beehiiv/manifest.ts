@@ -9,7 +9,7 @@ const beehiiv: ModuleManifest = {
   summary:
     "Your beehiiv drafts as tasks to finish, scheduled sends on the calendar, and your active subscribers as a daily number.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "writing",
   madeFor: ["Newsletter writers", "Creators", "Independent publishers"],
   sources: ["BEEHIIV"],

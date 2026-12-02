@@ -9,7 +9,7 @@ const linear: ModuleManifest = {
   summary:
     "The issues assigned to you in Linear, ranked by their priority and due by their due date or cycle's end.",
   defaultOn: false,
-  beta: true,
+  stage: "beta",
   shelf: "engineering",
   madeFor: ["Engineers", "Product teams", "Startups"],
   sources: ["LINEAR"],

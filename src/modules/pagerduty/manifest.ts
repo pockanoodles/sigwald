@@ -9,7 +9,7 @@ const pagerduty: ModuleManifest = {
   summary:
     "Your on-call shifts on the calendar for the next two weeks, and the incidents assigned to you as tasks that finish when they are resolved.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "engineering",
   madeFor: ["On-call engineers", "SREs", "Small teams"],
   sources: ["PAGERDUTY"],

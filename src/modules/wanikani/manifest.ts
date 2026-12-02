@@ -9,7 +9,7 @@ const wanikani: ModuleManifest = {
   summary:
     "The WaniKani reviews and lessons waiting for you each day, as a task that closes when you have cleared them, with your level as a number.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "learning",
   madeFor: ["Japanese learners", "Kanji students"],
   sources: ["WANIKANI"],

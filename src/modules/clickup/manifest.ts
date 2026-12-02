@@ -9,7 +9,7 @@ const clickup: ModuleManifest = {
   summary:
     "The ClickUp tasks assigned to you, ranked by their priority and due by their due date, finished when you close them there.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "projects",
   madeFor: ["Teams on ClickUp", "Project managers", "Freelancers"],
   sources: ["CLICKUP"],
