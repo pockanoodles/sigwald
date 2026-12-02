@@ -4,7 +4,7 @@
 // visitors, so a change to what Sigwald sends belongs in both places, and
 // UPDATED moves with it. src/lib/brand.ts and desktop/src/brand.ts point the app
 // here, and so does Google's OAuth consent screen, so this URL must not move.
-// kaitosoeno.com/privacy covers the portfolio's contact form and links here.
+// kaitosoeno.com/privacy covers the main site's contact form and links here.
 //
 // Japanese is authored, not translated line by line.
 import type { Locale } from "./copy";

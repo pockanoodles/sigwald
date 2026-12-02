@@ -844,8 +844,8 @@ site-menu {
   }
 }
 
-/* ── Arriving from kaitosoeno.com/portfolio (components/ViewTransition.tsx) ──
-   The portfolio's row grows into this page's ground, its hairline the edge of
+/* ── Arriving from kaitosoeno.com/activity (components/ViewTransition.tsx) ──
+   The activity index's row grows into this page's ground, its hairline the edge of
    the growing field, and the name rises into the wordmark as it turns into
    this face. The page then comes up on the field in one series: the dial,
    the words, the plate. Nothing turns: the seconds hand stays the only
@@ -870,14 +870,14 @@ site-menu {
   background: var(--er-stage);
   pointer-events: none;
 }
-/* Named only for the move to and from the portfolio; every other page switch
+/* Named only for the move to and from the activity index; every other page switch
    is the pill script's plain one (/site/menu.js), which names the pill. */
 html:is([data-vt="in"], [data-vt="out"]) .vt-surface {
   view-transition-name: vt-surface;
 }
 html:is([data-vt="in"], [data-vt="out"]) .bar__brand span {
   view-transition-name: vt-name;
-  /* Trimmed to the caps, as the portfolio's names are, so the two boxes the
+  /* Trimmed to the caps, as the activity index's names are, so the two boxes the
      name moves between are both the letters and nothing else. */
   text-box: trim-both cap alphabetic;
 }
@@ -892,7 +892,7 @@ html[data-vt="in"]::view-transition-group(*) {
 }
 /* Named layers paint above the page, so the page is moved over the field
    once the field is nearly full and fades in on top of it, on the same ground.
-   Until then it sits beneath, where the portfolio dissolves around the row. */
+   Until then it sits beneath, where the activity index dissolves around the row. */
 html[data-vt="in"]::view-transition-group(root) {
   animation: vt-root-over var(--vt-move) linear both;
 }
@@ -919,7 +919,7 @@ html[data-vt="in"]::view-transition-old(vt-surface) {
 html[data-vt="in"]::view-transition-new(vt-surface) {
   animation: vt-fade var(--er-dur-ui) var(--er-ease) both;
 }
-/* The name changes face by rolling over inside its own box, the portfolio's
+/* The name changes face by rolling over inside its own box, the activity index's
    rise above the line carried on: the old face leaves up and out, the new one
    comes up from below, as the flight settles. Each keeps its own proportions
    on a shared left edge; stretched to the box, one face would be squeezed
@@ -975,7 +975,7 @@ html[data-vt="in"]::view-transition-new(vt-name) {
 }
 /* The hero's own boxes drift on the scroll timeline, so the entrance runs on
    their children and the two never fight over one transform. Only after the
-   move from the portfolio ("in"): the pill script marks every other same-site
+   move from the activity index ("in"): the pill script marks every other same-site
    arrival "page", and those get its plain page switch instead. */
 @media (prefers-reduced-motion: no-preference) {
   html[data-vt-arrived="in"] .hero__visual > :first-child {

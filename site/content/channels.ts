@@ -34,4 +34,4 @@ export const channels: Channel[] = [
 
 export const RELEASES_URL = RELEASES;
 export const REPO_URL = "https://github.com/pockanoodles/sigwald";
-export const PORTFOLIO_URL = "https://kaitosoeno.com/portfolio";
+export const ACTIVITY_URL = "https://kaitosoeno.com/activity";

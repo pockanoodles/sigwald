@@ -7,7 +7,7 @@
 // brackets for frames, Michroma for the statement and readouts.
 import { useEffect, useState } from "react";
 import type { Dict, Locale } from "@/content/copy";
-import { channels, PORTFOLIO_URL, RELEASES_URL, REPO_URL, type ChannelGroup } from "@/content/channels";
+import { channels, ACTIVITY_URL, RELEASES_URL, REPO_URL, type ChannelGroup } from "@/content/channels";
 import { AppTour } from "./AppTour";
 import { Bar } from "./Bar";
 import { Dial, type DayBlock } from "./Dial";
@@ -122,7 +122,7 @@ export function Landing({ t, locale }: { t: Dict; locale: Locale }) {
               </a>
               <p className="end__note">
                 {t.open.by}{" "}
-                <a href={locale === "en" ? PORTFOLIO_URL : "https://kaitosoeno.com/ja/portfolio"}>
+                <a href={locale === "en" ? ACTIVITY_URL : "https://kaitosoeno.com/ja/activity"}>
                   {t.open.more} <span aria-hidden>→</span>
                 </a>
               </p>

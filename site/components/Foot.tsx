@@ -1,7 +1,7 @@
 // The footer every page ends on: the product's install, source and privacy
-// policy, and the maker's portfolio and contact page on kaitosoeno.com.
+// policy, and the maker's activity index and contact page on kaitosoeno.com.
 import type { Dict, Locale } from "@/content/copy";
-import { PORTFOLIO_URL, REPO_URL } from "@/content/channels";
+import { ACTIVITY_URL, REPO_URL } from "@/content/channels";
 import { pagePath, type Page } from "@/lib/routes";
 import { Mark } from "./Mark";
 
@@ -36,7 +36,7 @@ export function Foot({ t, locale, page }: { t: Dict; locale: Locale; page: Page 
           <p className="label">{t.footer.maker}</p>
           <ul>
             <li>
-              <a href={locale === "en" ? PORTFOLIO_URL : "https://kaitosoeno.com/ja/portfolio"}>{t.footer.portfolio}</a>
+              <a href={locale === "en" ? ACTIVITY_URL : "https://kaitosoeno.com/ja/activity"}>{t.footer.activity}</a>
             </li>
             <li>
               <a href={locale === "en" ? "https://kaitosoeno.com/" : "https://kaitosoeno.com/ja"}>{t.footer.contact}</a>
