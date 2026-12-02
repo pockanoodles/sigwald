@@ -133,6 +133,13 @@ describe("the due that counts", () => {
 });
 
 describe("scoring a slot for a kept task", () => {
+  // The scorer reads the clock; pin it so the dates below stay ahead of it.
+  beforeAll(() => {
+    jest.useFakeTimers({ now: NOW });
+  });
+  afterAll(() => {
+    jest.useRealTimers();
+  });
   const slot = {
     start: new Date(NOW.getTime() + HOUR),
     end: new Date(NOW.getTime() + 2 * HOUR),
