@@ -44,7 +44,9 @@ async function snapshot(
   const today = formatInTimeZone(now, timeZone, "yyyy-MM-dd");
   const rows = new Map(core.rows.map((r) => [r.id, r]));
 
-  const first = core.ordered.find((t) => !core.rests.has(t.id)) ?? null;
+  // The morning note never names late work: Focus asks about that, once.
+  const first =
+    core.ordered.find((t) => !core.rests.has(t.id) && !t.slipped) ?? null;
   const top = first
     ? { id: first.id, title: first.title, due: first.dueDate ?? null }
     : null;

@@ -44,6 +44,14 @@ const settingsBody = z.object({
   dailyMax: z.number().int().min(1).max(50),
 });
 
+function originOf(url: string): string | null {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return null;
+  }
+}
+
 function view(
   row: Awaited<ReturnType<typeof prisma.reminderSettings.findUnique>>
 ): ReminderSettingsView {
@@ -112,12 +120,21 @@ export async function putReminderSettings(request: NextRequest) {
   if (problem) {
     return NextResponse.json({ error: problem }, { status: 400 });
   }
+  // A saved token belongs to the server it was made for: one moved to
+  // another server is forgotten unless a new token comes with it, so it's
+  // never sent to a host it wasn't meant for.
+  const sameServer =
+    current?.channel === body.channel &&
+    !!current?.target &&
+    originOf(current.target) === originOf(target);
   const token =
     body.channel === "discord"
       ? null
-      : body.token === undefined
-        ? (current?.token ?? null)
-        : body.token || null;
+      : body.token !== undefined
+        ? body.token || null
+        : sameServer
+          ? (current?.token ?? null)
+          : null;
   const data = {
     channel: body.channel,
     target,

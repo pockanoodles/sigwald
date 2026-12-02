@@ -137,6 +137,25 @@ function request(
   };
 }
 
+/** Errors that happen before a request is sent: nothing can have arrived. */
+const BEFORE_SENDING = new Set([
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "ECONNREFUSED",
+  "EHOSTUNREACH",
+  "ENETUNREACH",
+  "CERT_HAS_EXPIRED",
+  "DEPTH_ZERO_SELF_SIGNED_CERT",
+  "SELF_SIGNED_CERT_IN_CHAIN",
+  "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+  "ERR_TLS_CERT_ALTNAME_INVALID",
+]);
+
+function neverLeft(error: unknown): boolean {
+  const cause = (error as { cause?: { code?: unknown } } | null)?.cause;
+  return typeof cause?.code === "string" && BEFORE_SENDING.has(cause.code);
+}
+
 /** Sends one reminder. Never throws: a failure comes back in plain words. */
 export async function sendReminder(
   to: ReminderTarget,
@@ -173,17 +192,17 @@ export async function sendReminder(
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch (error) {
-    const timedOut =
-      error instanceof Error &&
-      (error.name === "TimeoutError" || error.name === "AbortError");
-    return timedOut
-      ? {
+    // Only a failure before anything was sent is certain (no such host,
+    // nobody listening, a bad certificate). A timeout or a connection that
+    // dropped may come after the server took it, so it's never retried.
+    return neverLeft(error)
+      ? { ok: false, unsure: false, error: "Couldn't reach it." }
+      : {
           ok: false,
           unsure: true,
           error:
-            "It took too long to answer, so it may or may not have arrived.",
-        }
-      : { ok: false, unsure: false, error: "Couldn't reach it." };
+            "The connection ended before it answered, so it may or may not have arrived.",
+        };
   }
   if (response.ok) return { ok: true };
   if (response.status === 401 || response.status === 403) {

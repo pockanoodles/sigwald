@@ -5,6 +5,7 @@
  */
 import { sendReminder } from "@/lib/notify/send";
 import { prisma } from "@/lib/prisma";
+import { buildFocusQueueCore } from "@/lib/sigwald/focus-queue-core";
 
 import { runReminders } from "@/modules/reminders/run";
 
@@ -120,6 +121,37 @@ describe("the Reminders job", () => {
     expect(prisma.reminderSent.deleteMany).not.toHaveBeenCalledWith({
       where: { userId: "u1", key: KEY },
     });
+  });
+
+  it("never names late work in the morning note", async () => {
+    (prisma.reminderSettings.findUnique as jest.Mock).mockResolvedValue({
+      ...SETTINGS,
+      morningAt: "14:00",
+      headsUpHours: 0,
+    });
+    const late = {
+      id: "old",
+      title: "Yesterday's task",
+      dueDate: new Date("2026-12-01T22:00:00.000Z"),
+      slipped: true,
+    };
+    const today = {
+      id: "t2",
+      title: "Read chapter 6",
+      dueDate: new Date("2026-12-03T04:59:59.999Z"),
+      slipped: false,
+    };
+    (buildFocusQueueCore as jest.Mock).mockResolvedValueOnce({
+      timeZone: "America/New_York",
+      ordered: [late, today],
+      filtered: [late, today],
+      rests: new Map(),
+      rows: [],
+    });
+    (sendReminder as jest.Mock).mockResolvedValue({ ok: true });
+    await runReminders("u1");
+    const [, message] = (sendReminder as jest.Mock).mock.calls[0];
+    expect(message.body).toMatch(/^First: Read chapter 6/);
   });
 
   it("doesn't send what another tick already claimed", async () => {

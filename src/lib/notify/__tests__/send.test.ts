@@ -109,6 +109,30 @@ describe("sending", () => {
     expect(result).toMatchObject({ ok: false, unsure: true });
   });
 
+  it("treats a connection that dropped as maybe delivered", async () => {
+    const reset = Object.assign(new TypeError("fetch failed"), {
+      cause: { code: "ECONNRESET" },
+    });
+    const result = await sendReminder(
+      NTFY,
+      MESSAGE,
+      jest.fn().mockRejectedValue(reset)
+    );
+    expect(result).toMatchObject({ ok: false, unsure: true });
+  });
+
+  it("knows nothing left when nobody was listening", async () => {
+    const refused = Object.assign(new TypeError("fetch failed"), {
+      cause: { code: "ECONNREFUSED" },
+    });
+    const result = await sendReminder(
+      NTFY,
+      MESSAGE,
+      jest.fn().mockRejectedValue(refused)
+    );
+    expect(result).toMatchObject({ ok: false, unsure: false });
+  });
+
   it("refuses everything when the server turns reminders off", async () => {
     process.env.SIGWALD_REMINDERS = "off";
     const fetchImpl = answering(200);
