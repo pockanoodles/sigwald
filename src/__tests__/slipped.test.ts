@@ -5,6 +5,7 @@
  */
 import { deadlineCeilingOf } from "@/services/scheduling/SchedulingService";
 
+import { aimedDue } from "@/lib/sigwald/due";
 import { toTaskForRanking } from "@/lib/sigwald/focus-queue-core";
 import {
   computeUrgencyTier,
@@ -112,5 +113,20 @@ describe("the scheduler's deadline for a kept task", () => {
     expect(
       deadlineCeilingOf({ lockAt: lock, dueDate: due, aimBy: aim })
     ).toEqual(lock);
+  });
+});
+
+describe("the due that counts", () => {
+  const due = new Date("2026-11-30T22:00:00.000Z");
+  const aim = new Date("2026-12-09T04:59:59.999Z");
+
+  it("is the day aimed at when it's later than the due", () => {
+    expect(aimedDue(due, aim)).toEqual(aim);
+    expect(aimedDue(null, aim)).toEqual(aim);
+  });
+
+  it("is the due when there's no later aim", () => {
+    expect(aimedDue(due, null)).toEqual(due);
+    expect(aimedDue(aim, due)).toEqual(aim);
   });
 });

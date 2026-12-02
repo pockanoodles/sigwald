@@ -3,6 +3,7 @@ import { AutoScheduleSettings, Task } from "@prisma/client";
 import { addDays, newDate } from "@/lib/date-utils";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
+import { aimedDue } from "@/lib/sigwald/due";
 
 import { useSettingsStore } from "@/store/settings";
 
@@ -30,11 +31,7 @@ interface PerformanceMetrics {
 export function deadlineCeilingOf(
   task: Pick<Task, "lockAt" | "dueDate" | "aimBy">
 ): Date | null {
-  if (task.lockAt) return task.lockAt;
-  if (task.aimBy && (!task.dueDate || task.aimBy > task.dueDate)) {
-    return task.aimBy;
-  }
-  return task.dueDate ?? null;
+  return task.lockAt ?? aimedDue(task.dueDate, task.aimBy);
 }
 
 export class SchedulingService {

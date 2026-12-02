@@ -2,11 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { dayIn, newDate, startOfDayIn } from "@/lib/date-utils";
-import { type AttentionGoal, computeAttention } from "@/lib/sigwald/attention";
-import { dueBy } from "@/lib/sigwald/due";
-import { openWorkWhere } from "@/lib/sigwald/open-work";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
+import { type AttentionGoal, computeAttention } from "@/lib/sigwald/attention";
+import { aimedDue, dueBy } from "@/lib/sigwald/due";
+import { openWorkWhere } from "@/lib/sigwald/open-work";
 import { userTimeZone } from "@/lib/user-time-zone";
 
 import { moduleView } from "@/modules/state";
@@ -87,12 +87,14 @@ export async function GET(request: NextRequest) {
       rows.map((r) => {
         // A date with no time is due by the end of its day; a task kept
         // after it slipped is due by the day aimed at.
-        const due = r.dueDate && dueBy(r.dueDate, r.source, timeZone);
         return {
           id: r.id,
           title: r.title,
-          dueDate: r.aimBy && (!due || r.aimBy > due) ? r.aimBy : due,
-        // With Ladder off, the attention list doesn't speak of goals.
+          dueDate: aimedDue(
+            r.dueDate && dueBy(r.dueDate, r.source, timeZone),
+            r.aimBy
+          ),
+          // With Ladder off, the attention list doesn't speak of goals.
           goals: modules.isOn("ladder")
             ? r.goalLinks.map((l) => toAttentionGoal(l.goal))
             : [],

@@ -12,7 +12,7 @@ import {
   filterTasksByAvailabilityCapacity,
 } from "@/lib/sigwald/availability";
 import { computeFocusBriefing } from "@/lib/sigwald/briefing";
-import { dueBy } from "@/lib/sigwald/due";
+import { aimedDue, dueBy } from "@/lib/sigwald/due";
 import { openWorkWhere } from "@/lib/sigwald/open-work";
 import {
   type RankSignals,
@@ -62,9 +62,10 @@ export function toTaskForRanking(
   signals: RankSignals = {},
   now?: Date
 ): TaskForRanking {
-  const due = r.dueDate && dueBy(r.dueDate, r.source, timeZone);
-  const aim = r.aimBy ?? null;
-  const dueDate = aim && (!due || aim > due) ? aim : due;
+  const dueDate = aimedDue(
+    r.dueDate && dueBy(r.dueDate, r.source, timeZone),
+    r.aimBy
+  );
   return {
     id: r.id,
     title: r.title,
