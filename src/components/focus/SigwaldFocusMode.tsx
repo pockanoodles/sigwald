@@ -89,7 +89,15 @@ export function SigwaldFocusMode() {
       const data = (await res.json()) as QueueResponse;
       let list = data.ranked.map((r) => parseTaskFromApi(r));
       if (typeof window !== "undefined") {
-        const boost = sessionStorage.getItem(STORAGE_FOCUS_BOOST);
+        // Opened from Today (session storage) or from a reminder's link
+        // (?task=), once: the address loses it so a reload is plain Focus.
+        const link = new URL(window.location.href);
+        const fromLink = link.searchParams.get("task");
+        if (fromLink) {
+          link.searchParams.delete("task");
+          window.history.replaceState(null, "", link.toString());
+        }
+        const boost = sessionStorage.getItem(STORAGE_FOCUS_BOOST) ?? fromLink;
         if (boost) {
           sessionStorage.removeItem(STORAGE_FOCUS_BOOST);
           // Opened from Today, the task may be one the queue passes over

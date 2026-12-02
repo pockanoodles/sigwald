@@ -108,6 +108,13 @@ export function buildPrismaMock(
     createMany: jest.fn(),
     update: jest.fn(),
   };
+  tx.reminderSent = {
+    count: jest.fn(),
+    findMany: jest.fn(),
+    deleteMany: jest.fn(async () => ({ count: 0 })),
+    createMany: jest.fn(),
+    update: jest.fn(),
+  };
   // User must remain untouched on erase — provide a spy.
   tx.user = {
     count: jest.fn(),

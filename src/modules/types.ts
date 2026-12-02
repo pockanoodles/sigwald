@@ -12,6 +12,7 @@
 import type { ConnectSpec } from "@/modules/connect/spec";
 
 export type ModuleId =
+  | "reminders"
   | "courses"
   | "ladder"
   | "people"

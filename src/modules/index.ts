@@ -40,6 +40,7 @@ import pipedrive from "@/modules/pipedrive/manifest";
 import plausible from "@/modules/plausible/manifest";
 import readouts from "@/modules/readouts/manifest";
 import readwise from "@/modules/readwise/manifest";
+import reminders from "@/modules/reminders/manifest";
 import scholar from "@/modules/scholar/manifest";
 import sentry from "@/modules/sentry/manifest";
 import sheet from "@/modules/sheet/manifest";
@@ -84,6 +85,7 @@ export const MODULES: readonly ModuleManifest[] = [
   nutrition,
   code,
   readouts,
+  reminders,
   github,
   gitlab,
   linear,

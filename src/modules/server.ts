@@ -60,6 +60,7 @@ import { searchPeople } from "@/modules/people/search";
 import { pullPipedrive } from "@/modules/pipedrive/pull";
 import { pullPlausible } from "@/modules/plausible/pull";
 import { pullReadwise } from "@/modules/readwise/pull";
+import { runReminders } from "@/modules/reminders/run";
 import { pullScholar } from "@/modules/scholar/pull";
 import { pullSentry } from "@/modules/sentry/pull";
 import { pullSheet } from "@/modules/sheet/pull";
@@ -208,6 +209,7 @@ export const SERVER_MODULES: Record<ModuleId, ServerContributions> = {
   inbox: connectorServer("inbox", pullInbox),
   // Readouts reads the readings the connector modules keep; nothing of its own on the server.
   readouts: {},
+  reminders: { jobs: [{ id: "reminders.send", run: runReminders }] },
   deadlines: connectorServer("deadlines", pullDeadlines),
   sheet: connectorServer("sheet", pullSheet),
   holidays: connectorServer("holidays", pullHolidays),

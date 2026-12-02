@@ -34,8 +34,8 @@ import type { FocusQueueTask } from "@/lib/sigwald/parse-task";
 
 import { moduleForSource } from "@/modules";
 import { connectorClient } from "@/modules/connect/client";
-import { InboxPane } from "@/modules/inbox/components/InboxPane";
 import { useCoursesTasksLens } from "@/modules/courses/tasks";
+import { InboxPane } from "@/modules/inbox/components/InboxPane";
 import { TodayGoalSection } from "@/modules/ladder/components/TodayGoalSection";
 import { useLadderTasksLens } from "@/modules/ladder/tasks";
 import {
@@ -47,6 +47,7 @@ import {
   PeopleTopBarActions,
   PeopleTopBarViews,
 } from "@/modules/people/components/PeopleTopBar";
+import { RemindersPane } from "@/modules/reminders/components/RemindersPane";
 import {
   TrainingTopBarActions,
   TrainingTopBarViews,
@@ -60,11 +61,11 @@ import {
   TimesheetTaskBody,
   TimesheetTaskPane,
 } from "@/modules/work/components/TimesheetSlots";
+import { WorkStatus } from "@/modules/work/components/WorkStatus";
 import {
   WorkTopBarActions,
   WorkTopBarViews,
 } from "@/modules/work/components/WorkTopBar";
-import { WorkStatus } from "@/modules/work/components/WorkStatus";
 
 /**
  * What each module puts into the browser's side of the core. The core reads
@@ -162,6 +163,7 @@ export const CLIENT_MODULES: Record<ModuleId, ClientContributions> = {
   // The Inbox's pane adds its private address above the connector pane.
   inbox: { ...connectorClient("inbox"), Settings: InboxPane },
   readouts: { command: { icon: HiOutlineChartBar, shortcut: "gr" } },
+  reminders: { Settings: RemindersPane },
   deadlines: connectorClient("deadlines"),
   sheet: connectorClient("sheet"),
   holidays: connectorClient("holidays"),

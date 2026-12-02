@@ -40,6 +40,8 @@ const ENCRYPTED_FIELDS: Record<string, readonly string[]> = {
   SystemSettings: ["googleClientSecret", "outlookClientSecret"],
   // Connector modules: the token or key each service was connected with, as JSON.
   Connection: ["secret"],
+  // Reminders: the ntfy topic or Discord webhook it posts to, and an ntfy token.
+  ReminderSettings: ["target", "token"],
 };
 
 /**
