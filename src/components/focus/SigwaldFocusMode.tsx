@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { toast } from "sonner";
 import { v4 as uuidv4 } from "uuid";
 
 import { FirstRun } from "@/components/today/FirstRun";
@@ -13,6 +14,9 @@ import {
   type FocusQueueTask,
   parseTaskFromApi,
 } from "@/lib/sigwald/parse-task";
+import type { TaskAction } from "@/lib/sigwald/task-actions";
+
+import { canDrop } from "@/modules";
 
 import { useSettingsStore } from "@/store/settings";
 import { useTaskStore } from "@/store/task";
@@ -24,6 +28,7 @@ import { CompactBriefing } from "./CompactBriefing";
 import { DailyBriefing } from "./DailyBriefing";
 import { FocusDesk } from "./FocusDesk";
 import { QuickAdd } from "./QuickAdd";
+import { SettleSlipped } from "./SettleSlipped";
 
 const STORAGE_LAST_BRIEFING = "sigwald-last-briefing";
 const STORAGE_FOCUS_BOOST = "sigwald-focus-boost";
@@ -146,7 +151,7 @@ export function SigwaldFocusMode() {
   }, [mounted, loadQueue, loadBriefing]);
 
   const logInteraction = useCallback(
-    async (taskId: string, action: "COMPLETED" | "SKIPPED" | "SURFACED") => {
+    async (taskId: string, action: TaskAction) => {
       const tz =
         typeof Intl !== "undefined"
           ? Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -168,9 +173,8 @@ export function SigwaldFocusMode() {
       });
       if (!res.ok) {
         const j = await res.json().catch(() => ({}));
-        throw new Error(
-          (j as { error?: string }).error ?? "Interaction failed"
-        );
+        const body = j as { message?: string; error?: string };
+        throw new Error(body.message ?? body.error ?? "Interaction failed");
       }
     },
     []
@@ -213,6 +217,48 @@ export function SigwaldFocusMode() {
   };
 
   const timeFormat = useSettingsStore((st) => st.user.timeFormat);
+
+  /**
+   * Let the task go without doing it. It leaves Focus, Today and the
+   * scheduler, earns nothing, and Undo brings it back.
+   */
+  const handleDrop = async () => {
+    if (!top || !canDrop(top.source)) {
+      return;
+    }
+    const dropped = top;
+    setActing(true);
+    setNotice(null);
+    try {
+      await logInteraction(dropped.id, "DROPPED");
+      toast("Dropped", {
+        description: dropped.title,
+        action: {
+          label: "Undo",
+          onClick: () => {
+            void logInteraction(dropped.id, "RESTORED")
+              .then(async () => {
+                await fetchTasks();
+                await loadQueue({ background: true });
+                await loadBriefing();
+              })
+              .catch((e) =>
+                toast.error(
+                  e instanceof Error ? e.message : "Couldn't bring it back"
+                )
+              );
+          },
+        },
+      });
+      await fetchTasks();
+      await loadQueue({ background: true });
+      await loadBriefing();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not drop task");
+    } finally {
+      setActing(false);
+    }
+  };
 
   const handleSkip = async () => {
     if (!top) {
@@ -330,12 +376,13 @@ export function SigwaldFocusMode() {
         return;
       }
       const key = e.key.toLowerCase();
-      if (key !== "d" && key !== "s" && key !== "l") {
+      if (key !== "d" && key !== "s" && key !== "l" && key !== "x") {
         return;
       }
       e.preventDefault();
       if (key === "d") void handleDone();
       else if (key === "s") void handleSkip();
+      else if (key === "x") void handleDrop();
       else void handleLater();
     };
     window.addEventListener("keydown", onKey);
@@ -453,6 +500,16 @@ export function SigwaldFocusMode() {
       ) : null}
 
       <div className="flex min-h-0 flex-1 flex-col">
+        {!queueLoading && !emptyDay && briefingData?.slippedTasks.length ? (
+          <SettleSlipped
+            tasks={briefingData.slippedTasks}
+            onSettled={() => {
+              void fetchTasks();
+              void loadQueue({ background: true });
+              void loadBriefing();
+            }}
+          />
+        ) : null}
         {queueLoading ? (
           <p className="px-6 py-8 text-[13px] text-muted-foreground">
             Loading your next task...
@@ -499,6 +556,7 @@ export function SigwaldFocusMode() {
             onDone={() => void handleDone()}
             onSkip={() => void handleSkip()}
             onLater={() => void handleLater()}
+            onDrop={canDrop(top.source) ? () => void handleDrop() : undefined}
             onToggleSubtask={(id, completed) =>
               void handleToggleSubtask(id, completed)
             }

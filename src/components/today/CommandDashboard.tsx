@@ -19,8 +19,10 @@ import {
   type FocusQueueTask,
   primaryLadderGoal,
 } from "@/lib/sigwald/parse-task";
+import { sendTaskAction } from "@/lib/sigwald/task-actions";
 import { cn } from "@/lib/utils";
 
+import { canDrop } from "@/modules";
 import { CLIENT_MODULES } from "@/modules/client";
 
 import { useModuleOn, useOnModules } from "@/store/modules";
@@ -32,7 +34,8 @@ import {
 } from "@/store/sigwaldStatus";
 
 // Tier idiom, mirrored from FocusDesk so the whole app reads danger/urgency
-// the same way: DANGER = red, HIGH-and-due-today = amber, else quiet.
+// the same way: DANGER = red, HIGH-and-due-today = amber, else quiet. A task
+// that slipped past its due is quiet too: Focus asks about it once instead.
 function tierRowAccent(task: FocusQueueTask): string {
   const tier = task.sigwald?.urgencyTier;
   if (task.sigwald?.danger || tier === "DANGER") {
@@ -76,6 +79,9 @@ function tierBadge(
   }
   if (tier === "HIGH" && isDueToday(task)) {
     return { label: "DUE TODAY", className: "text-warning" };
+  }
+  if (tier === "SLIPPED") {
+    return { label: "SLIPPED", className: "text-muted-foreground" };
   }
   return null;
 }
@@ -125,6 +131,39 @@ export function CommandDashboard() {
         });
       } catch {
         // A failed completion shouldn't silently look done — reload truth.
+        load({ force: true });
+      }
+    },
+    [tasks, removeTask, load]
+  );
+
+  /** Let it go without doing it; Undo brings it back. */
+  const markDropped = useCallback(
+    async (id: string) => {
+      const task = tasks.find((t) => t.id === id);
+      const idx = tasks.findIndex((t) => t.id === id);
+      const next = tasks.filter((t) => t.id !== id);
+      removeTask(id);
+      setSelectedId(next[Math.min(idx, next.length - 1)]?.id ?? null);
+      try {
+        await sendTaskAction(id, "DROPPED", uuidv4());
+        toast("Dropped", {
+          description: task?.title,
+          action: {
+            label: "Undo",
+            onClick: () => {
+              void sendTaskAction(id, "RESTORED", uuidv4())
+                .then(() => load({ force: true }))
+                .catch((e) =>
+                  toast.error(
+                    e instanceof Error ? e.message : "Couldn't bring it back"
+                  )
+                );
+            },
+          },
+        });
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "Couldn't drop it");
         load({ force: true });
       }
     },
@@ -325,7 +364,11 @@ export function CommandDashboard() {
         {/* RIGHT — the peak: the goal the selected task ladders to (desktop lg+) */}
         <aside className="hidden min-h-0 overflow-y-auto p-6 md:p-8 lg:block">
           {selected ? (
-            <LadderPanel task={selected} onDone={markDone} />
+            <LadderPanel
+              task={selected}
+              onDone={markDone}
+              onDrop={markDropped}
+            />
           ) : (
             <p className="text-sm text-muted-foreground">
               {ladderOn
@@ -342,9 +385,11 @@ export function CommandDashboard() {
 function LadderPanel({
   task,
   onDone,
+  onDrop,
 }: {
   task: FocusQueueTask;
   onDone: (id: string) => void;
+  onDrop: (id: string) => void;
 }) {
   const badge = tierBadge(task);
   const gi = task.gradeWeightPercent;
@@ -406,8 +451,17 @@ function LadderPanel({
       {/* Actions */}
       <div className="mt-8 flex items-center gap-3 border-t border-border pt-6">
         <Button onClick={() => onDone(task.id)}>Done</Button>
+        {canDrop(task.source) ? (
+          <Button
+            variant="quiet"
+            onClick={() => onDrop(task.id)}
+            title="Let it go without doing it"
+          >
+            Drop
+          </Button>
+        ) : null}
         <Button asChild variant="ghost">
-          <Link href="/focus">Enter focus mode →</Link>
+          <Link href="/focus">Back to Focus →</Link>
         </Button>
       </div>
     </div>

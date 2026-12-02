@@ -21,6 +21,7 @@ async function hasOpenTaskDueWithinHours(
     where: {
       userId,
       status: { not: "completed" },
+      droppedAt: null,
       dueDate: { not: null, gte: now, lte: horizon },
     },
   });

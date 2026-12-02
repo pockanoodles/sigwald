@@ -22,6 +22,7 @@ const training: ModuleManifest = {
     ],
   },
   sources: ["TRAINING"],
+  repeats: ["TRAINING"],
   claimLabels: { TRAINING: "All workouts (Training)" },
   adds: [
     "A workout task when a routine is due, ranked like any other work",

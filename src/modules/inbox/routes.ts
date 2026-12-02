@@ -157,7 +157,7 @@ export async function receive(
       moduleId: MODULE,
       state: "open",
       OR: [
-        { task: { status: { not: "completed" }, closedAt: null } },
+        { task: { status: { not: "completed" }, closedAt: null, droppedAt: null } },
         { event: { end: { gte: now } } },
       ],
     };

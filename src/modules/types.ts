@@ -126,6 +126,13 @@ export interface ModuleManifest {
   page?: { href: string; keywords: string[] };
   /** The `Task.source` values it owns. When it's off, those tasks leave every list. */
   sources: string[];
+  /**
+   * Its sources whose tasks it plans again on its own cadence (a workout, a
+   * reach-out, a timesheet). Nobody can drop one: the module keeps exactly
+   * one open task per routine, so a dropped one would stall it. Skip and
+   * Later put one off instead.
+   */
+  repeats?: readonly string[];
   /** What a task's link says, per source it owns ("Open in Canvas"). */
   linkLabels?: Record<string, string>;
   /**

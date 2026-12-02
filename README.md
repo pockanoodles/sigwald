@@ -36,7 +36,7 @@ Every Sigwald has the same four pages, and they hold their place at the top of t
 
 | Page | What it is for |
 |---|---|
-| **Focus** | Where Sigwald opens. The top task alone on the screen with what you need for it, its deadline and how long it should take. Done, skip and later move you to the next one. |
+| **Focus** | Where Sigwald opens. The top task alone on the screen with what you need for it, its deadline and how long it should take. Done, skip and later move you to the next one, and drop lets a task go. Work that slipped past its due is asked about once above it. |
 | **Today** | Every open task in ranked order. The panel beside it shows the selected task's deadline and goal, and Done finishes it in one click. |
 | **Calendar** | Day, week, month and year views of every calendar you connect. Tasks drag into open time, or Auto Schedule places them around your events. |
 | **Tasks** | Everything you have to do as a spreadsheet-style sheet or a board. The bar above the sheet shows the selected cell in full and edits it there. On a phone the sheet shows as rows. |
@@ -202,9 +202,15 @@ flowchart TD
 
 Skip rests a task for four hours and Later until the end of the day, but a rest always ends the task's effort plus an hour before it's due, and a task due sooner than that can't be put off at all. Today doesn't sort by rest: it lists every open task in its place, including work longer than your free time right now, and marks a resting one with when Focus will serve it again ("Skipped · back 4:51 PM"), so nothing due drops out of sight.
 
-A task is in danger when it is overdue, when less than three times its estimated effort remains before the due date, or when it has been skipped three times, has an impact above 0.5 and is due within five days. A task nothing vouches for has no impact from its module, no goal behind it and no high priority, and it waits while work with stakes is in danger or due within a day. A task linked to a goal always competes in the main pool, which is how a workout or a reach-out that serves a goal holds its place. The ranker itself names no module, since impact, a goal's lift and a task's stakes all reach it from the modules that are on.
+A task is in danger when its due has passed today, when less than three times its estimated effort remains before the due date, or when it has been skipped three times, has an impact above 0.5 and is due within five days. A task nothing vouches for has no impact from its module, no goal behind it and no high priority, and it waits while work with stakes is in danger or due within a day. A task linked to a goal always competes in the main pool, which is how a workout or a reach-out that serves a goal holds its place. The ranker itself names no module, since impact, a goal's lift and a task's stakes all reach it from the modules that are on.
 
 A due date picked without a time counts until the end of that day in your time zone (`src/lib/sigwald/due.ts`), so a task due Wednesday is not overdue on Tuesday evening. A module's task carries a real deadline, such as a Canvas assignment's 11:59 PM, and a reach-out or a workout is due by the end of its day.
+
+### Slipped and dropped work
+
+A task whose due passed before today began has slipped. It isn't in danger and never jumps today's work: there's no deadline left to protect, and a pile of old red tasks only disheartens. It competes on its score, its impact still falling 10% a day, and Focus asks about it once, above the top task: **Done** (it was done, just not ticked), **This week** (Sigwald ranks it as due by the end of the seventh day from today, and asks again if that passes too), or **Drop**. Today marks it Slipped, quietly, and nothing counts days late.
+
+**Drop** lets any task go without doing it, from Focus (or `x`), Today's panel or a row in Tasks. A dropped task leaves Focus, Today, the scheduler and the calendar, earns nothing, and stays in Tasks marked Dropped, where one click brings it back. Only you set it: no source sync touches it, so Canvas or a connector can't bring it back, though work later done at the source still counts as done. A task a module plans again on its own cadence (a workout, a reach-out, a timesheet) can't be dropped, since the module would only plan it again; skip or put it off instead.
 
 ## Install
 

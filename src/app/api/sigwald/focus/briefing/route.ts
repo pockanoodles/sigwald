@@ -11,6 +11,8 @@ import { isDangerResolved } from "@/lib/sigwald/rank-stage1";
 import { formatInTimeZone, newDate } from "@/lib/date-utils";
 import { logger } from "@/lib/logger";
 
+import { canDrop } from "@/modules";
+
 const LOG_SOURCE = "SigwaldFocusBriefingAPI";
 
 /**
@@ -74,6 +76,21 @@ export async function GET(request: NextRequest) {
       ];
     });
 
+    const slippedTasks = core.inventory.flatMap((t) => {
+      const row = rowById.get(t.id);
+      if (!t.slipped || !row || !t.dueDate) {
+        return [];
+      }
+      return [
+        {
+          id: row.id,
+          title: row.title,
+          dueAt: new Date(t.dueDate).toISOString(),
+          canDrop: canDrop(row.source),
+        },
+      ];
+    });
+
     const topTasks = core.ordered.slice(0, 5).flatMap((t) => {
       const row = rowById.get(t.id);
       const m = core.meta.get(t.id);
@@ -104,6 +121,7 @@ export async function GET(request: NextRequest) {
       tasksDueToday,
       tasksDueThisWeek,
       dangerZoneTasks,
+      slippedTasks,
       totalPendingTasks: core.filtered.length,
       freeHoursToday: calendar.freeHoursToday,
       nextEvent: calendar.nextEvent,

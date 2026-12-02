@@ -43,7 +43,7 @@ describe("reading a due date", () => {
 });
 
 describe("ranking a date with no time", () => {
-  const task = (source: string | null, due: Date) =>
+  const task = (source: string | null, due: Date, now?: Date) =>
     toTaskForRanking(
       {
         id: "t",
@@ -61,7 +61,9 @@ describe("ranking a date with no time", () => {
         lastSkippedAt: null,
         createdAt: new Date("2026-10-20T12:00:00.000Z"),
       },
-      NY
+      NY,
+      {},
+      now
     );
 
   it("isn't in danger the evening before its day", () => {
@@ -76,10 +78,18 @@ describe("ranking a date with no time", () => {
     ).toBe(true);
   });
 
-  it("is late once its day is over", () => {
+  it("has slipped once its day is over: not danger, asked about instead", () => {
     const thursdayMorning = new Date("2026-10-29T13:00:00.000Z");
-    expect(isDangerForFocus(task(null, formWednesday), thursdayMorning)).toBe(
-      true
-    );
+    const t = task(null, formWednesday, thursdayMorning);
+    expect(t.slipped).toBe(true);
+    expect(isDangerForFocus(t, thursdayMorning)).toBe(false);
+  });
+
+  it("is still today's, and danger, when it was due earlier today", () => {
+    // 9:30 PM Tuesday; the Canvas deadline was 8 PM Tuesday.
+    const tuesdayNight = new Date("2026-10-28T01:30:00.000Z");
+    const t = task("CANVAS", canvasTuesday8pm, tuesdayNight);
+    expect(t.slipped).toBe(false);
+    expect(isDangerForFocus(t, tuesdayNight)).toBe(true);
   });
 });

@@ -21,6 +21,7 @@ const people: ModuleManifest = {
     ],
   },
   sources: ["PEOPLE"],
+  repeats: ["PEOPLE"],
   linkLabels: { PEOPLE: "Open their profile" },
   claimLabels: { PEOPLE: "All reach-outs (People)" },
   adds: [

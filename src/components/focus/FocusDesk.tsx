@@ -6,7 +6,10 @@ import { Button } from "@/components/ui/button";
 import { SwipeableRow } from "@/components/ui/swipeable-row";
 
 import { format } from "@/lib/date-utils";
-import { type FocusQueueTask, primaryLadderGoal } from "@/lib/sigwald/parse-task";
+import {
+  type FocusQueueTask,
+  primaryLadderGoal,
+} from "@/lib/sigwald/parse-task";
 import { cn } from "@/lib/utils";
 
 import { useTaskModule } from "@/modules/client";
@@ -25,6 +28,8 @@ interface FocusDeskProps {
   onDone: () => void;
   onSkip: () => void;
   onLater: () => void;
+  /** Let it go without doing it. Absent for a task its module plans again. */
+  onDrop?: () => void;
   onToggleSubtask: (id: string, completed: boolean) => void;
 }
 
@@ -88,6 +93,7 @@ export function FocusDesk({
   onDone,
   onSkip,
   onLater,
+  onDrop,
   onToggleSubtask,
 }: FocusDeskProps) {
   const goal = primaryLadderGoal(task);
@@ -200,7 +206,8 @@ export function FocusDesk({
               <div className="er-label">
                 {[
                   task.submissionStatus?.replaceAll("_", " "),
-                  task.sigwald?.urgencyTier && task.sigwald.urgencyTier !== "NONE"
+                  task.sigwald?.urgencyTier &&
+                  task.sigwald.urgencyTier !== "NONE"
                     ? task.sigwald.urgencyTier.toLowerCase()
                     : null,
                 ]
@@ -208,7 +215,14 @@ export function FocusDesk({
                   .join(" · ") || "Now"}
               </div>
               {/* Compact mobile dial readout so you don't need the 3rd column on a phone */}
-              <div className="font-mono text-xs font-semibold uppercase tracking-[0.06em] text-rust-text tabular-nums md:hidden">
+              <div
+                className={cn(
+                  "font-mono text-xs font-semibold uppercase tracking-[0.06em] tabular-nums md:hidden",
+                  task.sigwald?.urgencyTier === "SLIPPED"
+                    ? "text-muted-foreground"
+                    : "text-rust-text"
+                )}
+              >
                 {projection
                   ? `${projection.letterCurrent} → ${projection.letterIfMissed} if missed`
                   : (countdown ?? "No deadline")}
@@ -355,6 +369,18 @@ export function FocusDesk({
             >
               Later
             </Button>
+            {onDrop ? (
+              <Button
+                type="button"
+                variant="quiet"
+                disabled={acting}
+                onClick={onDrop}
+                className="h-9"
+                title="Let it go without doing it (x)"
+              >
+                Drop
+              </Button>
+            ) : null}
           </div>
         </section>
 
@@ -370,7 +396,15 @@ export function FocusDesk({
               </p>
             </>
           ) : countdown ? (
-            <p className="er-display mt-2 text-[30px] leading-none tracking-normal text-rust-text tabular-nums">
+            // Rust means now; a task that slipped isn't, so it reads quiet.
+            <p
+              className={cn(
+                "er-display mt-2 text-[30px] leading-none tracking-normal tabular-nums",
+                task.sigwald?.urgencyTier === "SLIPPED"
+                  ? "text-muted-foreground"
+                  : "text-rust-text"
+              )}
+            >
               {countdown}
             </p>
           ) : (
@@ -470,6 +504,17 @@ export function FocusDesk({
         >
           Later
         </Button>
+        {onDrop ? (
+          <Button
+            type="button"
+            variant="quiet"
+            disabled={acting}
+            onClick={onDrop}
+            className="h-10 flex-none"
+          >
+            Drop
+          </Button>
+        ) : null}
       </div>
     </div>
   );

@@ -90,7 +90,7 @@ function carried(
 }
 
 const DUE_OPTIONS: { value: DueBucket | typeof NO_VALUE; label: string }[] = [
-  { value: "overdue", label: "Overdue" },
+  { value: "overdue", label: "Slipped" },
   { value: "today", label: "Today" },
   { value: "week", label: "Next 7 days" },
   { value: "later", label: "Later" },

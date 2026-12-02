@@ -1,20 +1,35 @@
 /**
  * Shared handler for POST /api/sigwald/focus/interaction and /interact (docs/focus-mode.md §2.7).
+ *
+ * What a person did with a task, logged and applied in one transaction:
+ * COMPLETED finishes it; SKIPPED rests it; SURFACED counts a showing;
+ * DROPPED lets it go without doing it (it leaves every list and earns
+ * nothing); RESTORED undoes a drop; KEPT answers a task that slipped past its
+ * due with "this week", aiming it at the end of the seventh day from today.
  */
-
 import { NextRequest, NextResponse } from "next/server";
 
 import { z } from "zod";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
-import { buildFocusInteractionContext } from "@/lib/sigwald/focus-context";
-import { newDate, startOfDay } from "@/lib/date-utils";
+import {
+  dayIn,
+  endOfDayIn,
+  newDate,
+  shiftDay,
+  startOfDay,
+} from "@/lib/date-utils";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
+import { buildFocusInteractionContext } from "@/lib/sigwald/focus-context";
+import { TASK_ACTIONS } from "@/lib/sigwald/task-actions";
+import { userTimeZone } from "@/lib/user-time-zone";
+
+import { canDrop } from "@/modules";
 
 const bodySchema = z.object({
   taskId: z.string().min(1),
-  action: z.enum(["COMPLETED", "SKIPPED", "SURFACED"]),
+  action: z.enum(TASK_ACTIONS),
   sessionId: z.string().min(1),
   clientTimezone: z.string().optional(),
   context: z.record(z.string(), z.any()).optional(),
@@ -55,6 +70,32 @@ export async function handleSigwaldFocusInteraction(
   if (!task) {
     return NextResponse.json({ error: "Task not found" }, { status: 404 });
   }
+  if (action === "DROPPED" && !canDrop(task.source)) {
+    return NextResponse.json(
+      {
+        error: "not_droppable",
+        message:
+          "Its module plans it again on its own schedule, so it can't be dropped. Skip it or put it off instead.",
+      },
+      { status: 409 }
+    );
+  }
+  if (
+    (action === "DROPPED" || action === "KEPT") &&
+    task.status === "completed"
+  ) {
+    return NextResponse.json(
+      { error: "already_done", message: "It's already done." },
+      { status: 409 }
+    );
+  }
+  const aimBy =
+    action === "KEPT"
+      ? await (async () => {
+          const timeZone = await userTimeZone(prisma, userId);
+          return endOfDayIn(shiftDay(dayIn(now, timeZone), 6), timeZone);
+        })()
+      : null;
 
   const tasksCompletedToday = await prisma.task.count({
     where: {
@@ -98,6 +139,27 @@ export async function handleSigwaldFocusInteraction(
             status: "completed",
             completedAt: now,
           },
+        });
+      } else if (action === "DROPPED") {
+        // Off the calendar too: a slot held for it would hold nothing.
+        await tx.task.update({
+          where: { id: taskId, userId },
+          data: {
+            droppedAt: now,
+            scheduledStart: null,
+            scheduledEnd: null,
+            scheduleLocked: false,
+          },
+        });
+      } else if (action === "RESTORED") {
+        await tx.task.update({
+          where: { id: taskId, userId },
+          data: { droppedAt: null },
+        });
+      } else if (action === "KEPT") {
+        await tx.task.update({
+          where: { id: taskId, userId },
+          data: { aimBy },
         });
       } else if (action === "SKIPPED") {
         await tx.task.update({

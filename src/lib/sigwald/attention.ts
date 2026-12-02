@@ -3,15 +3,15 @@
  *
  * Stage 1 ranking gives an undated task zero deadline pressure, so a
  * goal-linked task with no due date competes on importance alone and loses to
- * anything with a date. And an overdue task keeps losing impact every day it
- * stays late (`effectiveGradeImpact`), so it can sink out of the top card too.
- * Both failure modes are silent inside Focus. This module names them so a
- * caller (the ops morning brief) can say so out loud.
+ * anything with a date. And a task that slipped past its due before today
+ * began has no deadline left to protect, so it isn't danger and can sink out
+ * of the top card. Focus asks once what to do with each slipped task (done,
+ * this week, or drop); this module names them so a caller (the ops morning
+ * brief) can say how many are waiting to be settled, without counting days
+ * late.
  *
  * Pure — the route loads rows, this only classifies.
  */
-
-const MS_PER_DAY = 86_400_000;
 
 export interface AttentionGoal {
   title: string;
@@ -25,6 +25,7 @@ export interface AttentionGoal {
 export interface AttentionTaskInput {
   id: string;
   title: string;
+  /** When it's due by, or the day the person aimed at after it slipped. */
   dueDate: Date | null;
   goals: AttentionGoal[];
 }
@@ -40,11 +41,11 @@ export interface AttentionHorizon {
   date: string;
 }
 
-export interface OverdueItem {
+export interface SlippedItem {
   id: string;
   title: string;
+  /** The due it slipped past, or the day it was aimed at. */
   dueDate: string;
-  daysLate: number;
   goals: AttentionGoalRef[];
 }
 
@@ -57,7 +58,8 @@ export interface UndatedGoalItem {
 }
 
 export interface AttentionResult {
-  overdue: OverdueItem[];
+  /** Slipped before today began and not yet settled, oldest first. */
+  slipped: SlippedItem[];
   undatedGoalTasks: UndatedGoalItem[];
 }
 
@@ -93,22 +95,25 @@ function horizonFor(goals: AttentionGoal[], now: Date): AttentionHorizon | null 
   return best ? { title: best.title, date: best.date.toISOString() } : null;
 }
 
+/**
+ * `dayStart` is the first moment of today where the person is: a task due
+ * earlier today is still today's (and danger in Focus), not slipped.
+ */
 export function computeAttention(
   tasks: AttentionTaskInput[],
-  now: Date
+  now: Date,
+  dayStart: Date
 ): AttentionResult {
-  const overdue: OverdueItem[] = [];
+  const slipped: SlippedItem[] = [];
   const undatedGoalTasks: UndatedGoalItem[] = [];
 
   for (const task of tasks) {
     if (task.dueDate) {
-      const lateMs = now.getTime() - task.dueDate.getTime();
-      if (lateMs > 0) {
-        overdue.push({
+      if (task.dueDate < dayStart) {
+        slipped.push({
           id: task.id,
           title: task.title,
           dueDate: task.dueDate.toISOString(),
-          daysLate: Math.floor(lateMs / MS_PER_DAY),
           goals: goalRefs(task.goals),
         });
       }
@@ -122,12 +127,12 @@ export function computeAttention(
     }
   }
 
-  overdue.sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  slipped.sort((a, b) => a.dueDate.localeCompare(b.dueDate));
   undatedGoalTasks.sort((a, b) => {
     const ha = a.horizon?.date ?? "￿";
     const hb = b.horizon?.date ?? "￿";
     return ha === hb ? a.title.localeCompare(b.title) : ha.localeCompare(hb);
   });
 
-  return { overdue, undatedGoalTasks };
+  return { slipped, undatedGoalTasks };
 }

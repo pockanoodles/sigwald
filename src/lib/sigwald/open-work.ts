@@ -5,15 +5,16 @@
  * A source can close a task without anyone ticking it: Canvas closes an
  * assignment that locked without a submission (`missed`) or whose course
  * ended. The module records that as `closedAt` while `status` still reads
- * todo — a missed assignment is closed, not completed.
+ * todo — a missed assignment is closed, not completed. The person can also
+ * let a task go (`droppedAt`), which no source touches.
  */
 import type { Prisma } from "@prisma/client";
 
 import { visibleSourceWhere } from "@/modules/state";
 
-/** Not done and not closed by its source. */
+/** Not done, not closed by its source, and not dropped by the person. */
 export function notClosedWhere(): Prisma.TaskWhereInput {
-  return { status: { not: "completed" }, closedAt: null };
+  return { status: { not: "completed" }, closedAt: null, droppedAt: null };
 }
 
 /**
