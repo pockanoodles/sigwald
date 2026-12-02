@@ -22,6 +22,21 @@ interface PerformanceMetrics {
   metadata?: Record<string, string | number | Date | boolean>;
 }
 
+/**
+ * The latest a task may be scheduled: its lock date (it can't be done after),
+ * else the day the person aimed at after it slipped ("this week") when that's
+ * later than its due, else its due.
+ */
+export function deadlineCeilingOf(
+  task: Pick<Task, "lockAt" | "dueDate" | "aimBy">
+): Date | null {
+  if (task.lockAt) return task.lockAt;
+  if (task.aimBy && (!task.dueDate || task.aimBy > task.dueDate)) {
+    return task.aimBy;
+  }
+  return task.dueDate ?? null;
+}
+
 export class SchedulingService {
   private calendarService: CalendarServiceImpl;
   private settings: AutoScheduleSettings | null;
@@ -155,7 +170,7 @@ export class SchedulingService {
         let bestScore = 0;
         for (const window of windows) {
           const windowEnd = addDays(now, window.days);
-          const deadlineCeiling = task.lockAt ?? task.dueDate ?? null;
+          const deadlineCeiling = deadlineCeilingOf(task);
           const scoreEndDate =
             deadlineCeiling && deadlineCeiling < windowEnd
               ? deadlineCeiling
@@ -267,7 +282,7 @@ export class SchedulingService {
 
       const windowEnd = addDays(now, window.days);
       // Hard ceiling: never schedule past the deadline
-      const deadlineCeiling = task.lockAt ?? task.dueDate ?? null;
+      const deadlineCeiling = deadlineCeilingOf(task);
       const endDate =
         deadlineCeiling && deadlineCeiling < windowEnd
           ? deadlineCeiling

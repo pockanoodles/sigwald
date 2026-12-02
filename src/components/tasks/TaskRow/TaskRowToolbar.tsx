@@ -5,11 +5,15 @@ import { useState } from "react";
 import {
   HiCalendar,
   HiFlag,
+  HiOutlineBan,
   HiOutlineClock,
   HiOutlinePencil,
   HiOutlineRefresh,
+  HiOutlineReply,
   HiOutlineTrash,
 } from "react-icons/hi";
+import { toast } from "sonner";
+import { v4 as uuidv4 } from "uuid";
 
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -31,10 +35,15 @@ import {
   newDate,
   startOfDay,
 } from "@/lib/date-utils";
+import { sendTaskAction } from "@/lib/sigwald/task-actions";
 
-import { Priority, type Task } from "@/types/task";
+import { canDrop } from "@/modules";
 
-import type { TaskPatch } from "../datasheet/columns";
+import { useTaskStore } from "@/store/task";
+
+import { Priority, type Task, TaskStatus } from "@/types/task";
+
+import { type TaskPatch, isDropped } from "../datasheet/columns";
 import { useTasksLenses } from "../use-tasks-lenses";
 import {
   formatContextualDate,
@@ -280,6 +289,9 @@ export function TaskRowToolbar({
           <HiOutlinePencil className="h-4 w-4" />
           <span className="hidden sm:inline">More</span>
         </ToolbarButton>
+        {canDrop(task.source) && task.status !== TaskStatus.COMPLETED ? (
+          <DropButton task={task} />
+        ) : null}
         <ToolbarButton
           aria-label="Delete task"
           title="Delete task"
@@ -289,5 +301,36 @@ export function TaskRowToolbar({
         </ToolbarButton>
       </span>
     </div>
+  );
+}
+
+/** Drop the task (let it go without doing it), or bring a dropped one back. */
+function DropButton({ task }: { task: Task }) {
+  const fetchTasks = useTaskStore((s) => s.fetchTasks);
+  const dropped = isDropped(task);
+  const label = dropped ? "Bring back" : "Drop";
+  return (
+    <ToolbarButton
+      aria-label={label}
+      title={dropped ? "Bring it back" : "Let it go without doing it"}
+      onClick={() => {
+        void sendTaskAction(task.id, dropped ? "RESTORED" : "DROPPED", uuidv4())
+          .then(() => fetchTasks())
+          .catch((e) =>
+            toast.error(
+              e instanceof Error
+                ? e.message
+                : `Couldn't ${label.toLowerCase()} it`
+            )
+          );
+      }}
+    >
+      {dropped ? (
+        <HiOutlineReply className="h-4 w-4" />
+      ) : (
+        <HiOutlineBan className="h-4 w-4" />
+      )}
+      <span className="hidden sm:inline">{label}</span>
+    </ToolbarButton>
   );
 }

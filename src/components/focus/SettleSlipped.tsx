@@ -62,6 +62,30 @@ export function SettleSlipped({
       await sendTaskAction(task.id, action, uuidv4());
       setSettled((s) => new Set(s).add(task.id));
       onSettled();
+      if (action === "DROPPED") {
+        toast("Dropped", {
+          description: task.title,
+          action: {
+            label: "Undo",
+            onClick: () => {
+              void sendTaskAction(task.id, "RESTORED", uuidv4())
+                .then(() => {
+                  setSettled((s) => {
+                    const next = new Set(s);
+                    next.delete(task.id);
+                    return next;
+                  });
+                  onSettled();
+                })
+                .catch((e) =>
+                  toast.error(
+                    e instanceof Error ? e.message : "Couldn't bring it back"
+                  )
+                );
+            },
+          },
+        });
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "That didn't go through");
     } finally {
@@ -91,7 +115,7 @@ export function SettleSlipped({
         These passed their due before today. Settle each one once: done, this
         week, or let it go.
       </p>
-      <ul className="mt-3 border-t border-border">
+      <ul className="mt-3 max-h-[40vh] overflow-y-auto border-t border-border">
         {shown.map((t) => (
           <li
             key={t.id}

@@ -15,7 +15,7 @@ import { useTaskStore } from "@/store/task";
 
 import { Priority, type Task, TaskStatus } from "@/types/task";
 
-import type { TaskPatch } from "../datasheet/columns";
+import { type TaskPatch, isDropped } from "../datasheet/columns";
 import { useTasksLenses } from "../use-tasks-lenses";
 import {
   formatContextualDate,
@@ -62,6 +62,7 @@ export function TaskRow({
   const [draftTitle, setDraftTitle] = useState(task.title);
 
   const isCompleted = task.status === TaskStatus.COMPLETED;
+  const dropped = isDropped(task);
   const due = task.dueDate ? formatContextualDate(newDate(task.dueDate)) : null;
   const deferred = task.postponedUntil
     ? formatDeferLabel(task.postponedUntil)
@@ -134,6 +135,7 @@ export function TaskRow({
   };
 
   const meta = [
+    dropped ? { key: "dropped", text: "Dropped" } : null,
     due ? { key: "due", text: due.text } : null,
     deferred ? { key: "defer", text: `Until ${deferred}` } : null,
     ...labels.map((text, i) => ({ key: `module-${i}`, text })),
@@ -218,7 +220,7 @@ export function TaskRow({
                 <span
                   className={cn(
                     "text-sm leading-snug transition-colors duration-150",
-                    isCompleted
+                    isCompleted || dropped
                       ? "text-muted-foreground line-through"
                       : "text-foreground group-hover:text-rust-text"
                   )}

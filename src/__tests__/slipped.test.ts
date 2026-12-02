@@ -3,6 +3,8 @@
  * today began isn't danger and doesn't jump today's work; one kept for "this
  * week" ranks by the day aimed at; a dropped one never ranks.
  */
+import { deadlineCeilingOf } from "@/services/scheduling/SchedulingService";
+
 import { toTaskForRanking } from "@/lib/sigwald/focus-queue-core";
 import {
   computeUrgencyTier,
@@ -86,8 +88,29 @@ describe("a dropped task", () => {
   it("never ranks", () => {
     const dropped = task("dropped", null, { droppedAt: NOW });
     const open = task("open", null);
-    expect(filterTasksForRanking([dropped, open], NOW).map((t) => t.id)).toEqual(
-      ["open"]
-    );
+    expect(
+      filterTasksForRanking([dropped, open], NOW).map((t) => t.id)
+    ).toEqual(["open"]);
+  });
+});
+
+describe("the scheduler's deadline for a kept task", () => {
+  const due = new Date("2026-11-30T22:00:00.000Z");
+  const aim = new Date("2026-12-09T04:59:59.999Z");
+
+  it("is the day aimed at once it slipped and was kept", () => {
+    expect(
+      deadlineCeilingOf({ lockAt: null, dueDate: due, aimBy: aim })
+    ).toEqual(aim);
+  });
+
+  it("is the due otherwise, and the lock date above both", () => {
+    expect(
+      deadlineCeilingOf({ lockAt: null, dueDate: due, aimBy: null })
+    ).toEqual(due);
+    const lock = new Date("2026-12-01T05:00:00.000Z");
+    expect(
+      deadlineCeilingOf({ lockAt: lock, dueDate: due, aimBy: aim })
+    ).toEqual(lock);
   });
 });
