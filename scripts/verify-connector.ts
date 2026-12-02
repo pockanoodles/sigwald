@@ -8,8 +8,9 @@
  *   op run --env-file=.verify.env -- npm run verify:connector -- jira --settings '{"jql":"…"}'
  *
  * Each of the service's connect fields comes from `VERIFY_<KEY>` (VERIFY_TOKEN,
- * VERIFY_SITE, VERIFY_EMAIL). What it held open last time is kept in
- * `.verify/<module>.json` (git-ignored), titles and ids only, never a secret.
+ * VERIFY_SITE, VERIFY_EMAIL). What it held open last time, and the cursor its
+ * last pull left, are kept in `.verify/<module>.json` (git-ignored), as the app
+ * keeps them: ids, titles and the service's own bookmarks, never a secret.
  *
  * The checklist a connector passes before it's `ready` (src/modules/connect/
  * verified.ts): open work becomes a task; finishing it at the service makes it
@@ -38,6 +39,8 @@ interface Held {
 interface State {
   at: string;
   open: Held[];
+  /** What the last pull left for this one, kept as the app keeps it. */
+  cursor?: unknown;
 }
 
 function fail(message: string): never {
@@ -128,7 +131,7 @@ async function main() {
     settings,
     now,
     timeZone,
-    cursor: null,
+    cursor: before?.cursor ?? null,
     open: before?.open ?? [],
     lastSuccessAt: before ? new Date(before.at) : null,
   });
@@ -170,7 +173,15 @@ async function main() {
   fs.mkdirSync(".verify", { recursive: true });
   fs.writeFileSync(
     statePath,
-    JSON.stringify({ at: now.toISOString(), open } satisfies State, null, 2)
+    JSON.stringify(
+      {
+        at: now.toISOString(),
+        open,
+        cursor: result.cursor ?? null,
+      } satisfies State,
+      null,
+      2
+    )
   );
   console.log(
     `\nHeld for next time: ${open.length}. Finish or unassign something at ${service?.name ?? manifest.name}, then run this again.`
