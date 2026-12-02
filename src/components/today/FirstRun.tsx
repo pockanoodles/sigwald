@@ -14,7 +14,8 @@ import { CLIENT_MODULES } from "@/modules/client";
 import { useModulesStore } from "@/store/modules";
 
 /**
- * The first screen a new install shows, before there's anything to rank. It
+ * The first screen a new install shows (Focus, and Today, before there's
+ * anything to rank). It
  * asks what Sigwald should keep track of: each of Sigwald's own modules can be
  * turned on right here, and one that's on offers its own first step (Courses:
  * connect Canvas). Services (connector modules) are one link away in Modules,

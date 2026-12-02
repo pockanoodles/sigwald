@@ -1,6 +1,6 @@
 # Modules
 
-Sigwald's core is Today, Focus, Calendar, Tasks, Settings and the `/modules` marketplace. Everything else is a module that each person turns on or off: Courses, Ladder, People, Training, Nutrition, Work and Code, and the connector modules that read other services (below). The core works with every module off, and it never imports a module. A module adds to the core through fixed slots, listed in four registries under `src/modules/`.
+Sigwald's core is Focus, Today, Calendar, Tasks, Settings and the `/modules` marketplace. Everything else is a module that each person turns on or off: Courses, Ladder, People, Training, Nutrition, Work and Code, and the connector modules that read other services (below). The core works with every module off, and it never imports a module. A module adds to the core through fixed slots, listed in four registries under `src/modules/`.
 
 ## What a module is made of
 
@@ -30,7 +30,7 @@ A module is split three ways so the browser bundle never pulls in server code.
 | `headingInViews` | Set when `Views` carries a heading of its own (Ladder: the cycle), so a narrow bar drops the page name for room. |
 | `Settings` | Its row in `/modules`. |
 | `Status` | One count in the top bar's status strip, on every page. |
-| `FirstRun` | What Today offers before there's anything to rank. |
+| `FirstRun` | What Focus and Today offer before there's anything to rank. |
 | `TodayTaskSection` | A section in Today's panel for the selected task. |
 | `TaskBody`, `TaskContext`, `TaskPane` | Focus's work column, Focus's context column, and the task sheet's reading pane, for tasks from its own sources. |
 | `useTasksLens` | What it adds to the Tasks page (below). |

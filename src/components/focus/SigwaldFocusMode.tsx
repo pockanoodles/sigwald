@@ -2,10 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import Link from "next/link";
-
 import { v4 as uuidv4 } from "uuid";
 
+import { FirstRun } from "@/components/today/FirstRun";
 import { Button } from "@/components/ui/button";
 
 import { formatEventTime } from "@/lib/calendar-event-display";
@@ -459,20 +458,13 @@ export function SigwaldFocusMode() {
             Loading your next task...
           </p>
         ) : emptyDay ? (
-          <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
-            <p className="text-[15px] font-medium text-foreground">
-              Nothing to focus on yet.
-            </p>
-            <p className="mt-2 max-w-sm text-[13px] text-muted-foreground">
-              Focus shows the top of Today one task at a time. Add a task, or
-              turn on a module on Today that brings its own work.
-            </p>
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+          // Focus is where a new install lands, so its empty state is the
+          // first run: what Sigwald can keep track of, and a task by hand.
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <FirstRun />
+            <div className="px-6 pb-8 md:px-10">
               <Button variant="outline" onClick={() => setAddOpen(true)}>
                 Add a task
-              </Button>
-              <Button asChild variant="quiet">
-                <Link href="/today">Back to Today</Link>
               </Button>
             </div>
           </div>

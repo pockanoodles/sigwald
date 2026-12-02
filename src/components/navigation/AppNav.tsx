@@ -20,8 +20,8 @@ interface AppNavProps {
 
 /** The core: every Sigwald has these, in this order, and they never move. */
 const CORE_LINKS = [
-  { href: "/today", label: "Today" },
   { href: "/focus", label: "Focus" },
+  { href: "/today", label: "Today" },
   { href: "/calendar", label: "Calendar" },
   { href: "/tasks", label: "Tasks" },
 ];

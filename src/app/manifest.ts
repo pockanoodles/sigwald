@@ -9,12 +9,13 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     // Without an id, Chrome keys an install to start_url, so moving start_url
     // orphans every install: it never takes a new name or icon again. "/today"
-    // is the start_url every install since b476217 was keyed to.
+    // is the start_url every install since b476217 was keyed to, so the id
+    // stays "/today" while the app now opens on Focus.
     id: "/today",
     name: brand.name,
     short_name: brand.name,
     description: brand.description,
-    start_url: "/today",
+    start_url: "/focus",
     display: "standalone",
     background_color: "#0e0d08",
     theme_color: "#14130d",

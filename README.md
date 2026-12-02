@@ -36,8 +36,8 @@ Every Sigwald has the same four pages, and they hold their place at the top of t
 
 | Page | What it is for |
 |---|---|
+| **Focus** | Where Sigwald opens. The top task alone on the screen with what you need for it, its deadline and how long it should take. Done, skip and later move you to the next one. |
 | **Today** | Every open task in ranked order. The panel beside it shows the selected task's deadline and goal, and Done finishes it in one click. |
-| **Focus** | The top task alone on the screen with what you need for it, its deadline and how long it should take. Done, skip and later move you to the next one. |
 | **Calendar** | Day, week, month and year views of every calendar you connect. Tasks drag into open time, or Auto Schedule places them around your events. |
 | **Tasks** | Everything you have to do as a spreadsheet-style sheet or a board. The bar above the sheet shows the selected cell in full and edits it there. On a phone the sheet shows as rows. |
 

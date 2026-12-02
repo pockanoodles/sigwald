@@ -275,7 +275,7 @@ export function ModuleCatalog() {
               </tbody>
             </table>
             <p className="max-w-2xl px-3 py-4 text-xs leading-relaxed text-muted-foreground">
-              Today, Focus, Calendar and Tasks are always there. Modules add to
+              Focus, Today, Calendar and Tasks are always there. Modules add to
               them, and you can turn one off at any time: it leaves the rail and
               stops working, and nothing it stored is deleted. Modules that read
               another service only read it: none can change anything there.

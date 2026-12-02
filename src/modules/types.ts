@@ -1,6 +1,6 @@
 /**
  * A module is an optional part of Sigwald that each person turns on or off on
- * /modules. The core (Today, Focus, Calendar, Tasks) works without any of
+ * /modules. The core (Focus, Today, Calendar, Tasks) works without any of
  * them; a module adds to the core through fixed slots, and the core never
  * reaches into a module.
  *
