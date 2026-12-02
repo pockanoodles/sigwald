@@ -4,6 +4,7 @@
  * week" ranks by the day aimed at; a dropped one never ranks.
  */
 import { deadlineCeilingOf } from "@/services/scheduling/SchedulingService";
+import { SlotScorer } from "@/services/scheduling/SlotScorer";
 
 import { aimedDue } from "@/lib/sigwald/due";
 import { toTaskForRanking } from "@/lib/sigwald/focus-queue-core";
@@ -128,5 +129,55 @@ describe("the due that counts", () => {
   it("is the due when there's no later aim", () => {
     expect(aimedDue(due, null)).toEqual(due);
     expect(aimedDue(aim, due)).toEqual(aim);
+  });
+});
+
+describe("scoring a slot for a kept task", () => {
+  const slot = {
+    start: new Date(NOW.getTime() + HOUR),
+    end: new Date(NOW.getTime() + 2 * HOUR),
+    isWithinWorkHours: true,
+    hasBufferTime: true,
+  };
+  const settings = {
+    workDays: "[1,2,3,4,5]",
+    workHourStart: 9,
+    workHourEnd: 17,
+    bufferMinutes: 15,
+    highEnergyStart: null,
+    highEnergyEnd: null,
+    mediumEnergyStart: null,
+    mediumEnergyEnd: null,
+    lowEnergyStart: null,
+    lowEnergyEnd: null,
+    groupByProject: false,
+  };
+  const proximity = (t: Record<string, unknown>) =>
+    new SlotScorer(settings as never).scoreSlot(
+      slot as never,
+      {
+        priority: null,
+        energyLevel: null,
+        preferredTime: null,
+        projectId: null,
+        ...t,
+      } as never
+    ).factors.deadlineProximity;
+  const lateDue = new Date("2026-11-20T22:00:00.000Z");
+  const nextWeek = new Date("2026-12-09T04:59:59.999Z");
+
+  it("reads the day aimed at, not the old due", () => {
+    expect(
+      proximity({ dueDate: lateDue, aimBy: nextWeek, lockAt: null })
+    ).toBeLessThan(proximity({ dueDate: lateDue, aimBy: null, lockAt: null }));
+  });
+
+  it("reads the lock when it comes before the aim", () => {
+    const lockToday = new Date(NOW.getTime() + 3 * HOUR);
+    expect(
+      proximity({ dueDate: lateDue, aimBy: nextWeek, lockAt: lockToday })
+    ).toBeGreaterThan(
+      proximity({ dueDate: lateDue, aimBy: nextWeek, lockAt: null })
+    );
   });
 });

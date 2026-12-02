@@ -126,8 +126,11 @@ export class SlotScorer {
 
   private scoreDeadlineProximity(slot: TimeSlot, task: Task): number {
     // A task kept for "this week" after it slipped is scored by the day aimed
-    // at, so it can't outbid work due today for today's last slot.
-    const dueDate = aimedDue(task.dueDate, task.aimBy);
+    // at, so it can't outbid work due today for today's last slot, unless it
+    // locks sooner than that: then the lock is what's pressing.
+    const aimed = aimedDue(task.dueDate, task.aimBy);
+    const dueDate =
+      task.lockAt && aimed && task.lockAt < aimed ? task.lockAt : aimed;
     if (!dueDate) {
       return 0.5; // Neutral score for no due date
     }
