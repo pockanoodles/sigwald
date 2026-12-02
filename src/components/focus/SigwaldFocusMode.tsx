@@ -461,7 +461,12 @@ export function SigwaldFocusMode() {
           // Focus is where a new install lands, so its empty state is the
           // first run: what Sigwald can keep track of, and a task by hand.
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <FirstRun />
+            <FirstRun
+              onTurnedOn={() => {
+                void loadQueue({ background: true });
+                void loadBriefing();
+              }}
+            />
             <div className="px-6 pb-8 md:px-10">
               <Button variant="outline" onClick={() => setAddOpen(true)}>
                 Add a task

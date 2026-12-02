@@ -22,13 +22,23 @@ import { useModulesStore } from "@/store/modules";
  * so the first screen stays short. A calendar or a task by hand works without
  * any module.
  */
-export function FirstRun() {
+export function FirstRun({
+  onTurnedOn,
+}: {
+  /**
+   * Called once the server has turned a module on, so the page around it can
+   * load again: the module may bring work that was hidden while it was off.
+   */
+  onTurnedOn?: () => void;
+}) {
   const states = useModulesStore((s) => s.states);
   const known = useModulesStore((s) => s.known);
   const setOn = useModulesStore((s) => s.setOn);
 
   const turnOn = async (id: (typeof MODULES)[number]["id"], name: string) => {
-    if (!(await setOn(id, true))) {
+    if (await setOn(id, true)) {
+      onTurnedOn?.();
+    } else {
       toast.error(`Couldn't turn ${name} on. Try again.`);
     }
   };
