@@ -162,14 +162,15 @@ export const pullGithub: PullFn = async (ctx) => {
   );
   const finished: PulledTask[] = [];
   // Checks that stopped failing: still running after a push (keep it open),
-  // passing or merged (done). One closed unmerged is simply gone.
+  // passing or merged (done). One closed unmerged is simply gone, and so is
+  // every one once checks are turned off or its repo is left out.
   const checks = [...missing.keys()].filter((k) => k.endsWith(CHECKS_SUFFIX));
-  if (checks.length > 0) {
+  if (checks.length > 0 && setting.on(settings, "checks")) {
     const from =
       ctx.lastSuccessAt ??
       new Date(now.getTime() - FIRST_LOOKBACK_DAYS * 86_400_000);
     const since = shiftDay(dayIn(from, timeZone), -1);
-    const [running, passing] = await Promise.all([
+    const [running, passing, merged] = await Promise.all([
       searchIssues(
         http,
         secret,
@@ -182,26 +183,45 @@ export const pullGithub: PullFn = async (ctx) => {
         `is:pr author:@me status:success updated:>=${since} archived:false`,
         1
       ),
+      searchIssues(
+        http,
+        secret,
+        `is:pr author:@me is:merged merged:>=${since} archived:false`,
+        1
+      ),
     ]);
-    if (!running.complete || !passing.complete) complete = false;
-    for (const issue of running.items) {
-      const key = keyOf(issue, "checks");
-      const title = missing.get(key);
-      if (title === undefined) continue;
-      missing.delete(key);
-      open.set(key, { ...toTask(issue, "checks"), title });
+    if (!running.complete || !passing.complete || !merged.complete) {
+      complete = false;
     }
-    for (const issue of passing.items) {
+    const held = (issue: GithubIssue) => {
       const key = keyOf(issue, "checks");
       const title = missing.get(key);
-      if (title === undefined) continue;
+      if (title === undefined || !inScope(repoOf(issue), only, skip)) {
+        return null;
+      }
       missing.delete(key);
-      finished.push({
-        ...toTask(issue, "checks"),
-        title,
-        state: "done",
-        doneAt: toDate(issue.updated_at) ?? now,
-      });
+      return { key, title };
+    };
+    for (const issue of running.items) {
+      const found = held(issue);
+      if (found) {
+        open.set(found.key, { ...toTask(issue, "checks"), title: found.title });
+      }
+    }
+    for (const [answer, at] of [
+      [passing, "updated_at"],
+      [merged, "closed_at"],
+    ] as const) {
+      for (const issue of answer.items) {
+        const found = held(issue);
+        if (!found) continue;
+        finished.push({
+          ...toTask(issue, "checks"),
+          title: found.title,
+          state: "done",
+          doneAt: toDate(issue[at]) ?? now,
+        });
+      }
     }
   }
   if ([...missing.keys()].some((k) => !k.endsWith(CHECKS_SUFFIX))) {

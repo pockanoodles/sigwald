@@ -236,6 +236,12 @@ describe("failing checks", () => {
         url: /status%3Asuccess/,
         json: page([mine(5, { updated_at: "2026-11-11T14:50:00Z" })]),
       },
+      {
+        url: /is%3Amerged/,
+        json: page([
+          mine(6, { state: "closed", closed_at: "2026-11-11T14:55:00Z" }),
+        ]),
+      },
     ]);
     const result = await pullGithub(
       ctx(http, {
@@ -249,6 +255,11 @@ describe("failing checks", () => {
             externalId: "acme/web#5:checks",
             kind: "task",
             title: "Fix checks: Thing 5",
+          },
+          {
+            externalId: "acme/web#6:checks",
+            kind: "task",
+            title: "Fix checks: Thing 6",
           },
         ],
         lastSuccessAt: new Date("2026-11-11T14:45:00.000Z"),
@@ -265,10 +276,52 @@ describe("failing checks", () => {
         state: "done",
         doneAt: new Date("2026-11-11T14:50:00Z"),
       }),
+      // Merged with its checks still failing: the work is over, and it counts.
+      expect.objectContaining({
+        externalId: "acme/web#6:checks",
+        state: "done",
+        doneAt: new Date("2026-11-11T14:55:00Z"),
+      }),
     ]);
     // Nothing but checks went missing, so the closed and reviewed asks aren't made.
     expect(calls.some((c) => /reviewed-by/.test(c.url))).toBe(false);
     expect(result.complete).toBe(true);
+  });
+
+  it("lets go of what it holds once checks are off or the repo is left out", async () => {
+    const held = [
+      {
+        externalId: "acme/web#4:checks",
+        kind: "task" as const,
+        title: "Fix checks: Thing 4",
+      },
+    ];
+    const off = fakeServiceHttp(GITHUB, quiet);
+    const turnedOff = await pullGithub(
+      ctx(off.http, {
+        open: held,
+        settings: resolveSettings(github.connect!.settings, { checks: false }),
+      })
+    );
+    expect(turnedOff.items).toEqual([]);
+    expect(off.calls.some((c) => /status%3Apending/.test(c.url))).toBe(false);
+
+    const skipped = fakeServiceHttp(GITHUB, [
+      ...quiet,
+      { url: /status%3Afailure/, json: page([]) },
+      { url: /status%3Apending/, json: page([mine(4)]) },
+      { url: /status%3Asuccess/, json: page([]) },
+      { url: /is%3Amerged/, json: page([]) },
+    ]);
+    const leftOut = await pullGithub(
+      ctx(skipped.http, {
+        open: held,
+        settings: resolveSettings(github.connect!.settings, {
+          skip: ["acme/web"],
+        }),
+      })
+    );
+    expect(leftOut.items).toEqual([]);
   });
 
   it("is off when its setting is", async () => {
