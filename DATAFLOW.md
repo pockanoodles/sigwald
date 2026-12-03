@@ -122,6 +122,10 @@ Every send goes through `src/lib/notify/send.ts`: https only, an ntfy address mu
 
 A token you make in Settings, API tokens, lets whatever holds it read and change what its scopes allow, as you: a script, an AI tool, or ops. Nothing is sent anywhere by making one; what leaves is what that holder asks for. Each token is shown once and stored only as a SHA-256 fingerprint, so a copy of the database holds no working token. Sigwald records when each was last used (at most once a minute), never what it read. Tokens are left out of an account export and deleted when you erase your data.
 
+## The sdk package (command line and MCP server)
+
+`sdk/` talks to one place: the Sigwald address you give it, with the token you give it, over https (or plain http to this machine). Every call goes through `request` in `sdk/src/client.ts`. It sends nothing else anywhere and keeps nothing on disk. Run as an MCP server, it hands the AI tool that started it what its tools return: task titles, due dates, sources and links. That tool's own data handling then applies, so give the token only the scopes you want that tool to have.
+
 ## Google and Microsoft
 
 These two work the same way, so they share one description. You sign in on the service's own consent screen, and Sigwald is granted access to your calendar and your task list. From then on it can read and write. Sigwald can create, change and delete a calendar event, and do the same for a task in Google Tasks or Microsoft To Do. It cannot create or delete whole calendars or task lists.

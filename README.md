@@ -338,6 +338,20 @@ In the desktop app, Google and Microsoft sign-in opens in your default browser, 
 
 **Scripts and tools** reach Sigwald's API with a token. In Settings, open API tokens, name it after where it will live, tick only what it needs, and copy it: it's shown once, and Sigwald keeps only a fingerprint of it. Send it as `Authorization: Bearer sgw_…`. Each scope is a resource and a verb (`tasks:read`, `tasks:write`, `intake:submit`, `work:write`, `school:read` and the rest, listed in `src/lib/auth/scopes.ts`). A route a token may reach names the one scope it needs, and every other route is yours alone, signed in: deleting a task, accepting a proposal, connecting an account, erasing your data and making another token among them. `src/lib/auth/__tests__/token-reach.test.ts` lists every route a token can reach. A wrong scope is a 403 that names the missing scope, and a revoked or expired token is a 401 that says which. Revoking one stops it on its next request. To send work in, turn on the Inbox and post to `/api/sigwald/inbox/items` with a token that has `inbox:write`: the same items its private address takes, plus an optional `revision` beside them, a number that only grows, so a batch that arrives late is refused (409) instead of undoing a newer one, and the same revision again is answered as a retry.
 
+## From a terminal or an AI tool
+
+`sdk/` is a small package with three ways in, each over an API token (Settings, API tokens) and nothing else:
+
+- **A client** for scripts: `connect({ url, token })` gives `next()`, `tasks(search)`, `add(task)`, `done(id)`, `drop(id)` and `send(items, revision)`.
+- **The `sigwald` command**: `sigwald next`, `sigwald tasks [search]`, `sigwald add "Title" --due 2026-12-05`, `sigwald done <id>`, `sigwald drop <id>`, and `sigwald inbox file.json`. Add `--json` for what Sigwald answered.
+- **An MCP server**, `sigwald mcp`, so Claude, Cursor or any MCP client can ask what to do next, add what you ask it to, and finish or drop what you say. Its tools are told to act only on what you say, and it reaches only what the token's scopes allow: give it `tasks:read` alone and it can look but not touch.
+
+Build it from a checkout with `cd sdk && npm ci && npm run build`, and set `SIGWALD_URL` (your Sigwald's address) and `SIGWALD_TOKEN`. It sends the token only over https, or plain http to this machine. For Claude Code:
+
+```sh
+claude mcp add sigwald -e SIGWALD_URL=https://your-sigwald -e SIGWALD_TOKEN=sgw_... -- node /path/to/sigwald/sdk/dist/cli.js mcp
+```
+
 ## How the desktop app works
 
 The desktop app is Electron around the same Next.js server. On launch it opens a PGlite database in the app's data folder, applies the migrations, saves a copy of the database before any migration that changes it, and serves it over the Postgres wire protocol, so the app's Prisma client uses it exactly as it uses Postgres on a server. The server listens on the loopback interface only, signs the one local user in with a token that changes every launch, and runs background sync on a timer. [`DATAFLOW.md`](DATAFLOW.md) lists what leaves your machine and why.

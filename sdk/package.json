@@ -1,0 +1,46 @@
+{
+  "name": "sigwald",
+  "version": "0.1.0",
+  "description": "Your Sigwald from a script, a terminal or an AI tool: the next task, add, done, drop, and the Inbox, over a scoped API token.",
+  "homepage": "https://kaitosoeno.com/sigwald",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pockanoodles/sigwald.git",
+    "directory": "sdk"
+  },
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "sigwald": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/client.d.ts",
+      "default": "./dist/client.js"
+    },
+    "./mcp": {
+      "types": "./dist/mcp.d.ts",
+      "default": "./dist/mcp.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test src/__tests__/*.test.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^24.9.0",
+    "typescript": "5.9.3"
+  }
+}
