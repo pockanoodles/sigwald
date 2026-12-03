@@ -60,7 +60,10 @@ export function parse(argv: string[]): Parsed {
     if (word === "--json") {
       json = true;
     } else if (word.startsWith("--")) {
-      const [name, inline] = word.slice(2).split("=", 2);
+      const flag = word.slice(2);
+      const eq = flag.indexOf("=");
+      const name = eq < 0 ? flag : flag.slice(0, eq);
+      const inline = eq < 0 ? undefined : flag.slice(eq + 1);
       if (!VALUED.has(name)) throw new Error(`Unknown option --${name}`);
       const value = inline ?? rest[++i];
       if (value === undefined) throw new Error(`--${name} needs a value`);

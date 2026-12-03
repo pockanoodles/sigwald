@@ -27,6 +27,13 @@ describe("parse", () => {
     );
   });
 
+  it("keeps everything after the first = in an inline value", () => {
+    assert.equal(
+      parse(["add", "x", "--note=https://example.com/?id=123&a=b"]).flags.note,
+      "https://example.com/?id=123&a=b"
+    );
+  });
+
   it("refuses a flag it doesn't know, or one missing its value", () => {
     assert.throws(
       () => parse(["add", "x", "--force"]),

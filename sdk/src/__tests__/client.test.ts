@@ -59,25 +59,36 @@ describe("the calls", () => {
     assert.equal(next.then[0].title, "Then this");
   });
 
-  it("finds open tasks, leaving out dropped ones", async () => {
+  it("finds open tasks as Today lists them, by title, with their effective due", async () => {
     const { fetch, calls } = fakeFetch([
-      { json: [row(), row({ id: "t9", droppedAt: "2026-12-01T00:00:00Z" })] },
+      {
+        json: {
+          inventory: [
+            row({ sigwald: { dueAt: "2026-12-06T04:59:59.999Z" } }),
+            row({
+              id: "t8",
+              title: "Other deck",
+              closedAt: "2026-12-01T00:00:00Z",
+            }),
+            row({
+              id: "t9",
+              title: "Old deck",
+              droppedAt: "2026-12-01T00:00:00Z",
+            }),
+            row({ id: "t3", title: "Unrelated" }),
+          ],
+        },
+      },
     ]);
     const tasks = await connect({
       url: "https://s.example.com",
       token: TOKEN,
       fetch,
-    }).tasks("deck");
-    const url = new URL(calls[0].url);
-    assert.equal(url.pathname, "/api/tasks");
-    assert.deepEqual(url.searchParams.getAll("status"), [
-      "todo",
-      "in_progress",
-    ]);
-    assert.equal(url.searchParams.get("search"), "deck");
+    }).tasks("DECK");
+    assert.equal(new URL(calls[0].url).pathname, "/api/sigwald/focus/queue");
     assert.deepEqual(
-      tasks.map((t) => t.id),
-      ["t1"]
+      tasks.map((t) => [t.id, t.due]),
+      [["t1", "2026-12-06T04:59:59.999Z"]]
     );
   });
 

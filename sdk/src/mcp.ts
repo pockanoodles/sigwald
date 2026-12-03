@@ -73,6 +73,12 @@ const inboxItem = z.object({
     .optional()
     .describe("A time with its offset: it goes on the calendar instead."),
   end: z.string().optional(),
+  busy: z
+    .boolean()
+    .optional()
+    .describe(
+      "For a time: false keeps it off the scheduler (it blocks by default)."
+    ),
   url: z.string().url().optional(),
   note: z.string().max(8000).optional(),
   minutes: z.number().int().min(1).max(1440).optional(),

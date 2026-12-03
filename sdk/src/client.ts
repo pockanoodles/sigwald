@@ -150,7 +150,10 @@ export function taskOf(row: Row): Task {
   return {
     id: String(row.id),
     title: String(row.title ?? ""),
-    due: text(row.dueDate),
+    // The queue's own due (sigwald.dueAt) is the one Focus acts on: a day
+    // without a time runs to its end, and a task kept for this week is due
+    // when it was kept for.
+    due: text((row.sigwald as Row | undefined)?.dueAt) ?? text(row.dueDate),
     source: text(row.source),
     url: text(row.externalUrl),
     minutes: typeof row.duration === "number" ? row.duration : null,
@@ -231,16 +234,19 @@ export function connect(options: SigwaldOptions) {
       return { top: ranked[0] ?? null, then: ranked.slice(1) };
     },
 
-    /** Open tasks, optionally only those whose title has `search` (tasks:read). */
+    /**
+     * Every open task, as Today lists it, optionally only those whose title
+     * has `search` (tasks:read). Closed and dropped work isn't in it.
+     */
     async tasks(search?: string): Promise<Task[]> {
-      const query = new URLSearchParams();
-      query.append("status", "todo");
-      query.append("status", "in_progress");
-      if (search) query.set("search", search);
-      const rows = (await request("GET", `/api/tasks?${query}`)) as Row[];
-      return (Array.isArray(rows) ? rows : [])
-        .filter((r) => !r.droppedAt)
-        .map(taskOf);
+      const body = (await request("GET", "/api/sigwald/focus/queue")) as {
+        inventory?: Row[];
+      };
+      const needle = search?.trim().toLowerCase();
+      return (body?.inventory ?? [])
+        .filter((r) => !r.droppedAt && !r.closedAt)
+        .map(taskOf)
+        .filter((t) => !needle || t.title.toLowerCase().includes(needle));
     },
 
     /** Adds a task of your own (tasks:write). */

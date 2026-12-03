@@ -91,6 +91,29 @@ describe("the MCP server", () => {
     );
   });
 
+  it("passes busy: false through, so a free event stays free", async () => {
+    const { client, calls } = await session([
+      { json: { received: 1, created: 1 } },
+    ]);
+    await client.callTool({
+      name: "send_to_inbox",
+      arguments: {
+        items: [
+          {
+            id: "e1",
+            title: "Gym",
+            start: "2026-12-05T18:00:00-05:00",
+            busy: false,
+          },
+        ],
+      },
+    });
+    assert.equal(
+      (calls[0].body as { items: { busy?: boolean }[] }).items[0].busy,
+      false
+    );
+  });
+
   it("refuses arguments that don't fit before asking Sigwald", async () => {
     const { client, calls } = await session([]);
     const result = await client.callTool({
