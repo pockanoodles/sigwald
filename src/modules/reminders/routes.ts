@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
+import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { logger } from "@/lib/logger";
 import {
   REMINDER_CHANNELS,
@@ -70,7 +71,7 @@ function view(
 }
 
 async function guard(request: NextRequest) {
-  const auth = await authenticateRequest(request, LOG_SOURCE);
+  const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
   if ("response" in auth) return { response: auth.response };
   const off = await moduleOffResponse(auth.userId, "reminders");
   if (off) return { response: off };

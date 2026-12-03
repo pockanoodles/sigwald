@@ -17,6 +17,7 @@ import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
+import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { createHttp } from "@/lib/connectors/egress";
 import { connectorProblem } from "@/lib/connectors/errors";
 import { policyFor } from "@/lib/connectors/policy";
@@ -112,10 +113,8 @@ async function connectorModule(
   | { response: NextResponse }
   | { userId: string; manifest: ModuleManifest; spec: ConnectSpec }
 > {
-  const auth = await authenticateRequest(request, LOG_SOURCE);
-  if (auth.response || !auth.userId) {
-    return { response: auth.response ?? bad("Sign in first", 401) };
-  }
+  const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
+  if ("response" in auth) return { response: auth.response };
   if (!isModuleId(id)) return { response: bad(`No module called ${id}`, 404) };
   const manifest = moduleById(id);
   if (!manifest.connect)
@@ -133,7 +132,7 @@ export async function putConnection(
   { params }: Params<"service">
 ) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
     if ("response" in auth) return auth.response;
     const { service: serviceId } = await params;
     const service = serviceInUse(serviceId);
@@ -200,7 +199,7 @@ export async function deleteConnection(
   { params }: Params<"service">
 ) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
     if ("response" in auth) return auth.response;
     const { service } = await params;
     await prisma.connection.deleteMany({
@@ -449,7 +448,7 @@ export async function getItemForTask(
   { params }: Params<"taskId">
 ) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
     if ("response" in auth) return auth.response;
     const { taskId } = await params;
     const item = await prisma.moduleItem.findFirst({
@@ -481,7 +480,7 @@ export async function getItemForTask(
 /** GET /api/connect/status — each on module's headline reading, where its "Show in the top bar" is on. */
 export async function getStatusReadings(request: NextRequest) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
     if ("response" in auth) return auth.response;
     const { isOn } = await moduleView(auth.userId);
     const syncs = await prisma.moduleSync.findMany({

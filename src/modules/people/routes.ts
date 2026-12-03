@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
+import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { newDate } from "@/lib/date-utils";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
@@ -58,7 +59,7 @@ const interactionSchema = z.object({
 type Ctx = { params: Promise<{ id: string }> };
 
 async function authorize(request: NextRequest) {
-  const auth = await authenticateRequest(request, LOG_SOURCE);
+  const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
   if ("response" in auth) return auth;
   const off = await moduleOffResponse(auth.userId, "people");
   return off ? { response: off } : auth;

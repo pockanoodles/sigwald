@@ -21,7 +21,9 @@ const LOG_SOURCE = "CodeDaysAPI";
  */
 export async function PUT(request: NextRequest) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, {
+      scope: "code:write",
+    });
     if ("response" in auth) return auth.response;
     const off = await moduleOffResponse(auth.userId, "code");
     if (off) return off;

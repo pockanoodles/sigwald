@@ -13,6 +13,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
+import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { newDate } from "@/lib/date-utils";
 import { hashToken, newSubscriptionToken } from "@/lib/ical-out";
 import { logger } from "@/lib/logger";
@@ -41,8 +42,8 @@ function failed(message: string, error: unknown) {
 }
 
 async function signedIn(request: NextRequest) {
-  const auth = await authenticateRequest(request, LOG_SOURCE);
-  if (auth.response || !auth.userId) return { response: auth.response! };
+  const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
+  if ("response" in auth) return { response: auth.response };
   const off = await moduleOffResponse(auth.userId, MODULE);
   return off ? { response: off } : { userId: auth.userId };
 }

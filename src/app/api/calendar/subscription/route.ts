@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
+import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { newSubscriptionToken } from "@/lib/ical-out";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
@@ -13,7 +14,7 @@ const LOG_SOURCE = "CalendarSubscriptionAPI";
  */
 export async function GET(request: NextRequest) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
     if ("response" in auth) {
       return auth.response;
     }
@@ -51,7 +52,7 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
     if ("response" in auth) {
       return auth.response;
     }
@@ -90,7 +91,7 @@ export async function POST(request: NextRequest) {
 /** DELETE → remove the subscription; 204. */
 export async function DELETE(request: NextRequest) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
     if ("response" in auth) {
       return auth.response;
     }

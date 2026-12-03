@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
+import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 import { TaskSyncManager } from "@/lib/task-sync/task-sync-manager";
@@ -36,7 +37,7 @@ function isValidDirection(
 export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
     // Authenticate the request
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
     if ("response" in auth) {
       // If response exists, authentication failed
       return auth.response as NextResponse;

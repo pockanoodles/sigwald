@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
+import { SESSION_ONLY } from "@/lib/auth/scopes";
 
 import { type OAuthProvider, servesFromLoopback } from "./apps";
 import { finishOAuth } from "./finish";
@@ -48,7 +49,7 @@ export async function claimCallback(
     return { response: NextResponse.redirect(target) };
   }
 
-  const auth = await authenticateRequest(request, logSource);
+  const auth = await authenticateRequest(request, logSource, SESSION_ONLY);
   if ("response" in auth) {
     return {
       response: finishOAuth(provider, {

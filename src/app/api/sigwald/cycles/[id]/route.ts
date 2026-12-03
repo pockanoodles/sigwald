@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
+import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { deactivateActiveCycles } from "@/lib/sigwald/goal-cycles";
 import { sanitizeStatKeys } from "@/lib/sigwald/stats";
 import { newDate } from "@/lib/date-utils";
@@ -20,7 +21,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
     if ("response" in auth) {
       return auth.response;
     }
@@ -59,7 +60,7 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
     if ("response" in auth) {
       return auth.response;
     }
@@ -143,7 +144,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
     if ("response" in auth) {
       return auth.response;
     }

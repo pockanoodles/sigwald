@@ -3,25 +3,90 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { logger } from "@/lib/logger";
 
+import { TOKEN_PREFIX, checkApiToken } from "./api-tokens";
+import type { AuthPolicy } from "./scopes";
+
 const LOG_SOURCE = "APIAuth";
 
+export type AuthResult =
+  | { userId: string; via: "session" }
+  | { userId: string; via: "token"; tokenId: string }
+  | { response: NextResponse };
+
+function bearerOf(request: NextRequest): string | null {
+  const header = request.headers.get("authorization");
+  const match = header?.match(/^Bearer\s+(\S+)$/i);
+  return match ? match[1] : null;
+}
+
+function refuse(
+  status: 401 | 403,
+  error: string,
+  message: string,
+  logSource: string,
+  extra: Record<string, string> = {}
+): { response: NextResponse } {
+  logger.warn("API token refused", { error, ...extra }, logSource);
+  return {
+    response: NextResponse.json({ error, message, ...extra }, { status }),
+  };
+}
+
+const TOKEN_REFUSED = {
+  unknown: "This token isn't one Sigwald knows.",
+  revoked: "This token was revoked. Make a new one in Settings, API tokens.",
+  expired: "This token expired. Make a new one in Settings, API tokens.",
+} as const;
+
 /**
- * Authenticates a request and returns the user ID if authenticated
- * @param request The NextRequest object
- * @param logSource The source for logging
- * @returns An object with userId if authenticated, or a NextResponse if unauthorized
+ * Who is asking, under the route's policy. A `Bearer sgw_…` header is an API
+ * token: it must still work and carry the route's scope, and a session-only
+ * route refuses it whatever it carries. Anything else is the session: the
+ * browser's cookie, or the session JWT ops mints until it moves to a token.
+ *
+ * @returns `{ userId, via }`, or `{ response }` to send back as is.
  */
 export async function authenticateRequest(
   request: NextRequest,
-  logSource: string
-) {
-  // Get the user token from the request
+  logSource: string,
+  policy: AuthPolicy
+): Promise<AuthResult> {
+  const bearer = bearerOf(request);
+  if (bearer?.startsWith(TOKEN_PREFIX)) {
+    if (!("scope" in policy)) {
+      return refuse(
+        403,
+        "session_only",
+        "Only you, signed in, can do this: no token reaches it.",
+        logSource
+      );
+    }
+    const check = await checkApiToken(bearer);
+    if (!check.ok) {
+      return refuse(
+        401,
+        `token_${check.reason}`,
+        TOKEN_REFUSED[check.reason],
+        logSource
+      );
+    }
+    if (!check.scopes.includes(policy.scope)) {
+      return refuse(
+        403,
+        "missing_scope",
+        `This token wasn't given ${policy.scope}.`,
+        logSource,
+        { scope: policy.scope }
+      );
+    }
+    return { userId: check.userId, via: "token", tokenId: check.tokenId };
+  }
+
   const token = await getToken({
     req: request,
     secret: process.env.NEXTAUTH_SECRET,
   });
 
-  // If there's no token, return unauthorized
   if (!token) {
     logger.warn("Unauthorized access attempt to API", {}, logSource);
     return { response: new NextResponse("Unauthorized", { status: 401 }) };
@@ -33,7 +98,7 @@ export async function authenticateRequest(
     return { response: new NextResponse("Unauthorized", { status: 401 }) };
   }
 
-  return { userId };
+  return { userId, via: "session" };
 }
 
 /**

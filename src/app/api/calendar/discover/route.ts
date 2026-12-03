@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
+import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { discoverCalendar } from "@/lib/calendar-discovery";
 import { logger } from "@/lib/logger";
 
@@ -9,7 +10,7 @@ const LOG_SOURCE = "CalendarDiscoverAPI";
 // Where the calendar for an email address lives (see calendar-discovery.ts).
 // The address stays here; only its domain is looked up.
 export async function POST(request: NextRequest) {
-  const auth = await authenticateRequest(request, LOG_SOURCE);
+  const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
   if ("response" in auth) {
     return auth.response;
   }

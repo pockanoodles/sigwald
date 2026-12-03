@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
+import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { newDate } from "@/lib/date-utils";
 import { decideProposal, type PersonDecision } from "@/lib/intake/store";
 import { logger } from "@/lib/logger";
@@ -19,7 +20,7 @@ const LOG_SOURCE = "IntakeDecisionAPI";
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
     if ("response" in auth) return auth.response;
     const { id } = await params;
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;

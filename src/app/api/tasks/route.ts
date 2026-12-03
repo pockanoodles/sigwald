@@ -23,7 +23,9 @@ const LOG_SOURCE = "tasks-route";
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, {
+      scope: "tasks:read",
+    });
     if ("response" in auth) {
       return auth.response;
     }
@@ -121,7 +123,9 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, {
+      scope: "tasks:write",
+    });
     if ("response" in auth) {
       return auth.response;
     }

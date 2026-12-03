@@ -2,13 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { eraseAccount, isEraseConfirm } from "@/lib/account-export/erase";
 import { authenticateRequest } from "@/lib/auth/api-auth";
+import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { logger } from "@/lib/logger";
 
 const LOG_SOURCE = "account-erase-api";
 
 export async function POST(request: NextRequest) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
     if ("response" in auth) {
       return auth.response;
     }

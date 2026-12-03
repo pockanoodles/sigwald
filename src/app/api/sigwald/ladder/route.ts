@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
+import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { formatInTimeZone, newDate } from "@/lib/date-utils";
 import { itemProof, selfProof, taskProof, type BossProof } from "@/lib/sigwald/boss-proof";
 import { ensureCurrentHex, hexOfDay } from "@/lib/sigwald/hex";
@@ -35,7 +36,7 @@ const dateOnly = (d: Date) => d.toISOString().slice(0, 10);
  */
 export async function GET(request: NextRequest) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
     if ("response" in auth) {
       return auth.response;
     }

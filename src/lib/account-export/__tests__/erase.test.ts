@@ -73,6 +73,9 @@ describe("account erase", () => {
     expect(db.__tx.reminderSent.deleteMany).toHaveBeenCalledWith({
       where: { userId: "user-1" },
     });
+    expect(db.__tx.apiToken.deleteMany).toHaveBeenCalledWith({
+      where: { userId: "user-1" },
+    });
     expect(db.__tx.user.deleteMany).not.toHaveBeenCalled();
   });
 });

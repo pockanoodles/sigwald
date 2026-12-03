@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
+import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { createCanvasClient } from "@/lib/canvas/canvas-client";
 import { syncCanvasForUser } from "@/lib/canvas/sync-canvas";
 import { DEFAULT_CANVAS_SYNC_MINUTES } from "@/lib/sigwald/sync-interval";
@@ -45,7 +46,9 @@ const postSchema = z.discriminatedUnion("action", [
  */
 export async function GET(request: NextRequest) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, {
+      scope: "school:read",
+    });
     if ("response" in auth) {
       return auth.response;
     }
@@ -92,7 +95,7 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
     if ("response" in auth) {
       return auth.response;
     }

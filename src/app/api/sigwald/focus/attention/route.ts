@@ -44,7 +44,9 @@ function toAttentionGoal(
  */
 export async function GET(request: NextRequest) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, {
+      scope: "tasks:read",
+    });
     if ("response" in auth) {
       return auth.response;
     }

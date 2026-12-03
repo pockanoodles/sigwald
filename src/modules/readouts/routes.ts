@@ -5,6 +5,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
+import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 
@@ -18,8 +19,8 @@ const DAYS = 90;
 
 export async function listReadouts(request: NextRequest) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
-    if (auth.response || !auth.userId) return auth.response!;
+    const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
+    if ("response" in auth) return auth.response;
     const off = await moduleOffResponse(auth.userId, "readouts");
     if (off) return off;
     const { isOn } = await moduleView(auth.userId);
