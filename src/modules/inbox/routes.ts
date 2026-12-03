@@ -18,14 +18,15 @@ import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { newDate } from "@/lib/date-utils";
 import { hashToken, newSubscriptionToken } from "@/lib/ical-out";
 import { logger } from "@/lib/logger";
-import { prisma } from "@/lib/prisma";
+import { type DbTransaction, prisma } from "@/lib/prisma";
 import { publicUrl } from "@/lib/public-url";
 import { userTimeZone } from "@/lib/user-time-zone";
 
 import { moduleOffResponse } from "@/modules/api";
-import { cleanResult } from "@/modules/connect/plan";
-import { applyPull } from "@/modules/connect/store";
+import { type PlanCounts, cleanResult } from "@/modules/connect/plan";
+import { applyPull, applyPullIn } from "@/modules/connect/store";
 import type { PulledItem } from "@/modules/connect/pull";
+import { tasksChanged } from "@/modules/hooks";
 import { MAX_BODY_BYTES, parseInbox } from "@/modules/inbox/receive";
 
 const LOG_SOURCE = "InboxAPI";
@@ -112,15 +113,16 @@ export async function deleteLink(request: NextRequest) {
 type Taken = { response: NextResponse } | { body: Record<string, unknown> };
 
 /**
- * Admits what was sent and keeps it, for one person: the open-item limit is
- * checked first, so a full Inbox refuses new work (a finished item is always
- * taken).
+ * The open-item limit: a 429 when what's sent would take the Inbox past it,
+ * else null. Finishing things is always taken, so a full Inbox can be
+ * emptied.
  */
-async function admit(
+async function overLimit(
+  db: Pick<DbTransaction, "moduleItem">,
   userId: string,
   items: PulledItem[],
   now: Date
-): Promise<Taken> {
+): Promise<NextResponse | null> {
   // What's still asked of the person: open here and not yet done by hand
   // (or, for a time, not yet over).
   const activeWhere = {
@@ -134,13 +136,13 @@ async function admit(
       { event: { end: { gte: now } } },
     ],
   };
-  const active = await prisma.moduleItem.count({ where: activeWhere });
+  const active = await db.moduleItem.count({ where: activeWhere });
   // Sending something already active again (a retry, an update) adds
   // nothing; anything else sent open adds one, a finished item reopened
   // included.
   const alreadyActive = new Set(
     (
-      await prisma.moduleItem.findMany({
+      await db.moduleItem.findMany({
         where: {
           ...activeWhere,
           externalId: { in: items.map((i) => i.externalId) },
@@ -152,45 +154,58 @@ async function admit(
   const adding = items.filter(
     (i) => i.state === "open" && !alreadyActive.has(i.externalId)
   ).length;
-  // Finishing things is always taken, so a full Inbox can be emptied.
   if (adding > 0 && active + adding > MAX_OPEN_ITEMS) {
-    return {
-      response: NextResponse.json(
-        {
-          error: `The Inbox holds ${active} open items; finish some before sending more`,
-        },
-        { status: 429 }
-      ),
-    };
+    return NextResponse.json(
+      {
+        error: `The Inbox holds ${active} open items; finish some before sending more`,
+      },
+      { status: 429 }
+    );
   }
+  return null;
+}
 
+function counted(items: PulledItem[], counts: PlanCounts) {
+  return {
+    received: items.length,
+    created: counts.created,
+    finished: counts.finished,
+    waiting: counts.waiting,
+  };
+}
+
+/** Nothing sent waits for room: the open-item limit bounds it instead. */
+const applyOptions = (now: Date, timeZone: string) => ({
+  now,
+  timeZone,
+  maxOpen: Number.MAX_SAFE_INTEGER,
+});
+
+/** Takes a batch with no revision, as the Inbox always has. */
+async function admit(
+  userId: string,
+  items: PulledItem[],
+  now: Date
+): Promise<Taken> {
+  const refused = await overLimit(prisma, userId, items, now);
+  if (refused) return { response: refused };
   const applied = await applyPull(
     userId,
     MODULE,
     cleanResult({ items, complete: false }),
-    {
-      now,
-      timeZone: await userTimeZone(prisma, userId),
-      // Nothing sent waits for room: the admission check above bounds it.
-      maxOpen: Number.MAX_SAFE_INTEGER,
-    }
+    applyOptions(now, await userTimeZone(prisma, userId))
   );
-  return {
-    body: {
-      received: items.length,
-      created: applied.counts.created,
-      finished: applied.counts.finished,
-      waiting: applied.counts.waiting,
-    },
-  };
+  return { body: counted(items, applied.counts) };
 }
 
 /**
- * Takes a batch that carries a revision: under a lock for this sender, a
- * revision older than the last one taken is refused (409), the same one is
- * a retry and is answered without being taken again, and a newer one is
- * taken and remembered. The revision only moves once the batch is kept, so
- * a batch that failed can be sent again.
+ * Takes a batch that carries a revision. In one transaction, under a lock
+ * for this sender: a revision older than the last one taken is refused
+ * (409), the same one is a retry and is answered without being taken again,
+ * and a newer one is checked against the limit, written, and remembered.
+ * The items and the revision commit together, so neither outlives the
+ * other, and everything runs on the transaction's one connection (the
+ * desktop app has only one).
  */
 async function admitInOrder(
   userId: string,
@@ -201,8 +216,9 @@ async function admitInOrder(
 ): Promise<Taken> {
   const slot = { userId, moduleId: MODULE, producer };
   const lock = `receive:${userId}:${MODULE}:${producer}`;
-  return prisma.$transaction(
-    async (tx) => {
+  const timeZone = await userTimeZone(prisma, userId);
+  const outcome = await prisma.$transaction(
+    async (tx): Promise<Taken & { changed?: string[] }> => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lock}))`;
       const seen = await tx.receiveRevision.findUnique({
         where: { userId_moduleId_producer: slot },
@@ -224,17 +240,30 @@ async function admitInOrder(
       if (last === revision) {
         return { body: { received: items.length, duplicate: true, revision } };
       }
-      const taken = await admit(userId, items, now);
-      if ("response" in taken) return taken;
+      const refused = await overLimit(tx, userId, items, now);
+      if (refused) return { response: refused };
+      const { counts, changed } = await applyPullIn(
+        tx,
+        userId,
+        MODULE,
+        cleanResult({ items, complete: false }),
+        applyOptions(now, timeZone)
+      );
       await tx.receiveRevision.upsert({
         where: { userId_moduleId_producer: slot },
         create: { ...slot, revision: BigInt(revision) },
         update: { revision: BigInt(revision) },
       });
-      return { body: { ...taken.body, revision } };
+      return { body: { ...counted(items, counts), revision }, changed };
     },
-    { timeout: 30_000, maxWait: 10_000 }
+    { timeout: 60_000, maxWait: 20_000 }
   );
+  if (outcome.changed?.length) {
+    await tasksChanged(prisma, userId, outcome.changed);
+  }
+  return "response" in outcome
+    ? { response: outcome.response }
+    : { body: outcome.body };
 }
 
 /** Reads, checks and keeps one batch from `producer` for `userId`. */

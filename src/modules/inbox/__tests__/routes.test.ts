@@ -3,7 +3,8 @@ import { NextRequest } from "next/server";
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { prisma } from "@/lib/prisma";
 
-import { applyPull } from "@/modules/connect/store";
+import { applyPull, applyPullIn } from "@/modules/connect/store";
+import { tasksChanged } from "@/modules/hooks";
 import { receive, receiveWithToken } from "@/modules/inbox/routes";
 
 jest.mock("@/lib/auth/api-auth", () => ({ authenticateRequest: jest.fn() }));
@@ -11,6 +12,7 @@ jest.mock("@/lib/prisma", () => {
   const tx = {
     $executeRaw: jest.fn(),
     receiveRevision: { findUnique: jest.fn(), upsert: jest.fn() },
+    moduleItem: { count: jest.fn(), findMany: jest.fn() },
   };
   return {
     prisma: {
@@ -35,13 +37,19 @@ jest.mock("@/lib/user-time-zone", () => ({
 jest.mock("@/modules/api", () => ({
   moduleOffResponse: jest.fn(async () => null),
 }));
-jest.mock("@/modules/connect/store", () => ({ applyPull: jest.fn() }));
+jest.mock("@/modules/connect/store", () => ({
+  applyPull: jest.fn(),
+  applyPullIn: jest.fn(),
+}));
+jest.mock("@/modules/hooks", () => ({ tasksChanged: jest.fn() }));
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = prisma as any;
 const tx = db.__tx;
 const auth = authenticateRequest as jest.Mock;
 const apply = applyPull as jest.Mock;
+const applyIn = applyPullIn as jest.Mock;
+const changed = tasksChanged as jest.Mock;
 
 const URL = "http://localhost/api/sigwald/inbox/items";
 const send = (body: unknown) =>
@@ -60,8 +68,14 @@ beforeEach(() => {
   auth.mockResolvedValue({ userId: "user-1", via: "token", tokenId: "tok-1" });
   db.moduleItem.count.mockResolvedValue(0);
   db.moduleItem.findMany.mockResolvedValue([]);
+  tx.moduleItem.count.mockResolvedValue(0);
+  tx.moduleItem.findMany.mockResolvedValue([]);
   apply.mockResolvedValue({
     counts: { created: 1, finished: 0, waiting: 0 },
+  });
+  applyIn.mockResolvedValue({
+    counts: { created: 1, finished: 0, waiting: 0 },
+    changed: ["task-1"],
   });
 });
 
@@ -100,7 +114,18 @@ describe("POST /api/sigwald/inbox/items", () => {
     const response = await receiveWithToken(send(batch(41)));
     expect(await response.json()).toMatchObject({ created: 1, revision: 41 });
     expect(tx.$executeRaw).toHaveBeenCalled();
-    expect(apply).toHaveBeenCalledTimes(1);
+    // The items and the revision share one transaction and one connection.
+    expect(applyIn).toHaveBeenCalledWith(
+      tx,
+      "user-1",
+      "inbox",
+      expect.anything(),
+      expect.anything()
+    );
+    expect(apply).not.toHaveBeenCalled();
+    expect(db.moduleItem.count).not.toHaveBeenCalled();
+    expect(tx.moduleItem.count).toHaveBeenCalled();
+    expect(changed).toHaveBeenCalledWith(db, "user-1", ["task-1"]);
     expect(tx.receiveRevision.upsert).toHaveBeenCalledWith(
       expect.objectContaining({ update: { revision: BigInt(41) } })
     );
@@ -114,7 +139,7 @@ describe("POST /api/sigwald/inbox/items", () => {
       error: "stale_revision",
       revision: 41,
     });
-    expect(apply).not.toHaveBeenCalled();
+    expect(applyIn).not.toHaveBeenCalled();
     expect(tx.receiveRevision.upsert).not.toHaveBeenCalled();
   });
 
@@ -123,14 +148,16 @@ describe("POST /api/sigwald/inbox/items", () => {
     const response = await receiveWithToken(send(batch(41)));
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ duplicate: true });
-    expect(apply).not.toHaveBeenCalled();
+    expect(applyIn).not.toHaveBeenCalled();
+    expect(changed).not.toHaveBeenCalled();
   });
 
   it("doesn't move the revision when a full Inbox refuses the batch", async () => {
     tx.receiveRevision.findUnique.mockResolvedValue(null);
-    db.moduleItem.count.mockResolvedValue(500);
+    tx.moduleItem.count.mockResolvedValue(500);
     const response = await receiveWithToken(send(batch(1)));
     expect(response.status).toBe(429);
+    expect(applyIn).not.toHaveBeenCalled();
     expect(tx.receiveRevision.upsert).not.toHaveBeenCalled();
   });
 
