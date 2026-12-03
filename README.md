@@ -351,6 +351,7 @@ For a full copy of one account (or to wipe it), use Settings → Data: download 
 | `npm run dev:local` | The app on PGlite, nothing else needed |
 | `npm run dev` | The app against your own Postgres (`DATABASE_URL`) |
 | `npm run test:unit` | Jest, including the module boundary test |
+| `npm run verify:connector -- <module>` | Run a connector module's real pull against a real account, with its connect fields from `VERIFY_<KEY>` (such as `VERIFY_TOKEN`), and print what it would make; run it again to see what moved. No database needed |
 | `npm run type-check` / `npm run lint` | TypeScript and ESLint |
 | `npm run build` | The production build, then a check that no server code reached the browser bundle |
 | `npm run build:worker` | Bundles the background sync worker into `dist/worker/worker.js` |

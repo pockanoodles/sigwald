@@ -66,7 +66,7 @@ Turning a module off deletes nothing. While it's off:
 
 Every manifest says where the module stands (`ModuleStage` in `src/modules/types.ts`):
 
-- **`ready`**: finished, and checked against the real thing. A connector module is ready only once it has been checked against a real account.
+- **`ready`**: finished, and checked against the real thing. A connector module is ready only once it has been checked against a real account and recorded in `src/modules/connect/verified.ts` (the catalog test holds it to that). `npm run verify:connector -- <module>` runs the check without a database: the service's account check, then the module's real pull through the real egress, printing what Sigwald would make and, on the next run, what moved. The checklist: open work there becomes a task; finishing it there makes it done; unassigning it makes it gone; a wrong token gives a plain error; the service's rate limit is respected.
 - **`beta`**: offered and working, but what it does and keeps may still change. The catalog marks it Beta.
 - **`parked`**: built and tested, but not offered. The catalog leaves it out for everyone who has never used it, and `updateModule` refuses any change to it for them, a move included (the API answers 409 `module_parked`), since a saved row would offer it. Someone who has a row for it (they turned it on or off, or moved it) keeps seeing it, marked Parked, and can turn it on and off as before, so nobody's setup breaks and turning one off is never one-way. A parked module that's on runs like any other.
 

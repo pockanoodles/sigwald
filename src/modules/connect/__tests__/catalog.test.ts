@@ -11,6 +11,7 @@ import { needsAccount } from "@/lib/connectors/types";
 import { VERIFIERS } from "@/lib/connectors/verifiers";
 
 import { MODULES } from "@/modules";
+import { VERIFIED } from "@/modules/connect/verified";
 import { servicesInUse } from "@/modules/connect/views";
 import { SERVER_MODULES } from "@/modules/server";
 import { SHELVES } from "@/modules/shelves";
@@ -45,9 +46,9 @@ describe("connector modules", () => {
     "%s keeps the rules",
     (_id, m) => {
       const spec = m.connect!;
-      // Ready means checked against a real account; until then it's beta
-      // (offered) or parked (not).
-      expect(m.stage).not.toBe("ready");
+      // Ready means checked against a real account (verified.ts); until
+      // then it's beta (offered) or parked (not).
+      if (m.stage === "ready") expect(VERIFIED[m.id]).toBeDefined();
       expect(m.defaultOn).toBe(false);
       if (spec.makes.includes("tasks")) {
         expect(m.sources.length).toBeGreaterThan(0);
@@ -61,6 +62,12 @@ describe("connector modules", () => {
       expect(SERVER_MODULES[m.id].connector).toBeDefined();
     }
   );
+
+  it("records a verification only for a connector module", () => {
+    for (const id of Object.keys(VERIFIED)) {
+      expect(CONNECTORS.map((m) => m.id)).toContain(id);
+    }
+  });
 
   it("checks every account before keeping it", () => {
     for (const service of servicesInUse()) {

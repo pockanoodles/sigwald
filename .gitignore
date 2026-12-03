@@ -93,3 +93,6 @@ __pycache__/
 
 # Server database copies (docker-compose backup service)
 /backups/
+
+# What `npm run verify:connector` held open last run (titles and ids, no secrets)
+/.verify/
