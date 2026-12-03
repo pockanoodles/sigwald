@@ -300,52 +300,63 @@ export async function applyPull(
   result: PullResult & { readings: readonly PulledReading[] },
   options: ApplyOptions
 ): Promise<Applied> {
+  const { counts, changed } = await prisma.$transaction(
+    (tx) => applyPullIn(tx, userId, moduleId, result, options),
+    { timeout: 60_000, maxWait: 20_000 }
+  );
+  if (changed.length > 0) await tasksChanged(prisma, userId, changed);
+  return { counts, readings: result.readings.length };
+}
+
+/**
+ * applyPull's writes, in a transaction the caller holds, so they commit
+ * with whatever else the caller writes there (the Inbox's revision). The
+ * caller runs `tasksChanged` on `changed` once it has committed.
+ */
+export async function applyPullIn(
+  tx: DbTransaction,
+  userId: string,
+  moduleId: ModuleId,
+  result: PullResult & { readings: readonly PulledReading[] },
+  options: ApplyOptions
+): Promise<{ counts: PlanCounts; changed: string[] }> {
   const manifest = moduleById(moduleId);
   const source = sourceOf(moduleId);
   const category = manifest.connect?.taskCategory ?? "WORK";
   const { now, timeZone, maxOpen } = options;
 
-  const { counts, changed } = await prisma.$transaction(
-    async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`connect:${userId}:${moduleId}`}))`;
-      const held = await loadHeld(tx, userId, moduleId);
-      const plan = planPull({
-        held,
-        result,
-        now,
-        timeZone,
-        maxOpen,
-        removePastEvents: manifest.connect?.forgetPastEvents === true,
-      });
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`connect:${userId}:${moduleId}`}))`;
+  const held = await loadHeld(tx, userId, moduleId);
+  const plan = planPull({
+    held,
+    result,
+    now,
+    timeZone,
+    maxOpen,
+    removePastEvents: manifest.connect?.forgetPastEvents === true,
+  });
 
-      let feedId: string | null = null;
-      const feed = async () =>
-        (feedId ??= await ensureFeed(tx, userId, moduleId));
-      const changed: string[] = [];
-      for (const write of plan.writes) {
-        const taskId = await writeOne(tx, userId, moduleId, write, {
-          now,
-          source,
-          category,
-          feed,
-        });
-        if (taskId) changed.push(taskId);
-      }
-      await writeReadings(tx, userId, moduleId, result.readings, now, timeZone);
-      await writeGroups(tx, userId, moduleId, groupsOf(result));
-      await tx.moduleItem.deleteMany({
-        where: {
-          userId,
-          moduleId,
-          state: { in: ["done", "gone"] },
-          lastSeenAt: { lt: new Date(now.getTime() - FORGET_AFTER_MS) },
-        },
-      });
-      return { counts: plan.counts, changed };
+  let feedId: string | null = null;
+  const feed = async () => (feedId ??= await ensureFeed(tx, userId, moduleId));
+  const changed: string[] = [];
+  for (const write of plan.writes) {
+    const taskId = await writeOne(tx, userId, moduleId, write, {
+      now,
+      source,
+      category,
+      feed,
+    });
+    if (taskId) changed.push(taskId);
+  }
+  await writeReadings(tx, userId, moduleId, result.readings, now, timeZone);
+  await writeGroups(tx, userId, moduleId, groupsOf(result));
+  await tx.moduleItem.deleteMany({
+    where: {
+      userId,
+      moduleId,
+      state: { in: ["done", "gone"] },
+      lastSeenAt: { lt: new Date(now.getTime() - FORGET_AFTER_MS) },
     },
-    { timeout: 60_000, maxWait: 20_000 }
-  );
-
-  if (changed.length > 0) await tasksChanged(prisma, userId, changed);
-  return { counts, readings: result.readings.length };
+  });
+  return { counts: plan.counts, changed };
 }

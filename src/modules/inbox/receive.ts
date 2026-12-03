@@ -17,6 +17,11 @@
  *
  * Without an id, the same title, due, time and link make the same item, so
  * a retry never makes a second one.
+ *
+ * `{ "items": [...], "revision": 41 }`: a number that only grows, per sender.
+ * A batch older than the last one taken is refused, so a late retry of
+ * "open" can't reopen what a newer batch finished; the same revision again
+ * is a retry, answered without taking it twice.
  */
 import { createHash } from "node:crypto";
 
@@ -184,8 +189,20 @@ function parseOne(raw: unknown, where: string, now: Date): PulledItem | string {
 export function parseInbox(
   raw: unknown,
   now: Date
-): { items: PulledItem[] } | { problem: string } {
-  const list = isRecord(raw) && Array.isArray(raw.items) ? raw.items : [raw];
+): { items: PulledItem[]; revision?: number } | { problem: string } {
+  const batch = isRecord(raw) && Array.isArray(raw.items);
+  const list = batch ? (raw.items as unknown[]) : [raw];
+  let revision: number | undefined;
+  if (batch && raw.revision !== undefined) {
+    if (
+      typeof raw.revision !== "number" ||
+      !Number.isSafeInteger(raw.revision) ||
+      raw.revision < 0
+    ) {
+      return { problem: "revision must be a whole number of 0 or more" };
+    }
+    revision = raw.revision;
+  }
   if (list.length === 0) return { problem: "Send at least one item" };
   if (list.length > MAX_ITEMS)
     return { problem: `Send at most ${MAX_ITEMS} items at a time` };
@@ -203,5 +220,5 @@ export function parseInbox(
     ids.add(item.externalId);
     items.push(item);
   }
-  return { items };
+  return revision === undefined ? { items } : { items, revision };
 }

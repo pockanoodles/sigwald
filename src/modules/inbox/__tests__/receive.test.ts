@@ -114,4 +114,19 @@ describe("parseInbox", () => {
     ).toMatch(/repeats/);
     expect(problem("just text")).toMatch(/must be an object/);
   });
+
+  it("reads a batch's revision, a whole number that only grows", () => {
+    const batch = (revision: unknown) =>
+      parseInbox({ items: [{ title: "A" }], revision }, now);
+    expect(batch(41)).toMatchObject({ revision: 41 });
+    expect(batch(0)).toMatchObject({ revision: 0 });
+    expect("revision" in parseInbox({ items: [{ title: "A" }] }, now)).toBe(
+      false
+    );
+    for (const bad of [-1, 1.5, "41", Number.MAX_SAFE_INTEGER + 2]) {
+      expect(batch(bad)).toEqual({
+        problem: "revision must be a whole number of 0 or more",
+      });
+    }
+  });
 });

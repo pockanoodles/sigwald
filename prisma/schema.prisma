@@ -127,6 +127,7 @@ model User {
   reminderSettings     ReminderSettings?
   remindersSent        ReminderSent[]
   apiTokens            ApiToken[]
+  receiveRevisions     ReceiveRevision[]
   routines             Routine[]
   nutritionTarget      NutritionTarget?
   foods                Food[]
@@ -1879,4 +1880,18 @@ model ApiToken {
   revokedAt  DateTime?
 
   @@index([userId, createdAt])
+}
+
+/// The last revision one sender sent a receiving module (the Inbox), so an older batch can't undo a newer one.
+model ReceiveRevision {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  moduleId  String
+  /// Who sent it: "link:<InboundLink id>", "token:<ApiToken id>" or "session".
+  producer  String
+  revision  BigInt
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, moduleId, producer])
 }

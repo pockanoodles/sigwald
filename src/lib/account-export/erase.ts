@@ -27,7 +27,8 @@ export function isEraseConfirm(confirm: unknown): boolean {
 
 /**
  * Deletes the caller's rows in every include/strip model (reverse insert
- * order), plus CalendarSubscription, InboundLink, TaskChange, ReminderSent and ApiToken. Keeps User /
+ * order), plus CalendarSubscription, InboundLink, TaskChange, ReminderSent, ApiToken
+ * and ReceiveRevision. Keeps User /
  * Account / Session / PasswordReset. Does not touch files on disk.
  */
 export async function eraseAccount(userId: string): Promise<void> {
@@ -46,6 +47,7 @@ export async function eraseAccount(userId: string): Promise<void> {
       // Like the Inbox address: a token that outlived the data would keep
       // writing into the emptied account.
       await tx.apiToken.deleteMany({ where: { userId } });
+      await tx.receiveRevision.deleteMany({ where: { userId } });
 
       logger.info("Account data erased", { userId }, LOG_SOURCE);
     },

@@ -11,6 +11,7 @@ export const SCOPES = {
   "tasks:read": "Read your tasks and what Focus would show",
   "tasks:write": "Add and edit tasks, finish and drop them",
   "intake:submit": "Propose tasks for you to accept or dismiss",
+  "inbox:write": "Send tasks and events to your Inbox",
   "goals:write": "Send your goals and their plans",
   "work:read": "Read your shifts",
   "work:write": "Import shifts and contacts, and edit a shift",

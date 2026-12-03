@@ -178,6 +178,8 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
   ReminderSent: { class: "exclude" },
   // API tokens: credentials for this install, never carried to another.
   ApiToken: { class: "exclude" },
+  // The last revision each sender sent: this install's bookkeeping.
+  ReceiveRevision: { class: "exclude" },
   TaskChange: { class: "exclude" },
   Log: { class: "exclude" },
   SystemSettings: { class: "exclude" },
