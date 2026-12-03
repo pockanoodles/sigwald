@@ -17,6 +17,7 @@ A module is split three ways so the browser bundle never pulls in server code.
 | `defaultOn` | Whether it's on for someone who never touched it. Never for a parked module. |
 | `page` | Its one entry in the rail: a path and the words ⌘K finds it by. |
 | `sources` | The `Task.source` values it owns. While it's off, those tasks leave every list. |
+| `repeats` | Its sources whose tasks it plans again on its own cadence (Training, People, Work's timesheet). Nobody can drop one (`canDrop`): the module keeps one open task per routine, so a dropped one would stall it. |
 | `linkLabels` | What a task's link says, per source ("Open in Canvas"). |
 | `claimLabels` | What the goal form calls claiming every task of a source ("All Canvas work"). A source without one can't be claimed whole. |
 | `adds`, `keeps`, `egress` | What the catalog tells a person: what it adds, what it stores, and everything it sends out of Sigwald. |

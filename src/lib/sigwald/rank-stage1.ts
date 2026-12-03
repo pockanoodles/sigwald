@@ -51,7 +51,19 @@ const SKIP_PENALTY_PER_SKIP = 0.05;
 const SKIP_PENALTY_MAX = 0.2;
 const SKIP_PENALTY_HALF_LIFE_HOURS = 48;
 
-export type UrgencyTier = "DANGER" | "HIGH" | "NORMAL" | "LOW" | "NONE";
+/**
+ * SLIPPED: its due (or the day the person aimed at instead) passed before
+ * today began. It isn't danger: there's no deadline left to protect, and a
+ * week-old task mustn't jump today's work. Focus asks once what to do with
+ * it (done, this week, or drop) and it competes on its score meanwhile.
+ */
+export type UrgencyTier =
+  | "DANGER"
+  | "HIGH"
+  | "NORMAL"
+  | "LOW"
+  | "NONE"
+  | "SLIPPED";
 
 export type TaskForRanking = Pick<
   Task,
@@ -86,6 +98,14 @@ export type TaskForRanking = Pick<
   stakesGroup?: string | null;
   /** Subtasks never surface in Focus; the parent is the work item. */
   parentTaskId?: string | null;
+  /**
+   * Its due passed before today began where the person is (`dueDate` here is
+   * already the day they aimed at, when they kept it after it slipped). Set
+   * by `toTaskForRanking`, which knows their time zone.
+   */
+  slipped?: boolean;
+  /** When the person dropped it; a dropped task never ranks. */
+  droppedAt?: Date | null;
 };
 
 const COMPLETED_STATUSES = new Set(["completed"]);
@@ -101,7 +121,7 @@ function hoursUntilDueDate(task: TaskForRanking, now: Date): number | null {
  * DANGER tier (spec §5.2.2): too little time left vs estimated effort, or overdue.
  */
 export function isDangerForFocus(task: TaskForRanking, now: Date): boolean {
-  if (COMPLETED_STATUSES.has(task.status)) {
+  if (COMPLETED_STATUSES.has(task.status) || task.slipped) {
     return false;
   }
   const estMinutes = task.duration ?? 30;
@@ -378,6 +398,9 @@ export function computeUrgencyTier(
   if (danger) {
     return "DANGER";
   }
+  if (task.slipped) {
+    return "SLIPPED";
+  }
   const h = hoursUntilDueDate(task, now);
   if (h == null) {
     return "NONE";
@@ -514,6 +537,10 @@ export function filterTasksForRanking(
     // Closed by its source without being done (Canvas: missed, or the course
     // ended). Work Canvas took in is completed, caught above.
     if (t.closedAt) {
+      return false;
+    }
+    // Dropped by the person: let go without doing it.
+    if (t.droppedAt) {
       return false;
     }
     if (t.unlockAt && new Date(t.unlockAt) > now) {

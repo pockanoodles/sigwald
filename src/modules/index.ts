@@ -220,6 +220,14 @@ export function isOffered(
   return m.stage !== "parked" || state?.saved === true;
 }
 
+/**
+ * Whether a person can drop a task from this source: anything but a task a
+ * module plans again on its own cadence (`repeats`).
+ */
+export function canDrop(source: string | null | undefined): boolean {
+  return !MODULES.some((m) => source != null && m.repeats?.includes(source));
+}
+
 /** Task sources whose module is off: their tasks stay stored but leave every list. */
 export function hiddenSourcesOf(states: readonly ModuleState[]): string[] {
   return states.filter((s) => !s.on).flatMap((s) => moduleById(s.id).sources);

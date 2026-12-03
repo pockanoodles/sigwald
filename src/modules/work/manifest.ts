@@ -22,6 +22,7 @@ const work: ModuleManifest = {
     ],
   },
   sources: ["WORK"],
+  repeats: ["WORK"],
   adds: [
     "Your shifts on the calendar, so nothing gets planned on top of them",
     'A "Submit hours" task each pay period, with the shifts and hours to enter',

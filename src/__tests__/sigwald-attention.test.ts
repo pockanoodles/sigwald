@@ -1,6 +1,8 @@
 import { type AttentionGoal, computeAttention } from "@/lib/sigwald/attention";
 
 const NOW = new Date("2026-09-28T12:00:00Z");
+// Midnight in New York on the same day.
+const DAY_START = new Date("2026-09-28T04:00:00Z");
 
 function goal(partial: Partial<AttentionGoal> & { title: string }): AttentionGoal {
   return {
@@ -36,20 +38,21 @@ const coop = goal({
 });
 
 describe("computeAttention", () => {
-  it("lists overdue tasks most-late first with whole days late", () => {
-    const { overdue } = computeAttention(
+  it("lists tasks that slipped before today began, oldest first, with no days late", () => {
+    const { slipped } = computeAttention(
       [
         { id: "a", title: "Recent", dueDate: new Date("2026-09-27T00:00:00Z"), goals: [] },
         { id: "b", title: "Old", dueDate: new Date("2026-09-15T00:00:00Z"), goals: [coop] },
+        // Due earlier today: still today's work, not slipped.
+        { id: "t", title: "This morning", dueDate: new Date("2026-09-28T09:00:00Z"), goals: [] },
         { id: "c", title: "Future", dueDate: new Date("2026-10-01T00:00:00Z"), goals: [] },
       ],
-      NOW
+      NOW,
+      DAY_START
     );
-    expect(overdue.map((o) => [o.id, o.daysLate])).toEqual([
-      ["b", 13],
-      ["a", 1],
-    ]);
-    expect(overdue[0].goals).toEqual([{ title: "Co-op 2027", slug: "coop-2027" }]);
+    expect(slipped.map((o) => o.id)).toEqual(["b", "a"]);
+    expect(slipped[0]).not.toHaveProperty("daysLate");
+    expect(slipped[0].goals).toEqual([{ title: "Co-op 2027", slug: "coop-2027" }]);
   });
 
   it("flags undated goal-linked tasks but ignores undated loose tasks", () => {
@@ -58,7 +61,8 @@ describe("computeAttention", () => {
         { id: "a", title: "Build the tracker", dueDate: null, goals: [coop] },
         { id: "b", title: "Buy socks", dueDate: null, goals: [] },
       ],
-      NOW
+      NOW,
+      DAY_START
     );
     expect(undatedGoalTasks.map((u) => u.id)).toEqual(["a"]);
   });
@@ -66,7 +70,8 @@ describe("computeAttention", () => {
   it("takes the horizon from a direct boss, not a child goal's boss", () => {
     const { undatedGoalTasks } = computeAttention(
       [{ id: "a", title: "Tracker", dueDate: null, goals: [coop] }],
-      NOW
+      NOW,
+      DAY_START
     );
     // bcf-2026's 11-22 boss is nearer, but it's bcf's deadline, not coop's.
     expect(undatedGoalTasks[0].horizon).toEqual({
@@ -82,7 +87,8 @@ describe("computeAttention", () => {
         { id: "coop", title: "B", dueDate: null, goals: [coop] },
         { id: "bcf", title: "C", dueDate: null, goals: [bcf] },
       ],
-      NOW
+      NOW,
+      DAY_START
     );
     expect(undatedGoalTasks.map((u) => u.id)).toEqual(["bcf", "coop", "none"]);
   });
@@ -91,7 +97,8 @@ describe("computeAttention", () => {
     const past = goal({ title: "Old", targetDate: new Date("2026-09-01T00:00:00Z") });
     const { undatedGoalTasks } = computeAttention(
       [{ id: "a", title: "T", dueDate: null, goals: [past] }],
-      NOW
+      NOW,
+      DAY_START
     );
     expect(undatedGoalTasks[0].horizon).toBeNull();
   });

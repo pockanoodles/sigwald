@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import { HiClock, HiExclamation } from "react-icons/hi";
+import { HiClock } from "react-icons/hi";
 
 import {
   createUTCMidnightDate,
@@ -169,6 +169,11 @@ function scheduleText(task: Task): string {
   return "Auto";
 }
 
+/** Let go by the person, and not done since. */
+export function isDropped(t: Task): boolean {
+  return !!t.droppedAt && t.status !== TaskStatus.COMPLETED;
+}
+
 /** Render order. Title is pinned visible by the column picker. A module's
  *  columns slot in after theirs (`after`). */
 export const TASK_COLUMNS: readonly TaskColumn[] = [
@@ -177,8 +182,16 @@ export const TASK_COLUMNS: readonly TaskColumn[] = [
     label: "Status",
     sortKey: "status",
     width: 108,
-    render: (t) => chip(t.status, statusColors),
-    text: (t) => formatEnumValue(t.status),
+    // Dropped isn't a status: the task keeps its own, and the person let it go.
+    render: (t) =>
+      isDropped(t) ? (
+        <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+          Dropped
+        </span>
+      ) : (
+        chip(t.status, statusColors)
+      ),
+    text: (t) => (isDropped(t) ? "Dropped" : formatEnumValue(t.status)),
     editor: {
       kind: "enum",
       options: () =>
@@ -259,27 +272,21 @@ export const TASK_COLUMNS: readonly TaskColumn[] = [
     width: 132,
     render: (t) => {
       if (!t.dueDate) return EMPTY;
-      const { text, isOverdue } = formatContextualDate(newDate(t.dueDate));
+      const { text, slipped } = formatContextualDate(newDate(t.dueDate));
+      // A date that slipped stays quiet: no red, no warning glyph. Focus
+      // asks about it once; the header already says this is the due date.
       return (
         <span
-          className={cn(
-            "flex items-center gap-1",
-            isOverdue ? "text-destructive" : "text-muted-foreground"
-          )}
+          className="flex items-center gap-1 text-muted-foreground"
+          title={
+            slipped
+              ? `Slipped past ${dateText(t.dueDate)}: Focus asks about it`
+              : undefined
+          }
         >
-          {/* The shared formatter prefixes "Overdue: " because the board has
-              no column header to lean on. Here the header says Due date, the
-              text is red and there's a warning glyph — a fourth statement of
-              the same fact costs eight characters the date needs. */}
           <span className="truncate">
-            {isOverdue ? text.replace(/^Overdue: /, "") : text}
+            {slipped ? text.replace(/^Slipped: /, "") : text}
           </span>
-          {isOverdue && (
-            <HiExclamation
-              className="h-3 w-3 flex-none"
-              title={`Overdue — ${dateText(t.dueDate)}`}
-            />
-          )}
         </span>
       );
     },

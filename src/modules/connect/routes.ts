@@ -252,7 +252,7 @@ async function moduleState(
         ...where,
         kind: "task",
         state: "open",
-        task: { status: { not: "completed" }, closedAt: null },
+        task: { status: { not: "completed" }, closedAt: null, droppedAt: null },
       },
     }),
     prisma.moduleItem.count({

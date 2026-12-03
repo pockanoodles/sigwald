@@ -148,6 +148,9 @@ export async function scheduleAllTasksForUser(
             in: [TaskStatus.COMPLETED, TaskStatus.IN_PROGRESS],
           },
         },
+        // Closed by its source or dropped by the person: no time to hold.
+        closedAt: null,
+        droppedAt: null,
         userId,
         OR: [{ postponedUntil: null }, { postponedUntil: { lte: now } }],
         AND: [visibleSourceWhere(hidden)],
@@ -169,6 +172,9 @@ export async function scheduleAllTasksForUser(
             in: [TaskStatus.COMPLETED, TaskStatus.IN_PROGRESS],
           },
         },
+        // Closed by its source or dropped by the person: no time to hold.
+        closedAt: null,
+        droppedAt: null,
         userId,
       },
       include: {

@@ -57,7 +57,15 @@ export interface CourseTaskFacts {
   /** Canvas's word on the submission: unsubmitted | missing | missed | submitted | pending_review | graded | excused. */
   submissionStatus?: string | null;
   /** Where Sigwald overrides Canvas for it, each with what Canvas said; null when Canvas stands. */
-  corrections?: { id: string; field: string; canvas: string | null; value: string | null; reason: string }[] | null;
+  corrections?:
+    | {
+        id: string;
+        field: string;
+        canvas: string | null;
+        value: string | null;
+        reason: string;
+      }[]
+    | null;
   /** Roughly how much of the course grade it's worth, 0–100, to one decimal. */
   gradeWeightPercent?: number | null;
   /** Only on work Focus judged DANGER. */
@@ -107,6 +115,10 @@ export interface Task extends CourseTaskFacts {
   impact?: number | null;
   /** When its source closed it without it being done (Canvas: missed). */
   closedAt?: Date | null;
+  /** When the person dropped it: let it go without doing it. */
+  droppedAt?: Date | null;
+  /** When the person now means to have it done, after it slipped past its due. */
+  aimBy?: Date | null;
   skipCount?: number;
   lastSkippedAt?: Date | null;
   externalUrl?: string | null;

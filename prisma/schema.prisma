@@ -325,6 +325,14 @@ model Task {
    * When its source closed it without it being done (Canvas: missed, or the course ended). A closed task is no longer open work.
    */
   closedAt       DateTime?
+  /**
+   * When the person dropped it: let it go without doing it. It leaves every list of work to do, earns nothing, and comes back if they undo it. Only they set it; a source never touches it, so a sync can't bring it back.
+   */
+  droppedAt      DateTime?
+  /**
+   * When the person now means to have it done, set after it slipped past its due ("this week"). Ranking reads it in place of the due; the due itself stays the source's.
+   */
+  aimBy          DateTime?
   urgencyTier    String?       @default("NONE")
   skipCount      Int           @default(0)
   lastSkippedAt  DateTime?

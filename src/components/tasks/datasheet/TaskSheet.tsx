@@ -2,15 +2,27 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { HiChevronDown, HiChevronUp, HiPencil, HiTrash } from "react-icons/hi";
+import {
+  HiBan,
+  HiChevronDown,
+  HiChevronUp,
+  HiPencil,
+  HiReply,
+  HiTrash,
+} from "react-icons/hi";
+import { toast } from "sonner";
+import { v4 as uuidv4 } from "uuid";
 
+import { sendTaskAction } from "@/lib/sigwald/task-actions";
 import { cn } from "@/lib/utils";
 
+import { canDrop } from "@/modules";
 import { useTaskModule } from "@/modules/client";
 
+import { useTaskStore } from "@/store/task";
 import {
-  useTaskListViewSettings,
   type TaskColumnId,
+  useTaskListViewSettings,
 } from "@/store/taskListViewSettings";
 
 import { Task, TaskStatus } from "@/types/task";
@@ -18,14 +30,15 @@ import { Task, TaskStatus } from "@/types/task";
 import { withLensColumns } from "../lens";
 import { useTasksLenses } from "../use-tasks-lenses";
 import { isUpcomingTask } from "../utils/task-list-utils";
+import { ValueBar } from "./ValueBar";
 import {
-  TASK_COLUMNS,
   type SortKey,
+  TASK_COLUMNS,
   type TaskColumn,
   type TaskPatch,
+  isDropped,
 } from "./columns";
 import { useColumnResize } from "./useColumnResize";
-import { ValueBar } from "./ValueBar";
 
 /**
  * The task list as a datasheet.
@@ -182,7 +195,13 @@ export function TaskSheet({
     if (!reveal) return;
     const at = tasks.findIndex((t) => t.id === reveal.id);
     if (at === -1) return;
-    setActive({ row: at, col: Math.max(0, columns.findIndex((c) => c.id === "title")) });
+    setActive({
+      row: at,
+      col: Math.max(
+        0,
+        columns.findIndex((c) => c.id === "title")
+      ),
+    });
     // So the arrows carry on from it.
     scrollRef.current?.focus({ preventScroll: true });
     // Only a new ask moves the cursor; the list changing under it doesn't.
@@ -286,205 +305,208 @@ export function TaskSheet({
       />
 
       <div className="flex min-h-0 flex-1">
-      <div
-        ref={scrollRef}
-        tabIndex={0}
-        onKeyDown={onKeyDown}
-        aria-label="Task sheet"
-        className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto outline-none"
-      >
-        {/* border-separate, not collapse: a sticky header with collapsed
-            borders drops its bottom rule in WebKit as soon as it detaches. */}
-        <table
-          style={{ width: tableWidth }}
-          // `select-none` on the whole grid, permanently. Dragging across a
-          // spreadsheet selects cells, not the text inside them, and here it
-          // would fight three separate drags — resize, row-to-calendar, and
-          // cell selection — each of which otherwise leaves a blue smear
-          // across the sheet behind it. The value bar is outside the table and
-          // stays selectable, which is where you copy a value from anyway.
-          className="min-w-full table-fixed select-none border-separate border-spacing-0 text-[13px]"
+        <div
+          ref={scrollRef}
+          tabIndex={0}
+          onKeyDown={onKeyDown}
+          aria-label="Task sheet"
+          className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto outline-none"
         >
-          {colgroup}
+          {/* border-separate, not collapse: a sticky header with collapsed
+            borders drops its bottom rule in WebKit as soon as it detaches. */}
+          <table
+            style={{ width: tableWidth }}
+            // `select-none` on the whole grid, permanently. Dragging across a
+            // spreadsheet selects cells, not the text inside them, and here it
+            // would fight three separate drags — resize, row-to-calendar, and
+            // cell selection — each of which otherwise leaves a blue smear
+            // across the sheet behind it. The value bar is outside the table and
+            // stays selectable, which is where you copy a value from anyway.
+            className="min-w-full table-fixed select-none border-separate border-spacing-0 text-[13px]"
+          >
+            {colgroup}
 
-          <thead>
-            <tr>
-              <th
-                scope="col"
-                className={cn(
-                  ROW,
-                  "sticky left-0 top-0 z-30 border-b border-r border-border bg-muted px-2",
-                  "font-mono text-[10px] font-normal uppercase tracking-wide text-muted-foreground"
-                )}
-              >
-                #
-              </th>
-              <th
-                scope="col"
-                className={cn(
-                  ROW,
-                  "sticky top-0 z-20 border-b border-r border-border bg-muted"
-                )}
-              >
-                <span className="sr-only">Completed</span>
-              </th>
-              {columns.map((c, i) => {
-                const isSorted = sortBy === c.sortKey;
-                return (
-                  <th
-                    key={c.id}
-                    scope="col"
-                    aria-sort={
-                      isSorted
-                        ? sortDirection === "asc"
-                          ? "ascending"
-                          : "descending"
-                        : "none"
-                    }
-                    className={cn(
-                      ROW,
-                      "sticky top-0 z-20 border-b border-r border-border p-0 text-left",
-                      // The active cell's column header lights up, so a
-                      // selection deep in the sheet still says what it is.
-                      // Mixed into the header's own colour, not laid over
-                      // it: a see-through tint let rows scrolling under the
-                      // sticky header show through.
-                      i === col
-                        ? "bg-[color-mix(in_srgb,var(--er-accent)_20%,var(--er-surface))]"
-                        : "bg-muted"
-                    )}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => onSort(c.sortKey)}
-                      className={cn(
-                        "flex h-full w-full items-center gap-1 px-2",
-                        "font-mono text-[10px] uppercase tracking-wide transition-colors duration-150",
-                        // Headers sit over their data, so a numeric column's
-                        // header goes right with it.
-                        c.align === "right" && "justify-end",
+            <thead>
+              <tr>
+                <th
+                  scope="col"
+                  className={cn(
+                    ROW,
+                    "sticky left-0 top-0 z-30 border-b border-r border-border bg-muted px-2",
+                    "font-mono text-[10px] font-normal uppercase tracking-wide text-muted-foreground"
+                  )}
+                >
+                  #
+                </th>
+                <th
+                  scope="col"
+                  className={cn(
+                    ROW,
+                    "sticky top-0 z-20 border-b border-r border-border bg-muted"
+                  )}
+                >
+                  <span className="sr-only">Completed</span>
+                </th>
+                {columns.map((c, i) => {
+                  const isSorted = sortBy === c.sortKey;
+                  return (
+                    <th
+                      key={c.id}
+                      scope="col"
+                      aria-sort={
                         isSorted
-                          ? "text-foreground"
-                          : "text-muted-foreground hover:text-foreground"
+                          ? sortDirection === "asc"
+                            ? "ascending"
+                            : "descending"
+                          : "none"
+                      }
+                      className={cn(
+                        ROW,
+                        "sticky top-0 z-20 border-b border-r border-border p-0 text-left",
+                        // The active cell's column header lights up, so a
+                        // selection deep in the sheet still says what it is.
+                        // Mixed into the header's own colour, not laid over
+                        // it: a see-through tint let rows scrolling under the
+                        // sticky header show through.
+                        i === col
+                          ? "bg-[color-mix(in_srgb,var(--er-accent)_20%,var(--er-surface))]"
+                          : "bg-muted"
                       )}
                     >
-                      <span className="truncate">{c.label}</span>
-                      {isSorted ? (
-                        sortDirection === "asc" ? (
-                          <HiChevronUp className="h-3 w-3 flex-none" />
-                        ) : (
-                          <HiChevronDown className="h-3 w-3 flex-none" />
-                        )
-                      ) : null}
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => onSort(c.sortKey)}
+                        className={cn(
+                          "flex h-full w-full items-center gap-1 px-2",
+                          "font-mono text-[10px] uppercase tracking-wide transition-colors duration-150",
+                          // Headers sit over their data, so a numeric column's
+                          // header goes right with it.
+                          c.align === "right" && "justify-end",
+                          isSorted
+                            ? "text-foreground"
+                            : "text-muted-foreground hover:text-foreground"
+                        )}
+                      >
+                        <span className="truncate">{c.label}</span>
+                        {isSorted ? (
+                          sortDirection === "asc" ? (
+                            <HiChevronUp className="h-3 w-3 flex-none" />
+                          ) : (
+                            <HiChevronDown className="h-3 w-3 flex-none" />
+                          )
+                        ) : null}
+                      </button>
 
-                    {/* Drag the edge to resize; double-click to snap back to
+                      {/* Drag the edge to resize; double-click to snap back to
                         the default. Sits over the right end of the sort
                         button, so it stops the pointer event reaching it. */}
-                    <span
-                      role="separator"
-                      aria-orientation="vertical"
-                      aria-label={`Resize ${c.label} column`}
-                      tabIndex={0}
-                      onDoubleClick={() => resetColumnWidth(c.id)}
-                      {...resize.handleProps(c.id, widthOf(c.id, c.width))}
-                      className={cn(
-                        "absolute inset-y-0 right-0 z-10 w-1.5 translate-x-1/2 cursor-col-resize select-none",
-                        "after:absolute after:inset-y-0 after:left-1/2 after:w-px after:-translate-x-1/2",
-                        "after:transition-colors after:duration-150 after:content-['']",
-                        "focus:outline-none focus-visible:after:bg-rust hover:after:bg-rust",
-                        resize.active?.column === c.id
-                          ? "after:bg-rust"
-                          : "after:bg-transparent"
-                      )}
-                    />
-                  </th>
-                );
-              })}
-              <th
-                scope="col"
-                className={cn(
-                  ROW,
-                  "sticky top-0 z-20 border-b border-r border-border bg-muted"
-                )}
-              >
-                <span className="sr-only">Actions</span>
-              </th>
-              <th
-                scope="col"
-                className={cn(ROW, "sticky top-0 z-20 border-b border-border bg-muted")}
-              />
-            </tr>
-          </thead>
+                      <span
+                        role="separator"
+                        aria-orientation="vertical"
+                        aria-label={`Resize ${c.label} column`}
+                        tabIndex={0}
+                        onDoubleClick={() => resetColumnWidth(c.id)}
+                        {...resize.handleProps(c.id, widthOf(c.id, c.width))}
+                        className={cn(
+                          "absolute inset-y-0 right-0 z-10 w-1.5 translate-x-1/2 cursor-col-resize select-none",
+                          "after:absolute after:inset-y-0 after:left-1/2 after:w-px after:-translate-x-1/2",
+                          "after:transition-colors after:duration-150 after:content-['']",
+                          "focus:outline-none focus-visible:after:bg-rust hover:after:bg-rust",
+                          resize.active?.column === c.id
+                            ? "after:bg-rust"
+                            : "after:bg-transparent"
+                        )}
+                      />
+                    </th>
+                  );
+                })}
+                <th
+                  scope="col"
+                  className={cn(
+                    ROW,
+                    "sticky top-0 z-20 border-b border-r border-border bg-muted"
+                  )}
+                >
+                  <span className="sr-only">Actions</span>
+                </th>
+                <th
+                  scope="col"
+                  className={cn(
+                    ROW,
+                    "sticky top-0 z-20 border-b border-border bg-muted"
+                  )}
+                />
+              </tr>
+            </thead>
 
-          <tbody>
-            {tasks.map((task, r) => (
-              <TaskSheetRow
-                key={task.id}
-                task={task}
-                rowNumber={r + 1}
-                isActiveRow={r === row}
-                activeCol={r === row ? col : -1}
-                columns={columns}
-                onSelect={(c) => setActive({ row: r, col: c })}
-                onOpenValueBar={focusValueBar}
-                onEdit={onEdit}
-                onDelete={onDelete}
-                onStatusChange={onStatusChange}
-              />
-            ))}
-          </tbody>
-        </table>
+            <tbody>
+              {tasks.map((task, r) => (
+                <TaskSheetRow
+                  key={task.id}
+                  task={task}
+                  rowNumber={r + 1}
+                  isActiveRow={r === row}
+                  activeCol={r === row ? col : -1}
+                  columns={columns}
+                  onSelect={(c) => setActive({ row: r, col: c })}
+                  onOpenValueBar={focusValueBar}
+                  onEdit={onEdit}
+                  onDelete={onDelete}
+                  onStatusChange={onStatusChange}
+                />
+              ))}
+            </tbody>
+          </table>
 
-        {/* Excel keeps drawing the row grid past the last record instead of
+          {/* Excel keeps drawing the row grid past the last record instead of
             going blank. A second table sharing the data table's colgroup
             grows to fill whatever height is left in the scroller — one row,
             so there's no per-row height to fight over — and a repeating
             gradient fakes hairlines at the same 26px cadence, with each
             column's own border-r continuing the vertical rules too. */}
-        <table
-          aria-hidden="true"
-          className="min-w-full flex-1 table-fixed border-separate border-spacing-0"
-        >
-          {colgroup}
-          <tbody>
-            <tr>
-              <td
-                colSpan={2}
-                className="border-r border-border/60 p-0"
-                style={ROW_GRID_STYLE}
-              />
-              {columns.map((c, i) => (
+          <table
+            aria-hidden="true"
+            className="min-w-full flex-1 table-fixed border-separate border-spacing-0"
+          >
+            {colgroup}
+            <tbody>
+              <tr>
                 <td
-                  key={c.id}
-                  className={cn(
-                    "border-border/60 p-0",
-                    i < columns.length - 1 && "border-r"
-                  )}
+                  colSpan={2}
+                  className="border-r border-border/60 p-0"
                   style={ROW_GRID_STYLE}
                 />
-              ))}
-              <td
-                className="border-r border-border/60 p-0"
-                style={ROW_GRID_STYLE}
-              />
-              <td className="p-0" style={ROW_GRID_STYLE} />
-            </tr>
-          </tbody>
-        </table>
-      </div>
+                {columns.map((c, i) => (
+                  <td
+                    key={c.id}
+                    className={cn(
+                      "border-border/60 p-0",
+                      i < columns.length - 1 && "border-r"
+                    )}
+                    style={ROW_GRID_STYLE}
+                  />
+                ))}
+                <td
+                  className="border-r border-border/60 p-0"
+                  style={ROW_GRID_STYLE}
+                />
+                <td className="p-0" style={ROW_GRID_STYLE} />
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
-      {/* Excel's task pane: follows the selected row, so arrowing down the
+        {/* Excel's task pane: follows the selected row, so arrowing down the
           sheet reads each assignment's packet without opening anything. */}
-      {packetOpen ? (
-        <aside
-          aria-label="Task packet"
-          style={{ width: PACKET_WIDTH }}
-          className="flex-none overflow-y-auto border-l border-border"
-        >
-          <TaskReadingPane task={activeTask} />
-        </aside>
-      ) : null}
+        {packetOpen ? (
+          <aside
+            aria-label="Task packet"
+            style={{ width: PACKET_WIDTH }}
+            className="flex-none overflow-y-auto border-l border-border"
+          >
+            <TaskReadingPane task={activeTask} />
+          </aside>
+        ) : null}
       </div>
     </div>
   );
@@ -514,6 +536,7 @@ function TaskSheetRow({
   onStatusChange: (taskId: string, status: TaskStatus) => void;
 }) {
   const isCompleted = task.status === TaskStatus.COMPLETED;
+  const dropped = isDropped(task);
   const isUpcoming = isUpcomingTask(task);
 
   const cellBase = cn(
@@ -526,7 +549,8 @@ function TaskSheetRow({
       className={cn(
         "group",
         isUpcoming && "text-muted-foreground",
-        isCompleted && "text-muted-foreground line-through decoration-1"
+        (isCompleted || dropped) &&
+          "text-muted-foreground line-through decoration-1"
       )}
     >
       <td
@@ -610,6 +634,9 @@ function TaskSheetRow({
           >
             <HiPencil className="h-3.5 w-3.5" />
           </button>
+          {canDrop(task.source) && !isCompleted ? (
+            <DropToggle task={task} dropped={dropped} />
+          ) : null}
           <button
             type="button"
             onClick={() => onDelete(task.id)}
@@ -633,12 +660,45 @@ function TaskSheetRow({
   );
 }
 
+/** Drop a task (let it go without doing it), or bring a dropped one back. */
+function DropToggle({ task, dropped }: { task: Task; dropped: boolean }) {
+  const fetchTasks = useTaskStore((s) => s.fetchTasks);
+  const label = dropped ? "Bring back" : "Drop";
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        void sendTaskAction(task.id, dropped ? "RESTORED" : "DROPPED", uuidv4())
+          .then(() => fetchTasks())
+          .catch((e) =>
+            toast.error(
+              e instanceof Error
+                ? e.message
+                : `Couldn't ${label.toLowerCase()} it`
+            )
+          );
+      }}
+      title={dropped ? "Bring it back" : "Let it go without doing it"}
+      aria-label={label}
+      className="flex h-5 w-5 items-center justify-center text-muted-foreground transition-colors duration-150 hover:text-foreground"
+    >
+      {dropped ? (
+        <HiReply className="h-3.5 w-3.5" />
+      ) : (
+        <HiBan className="h-3.5 w-3.5" />
+      )}
+    </button>
+  );
+}
+
 /** The pane beside the sheet: the selected task as its module reads it
  *  (Courses: the Canvas packet), or a note when there's nothing more. */
 function TaskReadingPane({ task }: { task: Task | null }) {
   const owner = useTaskModule(task?.source);
   if (!task) {
-    return <p className="p-4 text-[13px] text-muted-foreground">Select a task.</p>;
+    return (
+      <p className="p-4 text-[13px] text-muted-foreground">Select a task.</p>
+    );
   }
   const Pane = owner?.TaskPane;
   return Pane ? (

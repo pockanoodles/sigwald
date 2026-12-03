@@ -6,6 +6,7 @@ import {
   differenceInMinutes,
   newDate,
 } from "@/lib/date-utils";
+import { aimedDue } from "@/lib/sigwald/due";
 
 import { EnergyLevel, SlotScore, TimeSlot } from "@/types/scheduling";
 import { Priority } from "@/types/task";
@@ -124,13 +125,19 @@ export class SlotScorer {
   }
 
   private scoreDeadlineProximity(slot: TimeSlot, task: Task): number {
-    if (!task.dueDate) {
+    // A task kept for "this week" after it slipped is scored by the day aimed
+    // at, so it can't outbid work due today for today's last slot, unless it
+    // locks sooner than that: then the lock is what's pressing.
+    const aimed = aimedDue(task.dueDate, task.aimBy);
+    const dueDate =
+      task.lockAt && aimed && task.lockAt < aimed ? task.lockAt : aimed;
+    if (!dueDate) {
       return 0.5; // Neutral score for no due date
     }
 
     const now = newDate();
     // First calculate how overdue the task is relative to now (fixed reference point)
-    const minutesOverdue = -differenceInMinutes(task.dueDate, now);
+    const minutesOverdue = -differenceInMinutes(dueDate, now);
 
     if (minutesOverdue > 0) {
       // For overdue tasks:
@@ -154,7 +161,7 @@ export class SlotScorer {
     }
 
     // For future tasks (unchanged)
-    const minutesToDeadline = differenceInMinutes(task.dueDate, slot.start);
+    const minutesToDeadline = differenceInMinutes(dueDate, slot.start);
     const daysToDeadline = minutesToDeadline / (24 * 60);
     const score = Math.min(0.99, Math.exp(-daysToDeadline / 3));
 

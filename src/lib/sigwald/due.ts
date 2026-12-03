@@ -54,6 +54,19 @@ export function dueBy(
   return day ? endOfDayIn(day, timeZone) : due;
 }
 
+/**
+ * The due that counts: the day the person aimed at after a task slipped
+ * ("this week", `Task.aimBy`) when that's later than its due, else its due.
+ * The due itself stays the source's. Ranking, the attention list and the
+ * scheduler all read a task's deadline through this.
+ */
+export function aimedDue(
+  due: Date | null,
+  aimBy: Date | null | undefined
+): Date | null {
+  return aimBy && (!due || aimBy > due) ? aimBy : due;
+}
+
 /** The calendar day a task is due, "2026-10-28", where the person is. */
 export function dueDay(
   due: Date,

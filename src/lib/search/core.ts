@@ -49,6 +49,7 @@ export async function searchTasks(
       title: true,
       status: true,
       closedAt: true,
+      droppedAt: true,
       dueDate: true,
       source: true,
       parentTaskId: true,
@@ -66,7 +67,7 @@ export async function searchTasks(
     ])
   );
   const finished = (r: (typeof rows)[number]) =>
-    r.status === "completed" || r.closedAt != null;
+    r.status === "completed" || r.closedAt != null || r.droppedAt != null;
 
   const best = topByKeys(
     rows,
@@ -93,7 +94,13 @@ export async function searchTasks(
     hits: best.map((r) => {
       const dueAt = due.get(r.id) ?? null;
       const state =
-        r.status === "completed" ? "Done" : r.closedAt ? "Closed" : null;
+        r.status === "completed"
+          ? "Done"
+          : r.droppedAt
+            ? "Dropped"
+            : r.closedAt
+              ? "Closed"
+              : null;
       return {
         id: r.id,
         title: r.title,

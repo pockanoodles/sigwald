@@ -853,8 +853,8 @@ export const useCalendarStore = create<CalendarStore>()((set, get) => ({
 
     const events = tasks
       .filter((task) => {
-        // Skip completed tasks
-        if (task.status === TaskStatus.COMPLETED) {
+        // Skip completed tasks, and ones the person dropped.
+        if (task.status === TaskStatus.COMPLETED || task.droppedAt) {
           return false;
         }
 

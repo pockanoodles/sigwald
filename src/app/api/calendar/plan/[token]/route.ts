@@ -42,6 +42,7 @@ export async function GET(
           scheduledStart: { not: null, lt: windowEnd },
           scheduledEnd: { not: null, gt: windowStart },
           status: { not: "completed" },
+          droppedAt: null,
         },
         select: {
           id: true,

@@ -115,6 +115,8 @@ export function parseTaskFromApi(raw: ApiTask): FocusQueueTask {
     courseId: (raw.courseId as string | null | undefined) ?? null,
     impact: (raw.impact as number | null | undefined) ?? null,
     closedAt: parseDate(raw.closedAt),
+    droppedAt: parseDate(raw.droppedAt),
+    aimBy: parseDate(raw.aimBy),
     gradeWeightPercent:
       raw.gradeWeightPercent == null
         ? undefined

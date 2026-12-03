@@ -2,16 +2,20 @@
  * Human-readable due countdown for Focus UI (docs/focus-mode.md §2.4).
  */
 import {
+  dayIn,
   differenceInDays,
   differenceInHours,
   differenceInMinutes,
   formatInTimeZone,
   newDate,
+  startOfDayIn,
 } from "@/lib/date-utils";
 
 /**
  * Relative countdown / due label for the task card and briefing lists. Day
- * names are the person's (`timeZone`), not the server's.
+ * names are the person's (`timeZone`), not the server's. Past due earlier
+ * today is OVERDUE (still now); past due before today began is "Slipped",
+ * which Focus asks about once rather than counting days late.
  */
 export function humanCountdown(
   dueAt: Date,
@@ -23,7 +27,9 @@ export function humanCountdown(
   const hoursLeft = differenceInHours(due, from);
 
   if (minutesLeft < 0) {
-    return "OVERDUE";
+    return due < startOfDayIn(dayIn(from, timeZone), timeZone)
+      ? "Slipped"
+      : "OVERDUE";
   }
   if (minutesLeft < 60) {
     return `${minutesLeft}m left`;

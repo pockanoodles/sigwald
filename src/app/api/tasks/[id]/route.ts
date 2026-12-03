@@ -140,6 +140,18 @@ export async function PUT(
       ...body
     } = json;
     const updates = taskColumnsOnly(body);
+    // Dropping and aiming go through the interaction log
+    // (lib/sigwald/focus-interaction.ts), so a whole-task echo never changes
+    // them. A new due date replaces an aim set after the old one slipped.
+    delete updates.droppedAt;
+    delete updates.aimBy;
+    if (
+      "dueDate" in updates &&
+      (updates.dueDate ? new Date(updates.dueDate).getTime() : null) !==
+        (task.dueDate ? task.dueDate.getTime() : null)
+    ) {
+      updates.aimBy = null;
+    }
 
     const foreign = await findForeignRef(userId, { projectId, tagIds, goalId });
     if (foreign) {

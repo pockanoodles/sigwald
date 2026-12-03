@@ -130,9 +130,7 @@ export const CardFace = forwardRef<HTMLDivElement, CardFaceProps>(
                 <span>Done {format(newDate(task.completedAt), "MMM d")}</span>
               ) : null
             ) : due ? (
-              <span className={cn(due.isOverdue && "text-destructive")}>
-                {due.text}
-              </span>
+              <span>{due.text}</span>
             ) : null}
             {task.duration ? <span>{task.duration}m</span> : null}
             {scheduled ? (

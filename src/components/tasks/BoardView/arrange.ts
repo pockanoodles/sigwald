@@ -31,8 +31,9 @@ export function arrangeBoard(tasks: readonly Task[], now: Date): BoardColumn[] {
   const since = now.getTime() - RECENT_DONE_DAYS * 86_400_000;
   return BOARD_STATUSES.map((status) => {
     const done = status === TaskStatus.COMPLETED;
+    // A dropped task isn't work any more; the sheet still lists it.
     const list = tasks
-      .filter((t) => t.status === status)
+      .filter((t) => t.status === status && (done || !t.droppedAt))
       .sort(done ? byFinished : byDeadline);
     return {
       status,

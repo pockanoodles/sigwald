@@ -367,7 +367,8 @@ export const formatContextualDate = (date: Date) => {
   const now = newDate();
   now.setHours(0, 0, 0, 0);
 
-  const isOverdue = localDate < now && !isToday(localDate);
+  // Before today: it slipped. Said plainly, never in red (Focus asks about it).
+  const slipped = localDate < now && !isToday(localDate);
   const isFuture = isFutureDate(localDate);
 
   let text: string;
@@ -382,9 +383,9 @@ export const formatContextualDate = (date: Date) => {
   } else {
     text = format(localDate, "MMM d, yyyy");
   }
-  if (isOverdue) {
-    text = `Overdue: ${text}`;
+  if (slipped) {
+    text = `Slipped: ${text}`;
   }
 
-  return { text, isOverdue, isFuture };
+  return { text, slipped, isFuture };
 };

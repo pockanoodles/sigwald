@@ -5,14 +5,14 @@
  */
 import type { Prisma } from "@prisma/client";
 
-import { newDate } from "@/lib/date-utils";
+import { dayIn, newDate, startOfDayIn } from "@/lib/date-utils";
 import { prisma } from "@/lib/prisma";
 import {
   computeSigwaldAvailabilitySummary,
   filterTasksByAvailabilityCapacity,
 } from "@/lib/sigwald/availability";
 import { computeFocusBriefing } from "@/lib/sigwald/briefing";
-import { dueBy } from "@/lib/sigwald/due";
+import { aimedDue, dueBy } from "@/lib/sigwald/due";
 import { openWorkWhere } from "@/lib/sigwald/open-work";
 import {
   type RankSignals,
@@ -33,7 +33,9 @@ import { moduleView } from "@/modules/state";
 /**
  * A task as the ranking reads it. Its due date is the moment it's due by
  * (lib/sigwald/due.ts), so a date picked without a time counts until the end
- * of that day in `timeZone`.
+ * of that day in `timeZone`, or the day the person aimed at instead after it
+ * slipped (`aimBy`). Given `now`, it also says whether that passed before
+ * today began in their zone (`slipped`).
  */
 export function toTaskForRanking(
   r: {
@@ -47,6 +49,8 @@ export function toTaskForRanking(
     duration: number | null;
     impact: number | null;
     closedAt: Date | null;
+    droppedAt?: Date | null;
+    aimBy?: Date | null;
     priority: string | null;
     skipCount: number;
     lastSkippedAt: Date | null;
@@ -55,18 +59,28 @@ export function toTaskForRanking(
     parentTaskId?: string | null;
   },
   timeZone: string,
-  signals: RankSignals = {}
+  signals: RankSignals = {},
+  now?: Date
 ): TaskForRanking {
+  const dueDate = aimedDue(
+    r.dueDate && dueBy(r.dueDate, r.source, timeZone),
+    r.aimBy
+  );
   return {
     id: r.id,
     title: r.title,
     status: r.status,
-    dueDate: r.dueDate && dueBy(r.dueDate, r.source, timeZone),
+    dueDate,
+    slipped:
+      now != null &&
+      dueDate != null &&
+      dueDate < startOfDayIn(dayIn(now, timeZone), timeZone),
     unlockAt: r.unlockAt,
     lockAt: r.lockAt,
     duration: r.duration,
     impact: r.impact,
     closedAt: r.closedAt,
+    droppedAt: r.droppedAt ?? null,
     priority: r.priority,
     skipCount: r.skipCount,
     lastSkippedAt: r.lastSkippedAt,
@@ -144,7 +158,7 @@ export async function buildFocusQueueCore(
   const ids = rows.map((r) => r.id);
   const signals = await moduleRankSignals(prisma, userId, ids, modules.isOn);
   const minimal = rows.map((r) =>
-    toTaskForRanking(r, timeZone, signals.get(r.id))
+    toTaskForRanking(r, timeZone, signals.get(r.id), now)
   );
   const filtered = filterTasksForRanking(minimal, now);
 

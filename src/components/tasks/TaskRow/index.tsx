@@ -15,7 +15,7 @@ import { useTaskStore } from "@/store/task";
 
 import { Priority, type Task, TaskStatus } from "@/types/task";
 
-import type { TaskPatch } from "../datasheet/columns";
+import { type TaskPatch, isDropped } from "../datasheet/columns";
 import { useTasksLenses } from "../use-tasks-lenses";
 import {
   formatContextualDate,
@@ -62,6 +62,7 @@ export function TaskRow({
   const [draftTitle, setDraftTitle] = useState(task.title);
 
   const isCompleted = task.status === TaskStatus.COMPLETED;
+  const dropped = isDropped(task);
   const due = task.dueDate ? formatContextualDate(newDate(task.dueDate)) : null;
   const deferred = task.postponedUntil
     ? formatDeferLabel(task.postponedUntil)
@@ -134,22 +135,18 @@ export function TaskRow({
   };
 
   const meta = [
-    due ? { key: "due", text: due.text, overdue: due.isOverdue } : null,
-    deferred
-      ? { key: "defer", text: `Until ${deferred}`, overdue: false }
-      : null,
-    ...labels.map((text, i) => ({ key: `module-${i}`, text, overdue: false })),
-    task.duration
-      ? { key: "dur", text: `${task.duration}m`, overdue: false }
-      : null,
+    dropped ? { key: "dropped", text: "Dropped" } : null,
+    due ? { key: "due", text: due.text } : null,
+    deferred ? { key: "defer", text: `Until ${deferred}` } : null,
+    ...labels.map((text, i) => ({ key: `module-${i}`, text })),
+    task.duration ? { key: "dur", text: `${task.duration}m` } : null,
     subtasks.length > 0
       ? {
           key: "sub",
           text: `${subtasks.filter((child) => child.status === TaskStatus.COMPLETED).length} of ${subtasks.length}`,
-          overdue: false,
         }
       : null,
-  ].filter(Boolean) as Array<{ key: string; text: string; overdue: boolean }>;
+  ].filter(Boolean) as Array<{ key: string; text: string }>;
 
   return (
     <li
@@ -223,7 +220,7 @@ export function TaskRow({
                 <span
                   className={cn(
                     "text-sm leading-snug transition-colors duration-150",
-                    isCompleted
+                    isCompleted || dropped
                       ? "text-muted-foreground line-through"
                       : "text-foreground group-hover:text-rust-text"
                   )}
@@ -256,9 +253,7 @@ export function TaskRow({
                     className={cn(
                       "whitespace-nowrap",
                       item.key.startsWith("module-") && "hidden sm:inline",
-                      item.overdue
-                        ? "text-destructive"
-                        : "text-muted-foreground"
+                      "text-muted-foreground"
                     )}
                   >
                     {item.text}
