@@ -9,7 +9,7 @@ const readwise: ModuleManifest = {
   summary:
     "What you saved to read in Reader as tasks with a reading time, finished when you archive them, and how many are waiting.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "research",
   madeFor: ["Researchers", "Heavy readers", "Students"],
   sources: ["READWISE"],

@@ -73,8 +73,8 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // Root path: authenticated → /today (the command dashboard, the daily driver),
-  // unauthenticated → /auth/signin. /focus stays reachable as opt-in focus mode.
+  // Root path: authenticated → /focus (the one task to start next: where you
+  // land), unauthenticated → /auth/signin. Today stays the full ranked list.
   if (pathname === "/") {
     if (request.headers.get("accept")?.includes("application/json")) {
       return NextResponse.next();
@@ -84,7 +84,7 @@ export async function middleware(request: NextRequest) {
       secret: process.env.NEXTAUTH_SECRET,
     });
     return token
-      ? NextResponse.redirect(publicUrl("/today", request))
+      ? NextResponse.redirect(publicUrl("/focus", request))
       : NextResponse.redirect(publicUrl("/auth/signin", request));
   }
 

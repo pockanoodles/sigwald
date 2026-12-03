@@ -8,24 +8,37 @@ import { Button } from "@/components/ui/button";
 
 import { brand } from "@/lib/brand";
 
-import { MODULES } from "@/modules";
+import { MODULES, isOffered } from "@/modules";
 import { CLIENT_MODULES } from "@/modules/client";
 
 import { useModulesStore } from "@/store/modules";
 
 /**
- * Today before there's anything to rank — the first screen a new install
- * shows. It asks what Sigwald should keep track of: each module can be turned
- * on right here, and one that's on offers its own first step (Courses:
- * connect Canvas). A calendar or a task by hand works without any module.
+ * The first screen a new install shows (Focus, and Today, before there's
+ * anything to rank). It
+ * asks what Sigwald should keep track of: each of Sigwald's own modules can be
+ * turned on right here, and one that's on offers its own first step (Courses:
+ * connect Canvas). Services (connector modules) are one link away in Modules,
+ * so the first screen stays short. A calendar or a task by hand works without
+ * any module.
  */
-export function FirstRun() {
+export function FirstRun({
+  onTurnedOn,
+}: {
+  /**
+   * Called once the server has turned a module on, so the page around it can
+   * load again: the module may bring work that was hidden while it was off.
+   */
+  onTurnedOn?: () => void;
+}) {
   const states = useModulesStore((s) => s.states);
   const known = useModulesStore((s) => s.known);
   const setOn = useModulesStore((s) => s.setOn);
 
   const turnOn = async (id: (typeof MODULES)[number]["id"], name: string) => {
-    if (!(await setOn(id, true))) {
+    if (await setOn(id, true)) {
+      onTurnedOn?.();
+    } else {
       toast.error(`Couldn't turn ${name} on. Try again.`);
     }
   };
@@ -43,7 +56,14 @@ export function FirstRun() {
 
       {known ? (
         <ul className="border-t border-border">
-          {MODULES.map((m) => {
+          {MODULES.filter(
+            (m) =>
+              !m.connect &&
+              isOffered(
+                m,
+                states.find((s) => s.id === m.id)
+              )
+          ).map((m) => {
             const on = states.some((s) => s.id === m.id && s.on);
             const Offer = CLIENT_MODULES[m.id].FirstRun;
             return (
@@ -76,6 +96,20 @@ export function FirstRun() {
               </li>
             );
           })}
+          <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border py-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-foreground">
+                A service you work in
+              </p>
+              <p className="text-sm text-muted-foreground">
+                GitHub, Linear, Jira, Notion, Todoist and more turn their work
+                into tasks that finish themselves when it&apos;s done there.
+              </p>
+            </div>
+            <Button variant="outline" asChild>
+              <Link href="/modules">See modules</Link>
+            </Button>
+          </li>
         </ul>
       ) : null}
 

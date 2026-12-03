@@ -4,10 +4,10 @@ import {
   HiOutlineCalendar,
   HiOutlineClipboardList,
   HiOutlineCog,
-  HiOutlineHome,
   HiOutlineLightningBolt,
   HiOutlineMenu,
   HiOutlinePuzzle,
+  HiOutlineSun,
 } from "react-icons/hi";
 
 import { CLIENT_MODULES } from "@/modules/client";
@@ -44,10 +44,21 @@ export function useNavigationCommands(): Command[] {
 
   return [
     {
+      id: "navigation.focus",
+      title: "Go to Focus",
+      keywords: ["navigation", "home", "next", "one task"],
+      icon: HiOutlineLightningBolt,
+      section: "navigation",
+      shortcut: "gf",
+      perform: (router?: AppRouterInstance) => {
+        if (router) router.push("/focus");
+      },
+    },
+    {
       id: "navigation.today",
       title: "Go to Today",
-      keywords: ["navigation", "home", "queue", "dashboard"],
-      icon: HiOutlineHome,
+      keywords: ["navigation", "queue", "dashboard", "ranked"],
+      icon: HiOutlineSun,
       section: "navigation",
       shortcut: "gd",
       perform: (router?: AppRouterInstance) => {
@@ -74,17 +85,6 @@ export function useNavigationCommands(): Command[] {
       shortcut: "gt",
       perform: (router?: AppRouterInstance) => {
         if (router) router.push("/tasks");
-      },
-    },
-    {
-      id: "navigation.focus",
-      title: "Go to Focus",
-      keywords: ["navigation"],
-      icon: HiOutlineLightningBolt,
-      section: "navigation",
-      shortcut: "gf",
-      perform: (router?: AppRouterInstance) => {
-        if (router) router.push("/focus");
       },
     },
     ...moduleCommands,

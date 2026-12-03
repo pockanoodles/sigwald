@@ -9,7 +9,7 @@ const plausible: ModuleManifest = {
   summary:
     "Visitors today, and visitors, pageviews and bounce rate over the last 30 days, from Plausible or your own install.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "goals",
   madeFor: ["Founders", "Writers", "Indie hackers"],
   sources: [],

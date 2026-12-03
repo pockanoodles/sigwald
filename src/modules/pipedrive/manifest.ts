@@ -9,7 +9,7 @@ const pipedrive: ModuleManifest = {
   summary:
     "The calls, meetings, tasks and deadlines assigned to you in Pipedrive, due when Pipedrive says.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "clients",
   madeFor: ["Sales reps", "Account managers", "Small agencies"],
   sources: ["PIPEDRIVE"],

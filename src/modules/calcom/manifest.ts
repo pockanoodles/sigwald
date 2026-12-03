@@ -8,7 +8,7 @@ const calcom: ModuleManifest = {
   summary:
     "The meetings people book with you on Cal.com, on your calendar as busy time, gone when they cancel.",
   defaultOn: false,
-  beta: true,
+  stage: "beta",
   shelf: "clients",
   madeFor: ["Consultants", "Coaches", "Freelancers", "Small teams"],
   sources: [],

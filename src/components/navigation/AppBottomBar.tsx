@@ -20,13 +20,13 @@ import {
 
 import { cn } from "@/lib/utils";
 
-import { countDanger, useSigwaldStatusStore } from "@/store/sigwaldStatus";
 import { useModulesStore, useOnModules } from "@/store/modules";
 import { useNavUIStore } from "@/store/navUi";
+import { countDanger, useSigwaldStatusStore } from "@/store/sigwaldStatus";
 
 const CORE_TABS = [
-  { href: "/today", label: "Today", icon: HiOutlineSun },
   { href: "/focus", label: "Focus", icon: HiOutlineLightningBolt },
+  { href: "/today", label: "Today", icon: HiOutlineSun },
   { href: "/calendar", label: "Calendar", icon: HiOutlineCalendar },
   { href: "/tasks", label: "Tasks", icon: HiOutlineCheckCircle },
 ] as const;
@@ -42,7 +42,7 @@ const MODULE_ICONS: Partial<Record<string, IconType>> = {
 /**
  * Thumb-zone navigation bar for phones (`md:hidden`).
  *
- * Holds the core phone views (Today, Focus, Calendar, Tasks), dynamically
+ * Holds the core phone views (Focus, Today, Calendar, Tasks), dynamically
  * surfaces the primary enabled module (whichever module is #1 in `/modules`
  * rail order, or the module page currently on screen — e.g. Work, Courses,
  * Ladder), and keeps a "More" button for the full drawer and Settings.

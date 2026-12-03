@@ -52,6 +52,7 @@ import trello from "@/modules/trello/manifest";
 import type {
   ClaimOption,
   ModuleId,
+  ModuleListing,
   ModuleManifest,
   ModuleState,
 } from "@/modules/types";
@@ -67,33 +68,41 @@ import zendesk from "@/modules/zendesk/manifest";
 import zotero from "@/modules/zotero/manifest";
 
 /**
- * Every module this build ships, in catalog order: finished modules first,
- * then the ones still in beta. Plain data, so the rail, the server and
- * middleware can all import it. A module someone has never touched takes its
- * place in the rail from this order.
+ * Every module this build ships, in catalog order: ready modules first, then
+ * the ones in beta, then the parked ones (see `ModuleStage`). Plain data, so
+ * the rail, the server and middleware can all import it. A module someone has
+ * never touched takes its place in the rail from this order.
  */
 export const MODULES: readonly ModuleManifest[] = [
+  // Ready.
   ladder,
   work,
   courses,
+  // Beta: Sigwald's own, then the connectors offered while they're verified.
   people,
   training,
   nutrition,
   code,
   readouts,
-  plausible,
   github,
   gitlab,
   linear,
   jira,
   sentry,
-  pagerduty,
   uptimerobot,
+  todoist,
+  notion,
+  calcom,
+  stripe,
+  deadlines,
+  inbox,
+  sheet,
+  // Parked: built and tested, offered only to someone who has used one.
+  plausible,
+  pagerduty,
   asana,
   clickup,
   trello,
-  todoist,
-  notion,
   airtable,
   figma,
   youtube,
@@ -115,9 +124,7 @@ export const MODULES: readonly ModuleManifest[] = [
   hubspot,
   pipedrive,
   calendly,
-  calcom,
   zendesk,
-  stripe,
   lemonsqueezy,
   harvest,
   toggl,
@@ -128,12 +135,9 @@ export const MODULES: readonly ModuleManifest[] = [
   codeforces,
   intervals,
   jobs,
-  deadlines,
   daylight,
   holidays,
   weather,
-  inbox,
-  sheet,
 ];
 
 export function isModuleId(id: string): id is ModuleId {
@@ -189,14 +193,31 @@ export function resolveModuleStates(rows: readonly ModuleRow[]): ModuleState[] {
   return MODULES.map((m, index) => {
     const row = rows.find((r) => r.moduleId === m.id);
     return row
-      ? { id: m.id, on: row.enabled, position: row.position }
-      : { id: m.id, on: m.defaultOn, position: index };
+      ? { id: m.id, on: row.enabled, position: row.position, saved: true }
+      : { id: m.id, on: m.defaultOn, position: index, saved: false };
   }).sort(
     (a, b) =>
       a.position - b.position ||
       MODULES.findIndex((m) => m.id === a.id) -
         MODULES.findIndex((m) => m.id === b.id)
   );
+}
+
+/** What GET /api/modules answers: each module whole, as this person has it. */
+export function listingsOf(states: readonly ModuleState[]): ModuleListing[] {
+  return states.map(({ id, ...state }) => ({ ...moduleById(id), ...state }));
+}
+
+/**
+ * Whether the catalog offers this module to this person: anything not
+ * parked, and a parked one only to someone who has used it (has their own
+ * row), so turning it off never loses it for good.
+ */
+export function isOffered(
+  m: ModuleManifest,
+  state: Pick<ModuleState, "saved"> | undefined
+): boolean {
+  return m.stage !== "parked" || state?.saved === true;
 }
 
 /** Task sources whose module is off: their tasks stay stored but leave every list. */

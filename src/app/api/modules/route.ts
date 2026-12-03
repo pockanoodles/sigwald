@@ -3,9 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { logger } from "@/lib/logger";
 
-import { moduleById } from "@/modules";
+import { listingsOf } from "@/modules";
 import { loadModuleStates } from "@/modules/state";
-import type { ModuleListing } from "@/modules/types";
 
 const LOG_SOURCE = "ModulesAPI";
 
@@ -22,11 +21,7 @@ export async function GET(request: NextRequest) {
       return auth.response;
     }
     const states = await loadModuleStates(auth.userId);
-    const modules: ModuleListing[] = states.map((s) => ({
-      ...moduleById(s.id),
-      on: s.on,
-      position: s.position,
-    }));
+    const modules = listingsOf(states);
     return NextResponse.json({ modules });
   } catch (error) {
     logger.error(

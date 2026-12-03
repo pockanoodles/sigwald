@@ -6,6 +6,7 @@ const courses: ModuleManifest = {
   summary:
     "Your Canvas courses: assignments ranked by what they're worth, with grades, files and announcements.",
   defaultOn: false,
+  stage: "ready",
   shelf: "learning",
   madeFor: ["Students on Canvas"],
   page: {
@@ -25,7 +26,7 @@ const courses: ModuleManifest = {
   linkLabels: { CANVAS: "Open in Canvas" },
   claimLabels: { CANVAS: "All Canvas work" },
   adds: [
-    "Canvas assignments in Today, Focus and Tasks, ranked by their share of your grade",
+    "Canvas assignments in Focus, Today and Tasks, ranked by their share of your grade",
     "The School page, with files, grades, news and activity",
     "A count of new Canvas activity in the top bar",
     "Canvas grades as proof that a goal's boss fell",

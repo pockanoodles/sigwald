@@ -9,7 +9,7 @@ const codeforces: ModuleManifest = {
   summary:
     "The next month's Codeforces rounds on your calendar, and your rating as a number, for competitive programmers keeping a training plan.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "learning",
   madeFor: [
     "Competitive programmers",

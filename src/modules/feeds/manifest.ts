@@ -9,7 +9,7 @@ const feeds: ModuleManifest = {
   summary:
     "New posts from the RSS and Atom feeds you follow (blogs, release notes, journals, newsletters on the web) as reading tasks, kept for as long as you say.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "research",
   madeFor: [
     "Writers",

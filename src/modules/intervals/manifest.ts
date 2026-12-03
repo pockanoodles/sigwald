@@ -9,7 +9,7 @@ const intervals: ModuleManifest = {
   summary:
     "Your planned workouts for the next two weeks as tasks due that day, finished once an activity is matched, with fitness, fatigue and form as numbers.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "health",
   madeFor: ["Runners", "Cyclists", "Triathletes"],
   sources: ["INTERVALS"],

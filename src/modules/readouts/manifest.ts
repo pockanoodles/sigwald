@@ -6,7 +6,7 @@ const readouts: ModuleManifest = {
   summary:
     "Every number your modules read, on one sheet: revenue, subscribers, hours, citations, and how each moved in a day, a week and a month.",
   defaultOn: false,
-  beta: true,
+  stage: "beta",
   shelf: "goals",
   madeFor: ["Founders", "Creators", "Freelancers", "Anyone tracking numbers"],
   page: {

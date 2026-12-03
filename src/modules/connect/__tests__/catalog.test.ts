@@ -1,7 +1,7 @@
 /**
  * The rules every module in the marketplace keeps, and every connector
- * module on top: a shelf and an audience, its own task source, beta and off
- * until someone turns it on, egress that names its service, a connection
+ * module on top: a shelf and an audience, its own task source, never ready
+ * before it's checked against a real account, off until someone turns it on, egress that names its service, a connection
  * check for any account it needs, and no way out but the egress.
  */
 import fs from "node:fs";
@@ -45,7 +45,9 @@ describe("connector modules", () => {
     "%s keeps the rules",
     (_id, m) => {
       const spec = m.connect!;
-      expect(m.beta).toBe(true);
+      // Ready means checked against a real account; until then it's beta
+      // (offered) or parked (not).
+      expect(m.stage).not.toBe("ready");
       expect(m.defaultOn).toBe(false);
       if (spec.makes.includes("tasks")) {
         expect(m.sources.length).toBeGreaterThan(0);

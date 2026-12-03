@@ -9,7 +9,7 @@ const gitlab: ModuleManifest = {
   summary:
     "Merge requests waiting on your review and issues assigned to you, as tasks that finish themselves when the work is done on GitLab.",
   defaultOn: false,
-  beta: true,
+  stage: "beta",
   shelf: "engineering",
   madeFor: ["Engineers", "Reviewers", "Self-hosted teams"],
   sources: ["GITLAB"],

@@ -184,7 +184,9 @@ export function CommandDashboard() {
               failing, Settings has the logs.
             </p>
           )}
-          {status === "ready" && tasks.length === 0 && <FirstRun />}
+          {status === "ready" && tasks.length === 0 && (
+            <FirstRun onTurnedOn={() => load({ force: true })} />
+          )}
           <ol>
             {tasks.map((task, i) => {
               const badge = tierBadge(task);

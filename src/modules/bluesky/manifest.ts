@@ -9,7 +9,7 @@ const bluesky: ModuleManifest = {
   summary:
     "Your Bluesky followers, following and posts, read every few hours from your public profile, so an audience goal has a number behind it.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "creative",
   madeFor: [
     "Writers",

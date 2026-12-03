@@ -34,10 +34,15 @@ import { Input } from "@/components/ui/input";
 
 import { cn } from "@/lib/utils";
 
-import { MODULES, isModuleId } from "@/modules";
+import { MODULES, isModuleId, isOffered } from "@/modules";
 import { CLIENT_MODULES } from "@/modules/client";
 import { SHELVES, shelfName } from "@/modules/shelves";
-import type { ModuleId, ModuleManifest, ModuleShelf } from "@/modules/types";
+import type {
+  ModuleId,
+  ModuleManifest,
+  ModuleShelf,
+  ModuleStage,
+} from "@/modules/types";
 
 import { useModulesStore } from "@/store/modules";
 
@@ -67,8 +72,29 @@ export function ModuleCatalog() {
     void load({ force: true });
   }, [load]);
 
+  // What this person is offered: everything but the parked modules they've
+  // never used. Numbered in that order, so the column has no gaps.
+  const offered = useMemo(
+    () =>
+      MODULES.filter((m) =>
+        isOffered(
+          m,
+          states.find((s) => s.id === m.id)
+        )
+      ),
+    [states]
+  );
+  const shelves = useMemo(
+    () =>
+      SHELVES.map((s) => ({
+        ...s,
+        count: offered.filter((m) => m.shelf === s.id).length,
+      })).filter((s) => s.count > 0),
+    [offered]
+  );
+
   const shelfParam = searchParams.get("shelf");
-  const shelf = SHELVES.some((s) => s.id === shelfParam)
+  const shelf = shelves.some((s) => s.id === shelfParam)
     ? (shelfParam as ModuleShelf)
     : null;
 
@@ -79,18 +105,23 @@ export function ModuleCatalog() {
 
   const rows = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    return MODULES.map((m, i) => ({ module: m, number: i + 1 })).filter(
-      ({ module: m }) =>
-        (!shelf || m.shelf === shelf) &&
-        (!onlyOn || isOn(m.id)) &&
-        words.every((w) => searchText(m).includes(w))
-    );
-  }, [query, shelf, onlyOn, isOn]);
+    return offered
+      .map((m, i) => ({ module: m, number: i + 1 }))
+      .filter(
+        ({ module: m }) =>
+          (!shelf || m.shelf === shelf) &&
+          (!onlyOn || isOn(m.id)) &&
+          words.every((w) => searchText(m).includes(w))
+      );
+  }, [offered, query, shelf, onlyOn, isOn]);
 
   const param = searchParams.get("module");
+  // A link to a module that isn't offered (a parked one) opens the first row.
   const selectedId: ModuleId =
-    param && isModuleId(param) ? param : (rows[0]?.module.id ?? MODULES[0].id);
-  const selected = MODULES.find((m) => m.id === selectedId) ?? MODULES[0];
+    param && isModuleId(param) && offered.some((m) => m.id === param)
+      ? param
+      : (rows[0]?.module.id ?? offered[0].id);
+  const selected = offered.find((m) => m.id === selectedId) ?? offered[0];
   const activeIndex = rows.findIndex((r) => r.module.id === selectedId);
 
   const setParams = useCallback(
@@ -159,11 +190,11 @@ export function ModuleCatalog() {
                 Every shelf
               </DropdownMenuRadioItem>
               <DropdownMenuSeparator />
-              {SHELVES.map((s) => (
+              {shelves.map((s) => (
                 <DropdownMenuRadioItem key={s.id} value={s.id}>
                   <span className="flex-1">{s.name}</span>
                   <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
-                    {MODULES.filter((m) => m.shelf === s.id).length}
+                    {s.count}
                   </span>
                 </DropdownMenuRadioItem>
               ))}
@@ -178,9 +209,9 @@ export function ModuleCatalog() {
           On
         </StripToggle>
         <StripCount>
-          {rows.length === MODULES.length
-            ? `${MODULES.length} modules`
-            : `${rows.length} of ${MODULES.length}`}
+          {rows.length === offered.length
+            ? `${offered.length} modules`
+            : `${rows.length} of ${offered.length}`}
           {known ? ` · ${onCount} on` : ""}
         </StripCount>
       </FilterStrip>
@@ -244,7 +275,7 @@ export function ModuleCatalog() {
               </tbody>
             </table>
             <p className="max-w-2xl px-3 py-4 text-xs leading-relaxed text-muted-foreground">
-              Today, Focus, Calendar and Tasks are always there. Modules add to
+              Focus, Today, Calendar and Tasks are always there. Modules add to
               them, and you can turn one off at any time: it leaves the rail and
               stops working, and nothing it stored is deleted. Modules that read
               another service only read it: none can change anything there.
@@ -311,7 +342,7 @@ function CatalogRow({
         )}
       >
         {m.name}
-        {m.beta ? <BetaTag className="ml-2" /> : null}
+        <StageTag stage={m.stage} className="ml-2" />
       </td>
       <td className={cn(cell, "text-muted-foreground")}>
         {shelfName(m.shelf)}
@@ -388,7 +419,7 @@ function ModulePane({
       <div className="space-y-2">
         <h2 className="er-display flex items-baseline gap-2.5 text-lg text-foreground">
           {m.name}
-          {m.beta ? <BetaTag /> : null}
+          <StageTag stage={m.stage} />
         </h2>
         <p className="text-sm leading-relaxed text-muted-foreground">
           {m.summary}
@@ -443,6 +474,13 @@ function ModulePane({
             <Button onClick={() => void toggle(true)}>Turn on</Button>
           )}
         </div>
+      ) : null}
+      {m.stage === "parked" ? (
+        <p className="text-[13px] leading-relaxed text-muted-foreground">
+          Parked: it isn&apos;t offered to anyone new while the modules that are
+          offered get checked against real accounts. It keeps working for you,
+          and stays here for you whether it&apos;s on or off.
+        </p>
       ) : null}
 
       <PaneSection label="Adds">
@@ -537,21 +575,42 @@ function ModulePane({
   );
 }
 
+const STAGE_TAGS = {
+  beta: {
+    label: "Beta",
+    title: "In beta: it works, but what it does may still change",
+  },
+  parked: {
+    label: "Parked",
+    title:
+      "Parked: it keeps working for you, but it isn't offered to anyone new",
+  },
+} as const;
+
 /**
- * A module still taking shape. Faint stencil caps beside the name, not a
- * coloured badge: it's a note about the module, not a status to act on, so it
- * stays out of the rust and out of the State column.
+ * A module that's in beta or parked. Faint stencil caps beside the name, not
+ * a coloured badge: it's a note about the module, not a status to act on, so
+ * it stays out of the rust and out of the State column. Ready modules carry
+ * none.
  */
-function BetaTag({ className }: { className?: string }) {
+function StageTag({
+  stage,
+  className,
+}: {
+  stage: ModuleStage;
+  className?: string;
+}) {
+  if (stage === "ready") return null;
+  const tag = STAGE_TAGS[stage];
   return (
     <span
-      title="In beta: it works, but what it does may still change"
+      title={tag.title}
       className={cn(
         "font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-ink-faint",
         className
       )}
     >
-      Beta
+      {tag.label}
     </span>
   );
 }

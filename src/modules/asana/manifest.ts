@@ -9,7 +9,7 @@ const asana: ModuleManifest = {
   summary:
     "Tasks assigned to you in Asana, with their due dates, that finish themselves when you complete them there.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "projects",
   madeFor: ["Project teams", "Managers", "Cross-functional work"],
   sources: ["ASANA"],

@@ -17,7 +17,7 @@ const sheet: ModuleManifest = {
   summary:
     "Any published spreadsheet's rows as tasks: a Google Sheet published as CSV, a shared Airtable view, any .csv link. Tick a row done there and it's done here.",
   defaultOn: false,
-  beta: true,
+  stage: "beta",
   shelf: "anything",
   madeFor: [
     "Ops teams",

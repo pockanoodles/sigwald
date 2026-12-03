@@ -9,7 +9,7 @@ const hackernews: ModuleManifest = {
   summary:
     "New Hacker News stories and comments that mention your product, your name or your domain, as tasks to read and maybe answer.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "creative",
   madeFor: [
     "Founders",

@@ -9,7 +9,7 @@ const arxiv: ModuleManifest = {
   summary:
     "The newest papers in your field, by category, words or authors, as reading tasks that step aside after a few days if you don't get to them.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "research",
   madeFor: ["Researchers", "PhD students", "ML engineers"],
   sources: ["ARXIV"],

@@ -9,7 +9,7 @@ const harvest: ModuleManifest = {
   summary:
     "The hours you logged today and this week as numbers, and every invoice past its due date as a task to chase.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "money",
   madeFor: ["Freelancers", "Consultants", "Small agencies"],
   sources: ["HARVEST"],

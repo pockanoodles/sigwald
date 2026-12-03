@@ -2,6 +2,8 @@ import {
   MODULES,
   hiddenSourcesOf,
   isModuleId,
+  isOffered,
+  listingsOf,
   moduleForPath,
   moduleForSource,
   nextPosition,
@@ -23,11 +25,12 @@ const FIRST = [
 const LATER = MODULES.slice(FIRST.length);
 
 describe("resolveModuleStates", () => {
-  it("lists finished modules before the ones in beta", () => {
+  it("lists ready modules, then the ones in beta, then the parked ones", () => {
     const ids = MODULES.map((m) => m.id);
     expect(ids.slice(0, FIRST.length)).toEqual(FIRST);
-    const firstBeta = MODULES.findIndex((m) => m.beta);
-    expect(MODULES.slice(firstBeta).every((m) => m.beta)).toBe(true);
+    const rank = { ready: 0, beta: 1, parked: 2 } as const;
+    const ranks = MODULES.map((m) => rank[m.stage]);
+    expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
   });
 
   it("gives a module nobody touched its default and its catalog place", () => {
@@ -43,17 +46,18 @@ describe("resolveModuleStates", () => {
       { moduleId: "courses", enabled: true, position: 5 },
     ]);
     expect(states).toEqual([
-      { id: "ladder", on: false, position: 0 },
-      { id: "work", on: false, position: 1 },
-      { id: "people", on: false, position: 3 },
-      { id: "training", on: false, position: 4 },
-      { id: "courses", on: true, position: 5 },
-      { id: "nutrition", on: false, position: 5 },
-      { id: "code", on: false, position: 6 },
+      { id: "ladder", on: false, position: 0, saved: true },
+      { id: "work", on: false, position: 1, saved: false },
+      { id: "people", on: false, position: 3, saved: false },
+      { id: "training", on: false, position: 4, saved: false },
+      { id: "courses", on: true, position: 5, saved: true },
+      { id: "nutrition", on: false, position: 5, saved: false },
+      { id: "code", on: false, position: 6, saved: false },
       ...LATER.map((m, i) => ({
         id: m.id,
         on: false,
         position: FIRST.length + i,
+        saved: false,
       })),
     ]);
   });
@@ -130,10 +134,43 @@ describe("lookups", () => {
     expect(nextPosition([])).toBe(0);
     expect(
       nextPosition([
-        { id: "courses", on: true, position: 0 },
-        { id: "ladder", on: true, position: 3 },
+        { id: "courses", on: true, position: 0, saved: true },
+        { id: "ladder", on: true, position: 3, saved: true },
       ])
     ).toBe(4);
+  });
+});
+
+describe("stages", () => {
+  const parked = MODULES.filter((m) => m.stage === "parked");
+
+  it("never turns a parked module on by itself", () => {
+    expect(parked.length).toBeGreaterThan(0);
+    expect(parked.every((m) => !m.defaultOn)).toBe(true);
+  });
+
+  it("offers a parked module only to someone who has used it", () => {
+    const m = parked[0];
+    expect(isOffered(m, undefined)).toBe(false);
+    expect(isOffered(m, { saved: false })).toBe(false);
+    expect(isOffered(m, { saved: true })).toBe(true);
+  });
+
+  it("offers every module that isn't parked to everyone", () => {
+    for (const m of MODULES.filter((x) => x.stage !== "parked")) {
+      expect(isOffered(m, undefined)).toBe(true);
+    }
+  });
+
+  it("tells the browser which modules have a row, so a parked one stays offered", () => {
+    const listings = listingsOf(
+      resolveModuleStates([
+        { moduleId: parked[0].id, enabled: false, position: 9 },
+      ])
+    );
+    const mine = listings.find((l) => l.id === parked[0].id);
+    expect(mine).toMatchObject({ saved: true, on: false, stage: "parked" });
+    expect(listings.find((l) => l.id === parked[1].id)?.saved).toBe(false);
   });
 });
 

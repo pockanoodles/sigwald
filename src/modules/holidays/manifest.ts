@@ -8,7 +8,7 @@ const holidays: ModuleManifest = {
   summary:
     "Public holidays for the countries you work with, on your calendar a year ahead, so a team across borders sees who's off.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "calendar",
   madeFor: [
     "Distributed teams",

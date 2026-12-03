@@ -9,7 +9,7 @@ const sentry: ModuleManifest = {
   summary:
     "Unresolved Sentry issues assigned to you, as tasks that finish themselves when the issue is resolved.",
   defaultOn: false,
-  beta: true,
+  stage: "beta",
   shelf: "engineering",
   madeFor: ["Engineers", "On-call developers", "Small teams"],
   sources: ["SENTRY"],

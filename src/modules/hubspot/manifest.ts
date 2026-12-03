@@ -9,7 +9,7 @@ const hubspot: ModuleManifest = {
   summary:
     "The CRM tasks assigned to you in HubSpot, ranked by their priority and due when HubSpot says.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "clients",
   madeFor: ["Sales reps", "Account managers", "Founders"],
   sources: ["HUBSPOT"],

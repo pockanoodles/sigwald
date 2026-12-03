@@ -8,7 +8,7 @@ const people: ModuleManifest = {
   defaultOn: false,
   shelf: "people",
   madeFor: ["Networkers", "Founders", "Job seekers"],
-  beta: true,
+  stage: "beta",
   page: {
     href: "/people",
     keywords: [

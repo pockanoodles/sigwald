@@ -9,7 +9,7 @@ const moodle: ModuleManifest = {
   summary:
     "The assignments and quizzes due in your Moodle courses, as tasks due at their deadline, filed under each course.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "learning",
   madeFor: ["Students", "Teachers", "Schools on Moodle"],
   sources: ["MOODLE"],

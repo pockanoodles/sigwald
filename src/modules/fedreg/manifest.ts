@@ -9,7 +9,7 @@ const fedreg: ModuleManifest = {
   summary:
     "Proposed rules and notices on your topics that are still open for public comment, as tasks due the day comments close.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "research",
   madeFor: [
     "Policy analysts",

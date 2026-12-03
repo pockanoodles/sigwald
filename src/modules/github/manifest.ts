@@ -14,7 +14,7 @@ const github: ModuleManifest = {
   summary:
     "Pull requests waiting on your review and issues assigned to you, as tasks that finish themselves when the work is done on GitHub.",
   defaultOn: false,
-  beta: true,
+  stage: "beta",
   shelf: "engineering",
   madeFor: ["Engineers", "Open-source maintainers", "Reviewers"],
   sources: ["GITHUB"],

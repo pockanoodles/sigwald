@@ -9,7 +9,7 @@ const scholar: ModuleManifest = {
   summary:
     "Your citations, h-index and paper count from Semantic Scholar, read daily, so a research goal has numbers to show.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "research",
   madeFor: ["Academics", "PhD students", "Research labs"],
   sources: [],

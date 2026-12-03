@@ -9,7 +9,7 @@ const weather: ModuleManifest = {
   summary:
     "Today's high, low and chance of rain where you are, and the hours rain is likely on your calendar, for anyone whose work happens outside.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "calendar",
   madeFor: [
     "Field crews",

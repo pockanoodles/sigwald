@@ -9,7 +9,7 @@ const youtube: ModuleManifest = {
   summary:
     "Your channel's subscribers, total views and video count as numbers, and the views on your newest upload.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "creative",
   madeFor: ["Video creators", "Channel managers"],
   sources: [],

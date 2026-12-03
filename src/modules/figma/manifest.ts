@@ -9,7 +9,7 @@ const figma: ModuleManifest = {
   summary:
     "Comment threads in the Figma files you list that are waiting on your reply, as tasks that finish when the thread is resolved or you answer.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "creative",
   madeFor: ["Designers", "Design reviewers", "Product teams"],
   sources: ["FIGMA"],

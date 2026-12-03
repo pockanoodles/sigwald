@@ -8,7 +8,7 @@ const calendly: ModuleManifest = {
   summary:
     "The meetings people book with you on Calendly, on your calendar as busy time, gone when they cancel.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "clients",
   madeFor: ["Consultants", "Coaches", "Freelancers", "Founders"],
   sources: [],

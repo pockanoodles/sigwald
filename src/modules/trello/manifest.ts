@@ -9,7 +9,7 @@ const trello: ModuleManifest = {
   summary:
     "The Trello cards you are on, due by their due date and finished when you mark them complete.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "projects",
   madeFor: ["Teams on Trello", "Freelancers", "Students"],
   sources: ["TRELLO"],

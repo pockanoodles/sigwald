@@ -1,6 +1,6 @@
 /**
  * A module is an optional part of Sigwald that each person turns on or off on
- * /modules. The core (Today, Focus, Calendar, Tasks) works without any of
+ * /modules. The core (Focus, Today, Calendar, Tasks) works without any of
  * them; a module adds to the core through fixed slots, and the core never
  * reaches into a module.
  *
@@ -110,8 +110,8 @@ export interface ModuleManifest {
   summary: string;
   /** Whether it's on for someone who has never turned it on or off. */
   defaultOn: boolean;
-  /** Still taking shape: it works, but what it does and keeps may change. */
-  beta?: boolean;
+  /** Where it stands: see `ModuleStage`. */
+  stage: ModuleStage;
   /** Its shelf in the marketplace. */
   shelf: ModuleShelf;
   /** Who it's made for, a few words each ("Engineers", "Podcasters"). The marketplace's search reads these. */
@@ -141,12 +141,27 @@ export interface ModuleManifest {
   egress: ModuleEgress[];
 }
 
+/**
+ * Where a module stands in the catalog.
+ *
+ * - `ready`: finished, and checked against the real thing.
+ * - `beta`: offered and working, but what it does and keeps may still
+ *   change, and a connector hasn't been checked against a real account yet.
+ * - `parked`: built and tested, but not offered. It stays in the catalog only
+ *   for someone who has used it before, so nobody's setup breaks and turning
+ *   it off is never one-way; nobody else can turn it on. Unparking is this
+ *   one line.
+ */
+export type ModuleStage = "ready" | "beta" | "parked";
+
 /** A module as one person has it. */
 export interface ModuleState {
   id: ModuleId;
   on: boolean;
   /** Order in the rail, lowest first. */
   position: number;
+  /** Whether they have their own row for it: they've turned it on or off, or moved it. */
+  saved: boolean;
 }
 
 /** What GET /api/modules returns per module. */

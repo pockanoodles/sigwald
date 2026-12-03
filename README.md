@@ -36,8 +36,8 @@ Every Sigwald has the same four pages, and they hold their place at the top of t
 
 | Page | What it is for |
 |---|---|
+| **Focus** | Where Sigwald opens. The top task alone on the screen with what you need for it, its deadline and how long it should take. Done, skip and later move you to the next one. |
 | **Today** | Every open task in ranked order. The panel beside it shows the selected task's deadline and goal, and Done finishes it in one click. |
-| **Focus** | The top task alone on the screen with what you need for it, its deadline and how long it should take. Done, skip and later move you to the next one. |
 | **Calendar** | Day, week, month and year views of every calendar you connect. Tasks drag into open time, or Auto Schedule places them around your events. |
 | **Tasks** | Everything you have to do as a spreadsheet-style sheet or a board. The bar above the sheet shows the selected cell in full and edits it there. On a phone the sheet shows as rows. |
 
@@ -55,6 +55,10 @@ The core works on its own, and everything else is a module you turn on or off at
 | **Training** | The workouts you repeat, each due on its schedule and logged with its sets, reps and weights | Nothing |
 | **Nutrition** | What you eat against daily targets for calories, protein, carbs and fat, with the protein left today in the top bar | Nothing |
 | **Work** | The jobs you work shifts at: every shift on the calendar, hours against a weekly cap, pay so far, the people to call, and a task to submit your hours each pay period | Nothing |
+
+Connector modules bring in the work you keep in other services, read only: GitHub, GitLab, Linear, Jira, Sentry, UptimeRobot, Todoist, Notion, Cal.com and Stripe, plus a calendar link of due dates, a spreadsheet, and a private address anything can send work to. Each makes tasks that finish themselves when the work is done there, or busy time on the calendar.
+
+Every module has a stage. Beta means it works but may still change, and a connector stays in beta until it has been checked against a real account. Parked means it's built and tested but not offered right now: about forty more connectors are parked, and one keeps working for anyone who already uses it. [docs/specs/modules.md](docs/specs/modules.md#stages) has the rules.
 
 Turning a module off hides its page and its tasks from every list and from the scheduler, stops its background work and keeps everything it stored. Its API answers 409 `module_off` while it is off, so a script that calls it fails loudly instead of writing into a module no one can see.
 

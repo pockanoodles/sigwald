@@ -9,7 +9,7 @@ const ynab: ModuleManifest = {
   summary:
     "Ready to Assign and age of money as numbers, a task to approve waiting transactions, and a task to cover each overspent category.",
   defaultOn: false,
-  beta: true,
+  stage: "parked",
   shelf: "money",
   madeFor: ["Budgeters", "Households", "Anyone who gives every dollar a job"],
   sources: ["YNAB"],
