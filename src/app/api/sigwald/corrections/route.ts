@@ -114,7 +114,9 @@ function failed(what: string, error: unknown) {
  */
 export async function GET(request: NextRequest) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, {
+      scope: "school:read",
+    });
     if ("response" in auth) {
       return auth.response;
     }
@@ -146,7 +148,9 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, {
+      scope: "school:write",
+    });
     if ("response" in auth) {
       return auth.response;
     }
@@ -248,7 +252,9 @@ export async function POST(request: NextRequest) {
  */
 export async function DELETE(request: NextRequest) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, {
+      scope: "school:write",
+    });
     if ("response" in auth) {
       return auth.response;
     }

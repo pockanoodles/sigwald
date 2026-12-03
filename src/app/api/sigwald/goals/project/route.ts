@@ -108,7 +108,9 @@ async function suggestBindings(db: DbTransaction, userId: string, goals: Project
  */
 export async function POST(request: NextRequest) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, {
+      scope: "goals:write",
+    });
     if ("response" in auth) {
       return auth.response;
     }

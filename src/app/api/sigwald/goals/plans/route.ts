@@ -23,7 +23,9 @@ const LOG_SOURCE = "GoalPlansAPI";
  */
 export async function PUT(request: NextRequest) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, {
+      scope: "goals:write",
+    });
     if ("response" in auth) return auth.response;
     const off = await moduleOffResponse(auth.userId, "ladder");
     if (off) return off;

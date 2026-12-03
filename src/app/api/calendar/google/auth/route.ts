@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import type { Auth } from "googleapis";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
+import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { createGoogleOAuthClient } from "@/lib/google";
 import { appForNewConnection } from "@/lib/oauth/apps";
 import { newCodeVerifier, startOAuth } from "@/lib/oauth/requests";
@@ -10,7 +11,7 @@ import { newCodeVerifier, startOAuth } from "@/lib/oauth/requests";
 const LOG_SOURCE = "GoogleCalendarAuth";
 
 export async function GET(request: NextRequest) {
-  const auth = await authenticateRequest(request, LOG_SOURCE);
+  const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
   if ("response" in auth) {
     return auth.response;
   }

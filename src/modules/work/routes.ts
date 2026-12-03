@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
+import { type AuthPolicy, SESSION_ONLY } from "@/lib/auth/scopes";
 import { dayIn, newDate } from "@/lib/date-utils";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
@@ -126,8 +127,8 @@ const updateContactSchema = z.object(contactFields).partial();
 type Ctx = { params: Promise<{ id: string }> };
 type PeriodCtx = { params: Promise<{ id: string; first: string }> };
 
-async function authorize(request: NextRequest) {
-  const auth = await authenticateRequest(request, LOG_SOURCE);
+async function authorize(request: NextRequest, policy: AuthPolicy) {
+  const auth = await authenticateRequest(request, LOG_SOURCE, policy);
   if ("response" in auth) return auth;
   const off = await moduleOffResponse(auth.userId, "work");
   return off ? { response: off } : auth;
@@ -207,7 +208,7 @@ async function payPeriodRule(
 /** GET /api/sigwald/work/jobs[?archived=1]: every job, or the archived. */
 export async function listJobs(request: NextRequest) {
   try {
-    const auth = await authorize(request);
+    const auth = await authorize(request, SESSION_ONLY);
     if ("response" in auth) return auth.response;
     await reconcileTimesheets(auth.userId);
     const archived = request.nextUrl.searchParams.get("archived") === "1";
@@ -222,7 +223,7 @@ export async function listJobs(request: NextRequest) {
 /** POST /api/sigwald/work/jobs: adds a job, and its calendar feed. */
 export async function createJob(request: NextRequest) {
   try {
-    const auth = await authorize(request);
+    const auth = await authorize(request, SESSION_ONLY);
     if ("response" in auth) return auth.response;
     const parsed = createJobSchema.safeParse(await body(request));
     if (!parsed.success) return invalid(parsed.error);
@@ -248,7 +249,7 @@ export async function createJob(request: NextRequest) {
 /** PATCH /api/sigwald/work/jobs/:id: edits, archives or restores a job. */
 export async function updateJob(request: NextRequest, { params }: Ctx) {
   try {
-    const auth = await authorize(request);
+    const auth = await authorize(request, SESSION_ONLY);
     if ("response" in auth) return auth.response;
     const { id } = await params;
     const parsed = updateJobSchema.safeParse(await body(request));
@@ -274,7 +275,7 @@ export async function updateJob(request: NextRequest, { params }: Ctx) {
 /** DELETE /api/sigwald/work/jobs/:id: deletes a job with its shifts, contacts and calendar feed. */
 export async function removeJob(request: NextRequest, { params }: Ctx) {
   try {
-    const auth = await authorize(request);
+    const auth = await authorize(request, SESSION_ONLY);
     if ("response" in auth) return auth.response;
     const { id } = await params;
     const found = await prisma.job.findFirst({
@@ -296,7 +297,7 @@ export async function removeJob(request: NextRequest, { params }: Ctx) {
 /** GET /api/sigwald/work/shifts?from=&to=[&jobId=]: shifts overlapping the range, soonest first. */
 export async function listShifts(request: NextRequest) {
   try {
-    const auth = await authorize(request);
+    const auth = await authorize(request, SESSION_ONLY);
     if ("response" in auth) return auth.response;
     const params = request.nextUrl.searchParams;
     const from = new Date(params.get("from") ?? "");
@@ -324,7 +325,7 @@ export async function listShifts(request: NextRequest) {
 /** POST /api/sigwald/work/jobs/:id/shifts: adds a shift by hand. */
 export async function createShift(request: NextRequest, { params }: Ctx) {
   try {
-    const auth = await authorize(request);
+    const auth = await authorize(request, SESSION_ONLY);
     if ("response" in auth) return auth.response;
     const { id } = await params;
     const parsed = createShiftSchema.safeParse(await body(request));
@@ -342,7 +343,7 @@ export async function createShift(request: NextRequest, { params }: Ctx) {
 /** PATCH /api/sigwald/work/shifts/:id: drops, restores or changes a shift. */
 export async function updateShift(request: NextRequest, { params }: Ctx) {
   try {
-    const auth = await authorize(request);
+    const auth = await authorize(request, { scope: "work:write" });
     if ("response" in auth) return auth.response;
     const { id } = await params;
     const parsed = updateShiftSchema.safeParse(await body(request));
@@ -365,7 +366,7 @@ export async function updateShift(request: NextRequest, { params }: Ctx) {
 /** DELETE /api/sigwald/work/shifts/:id: deletes a shift added by hand. */
 export async function removeShift(request: NextRequest, { params }: Ctx) {
   try {
-    const auth = await authorize(request);
+    const auth = await authorize(request, SESSION_ONLY);
     if ("response" in auth) return auth.response;
     const { id } = await params;
     const result = await deleteShift(auth.userId, id);
@@ -388,7 +389,7 @@ export async function removeShift(request: NextRequest, { params }: Ctx) {
 /** GET /api/sigwald/work/jobs/:id/periods: its pay periods, newest first. */
 export async function listPeriods(request: NextRequest, { params }: Ctx) {
   try {
-    const auth = await authorize(request);
+    const auth = await authorize(request, SESSION_ONLY);
     if ("response" in auth) return auth.response;
     const { id } = await params;
     await reconcileTimesheets(auth.userId);
@@ -407,7 +408,7 @@ export async function markPeriod(
   submitted: boolean
 ) {
   try {
-    const auth = await authorize(request);
+    const auth = await authorize(request, SESSION_ONLY);
     if ("response" in auth) return auth.response;
     const { id, first } = await params;
     if (!day.safeParse(first).success)
@@ -434,7 +435,7 @@ export async function markPeriod(
 /** GET /api/sigwald/work/jobs/:id/contacts: the people to reach at a job. */
 export async function listContacts(request: NextRequest, { params }: Ctx) {
   try {
-    const auth = await authorize(request);
+    const auth = await authorize(request, SESSION_ONLY);
     if ("response" in auth) return auth.response;
     const { id } = await params;
     const job = await prisma.job.findFirst({
@@ -453,7 +454,7 @@ export async function listContacts(request: NextRequest, { params }: Ctx) {
 /** POST /api/sigwald/work/jobs/:id/contacts: adds a contact by hand, after the rest. */
 export async function createContact(request: NextRequest, { params }: Ctx) {
   try {
-    const auth = await authorize(request);
+    const auth = await authorize(request, SESSION_ONLY);
     if ("response" in auth) return auth.response;
     const { id } = await params;
     const parsed = createContactSchema.safeParse(await body(request));
@@ -482,7 +483,7 @@ export async function createContact(request: NextRequest, { params }: Ctx) {
 /** PATCH /api/sigwald/work/contacts/:id: changes a contact. */
 export async function updateContact(request: NextRequest, { params }: Ctx) {
   try {
-    const auth = await authorize(request);
+    const auth = await authorize(request, SESSION_ONLY);
     if ("response" in auth) return auth.response;
     const { id } = await params;
     const parsed = updateContactSchema.safeParse(await body(request));
@@ -504,7 +505,7 @@ export async function updateContact(request: NextRequest, { params }: Ctx) {
 /** DELETE /api/sigwald/work/contacts/:id: removes a contact. */
 export async function removeContact(request: NextRequest, { params }: Ctx) {
   try {
-    const auth = await authorize(request);
+    const auth = await authorize(request, SESSION_ONLY);
     if ("response" in auth) return auth.response;
     const { id } = await params;
     const { count } = await prisma.jobContact.deleteMany({
@@ -520,7 +521,7 @@ export async function removeContact(request: NextRequest, { params }: Ctx) {
 /** GET /api/sigwald/work/next: the shift on now, or the next within a day and a half. */
 export async function getNextShift(request: NextRequest) {
   try {
-    const auth = await authorize(request);
+    const auth = await authorize(request, SESSION_ONLY);
     if ("response" in auth) return auth.response;
     return NextResponse.json({ shift: await nextShift(auth.userId) });
   } catch (error) {
@@ -534,7 +535,7 @@ export async function getNextShift(request: NextRequest) {
  */
 export async function taskTimesheet(request: NextRequest, { params }: Ctx) {
   try {
-    const auth = await authorize(request);
+    const auth = await authorize(request, SESSION_ONLY);
     if ("response" in auth) return auth.response;
     const { id } = await params;
     await reconcileTimesheets(auth.userId);
@@ -569,7 +570,7 @@ export async function taskTimesheet(request: NextRequest, { params }: Ctx) {
  */
 export async function putShiftWeek(request: NextRequest) {
   try {
-    const auth = await authorize(request);
+    const auth = await authorize(request, { scope: "work:write" });
     if ("response" in auth) return auth.response;
     const week = parseShiftWeek(await body(request));
     if (typeof week === "string")
@@ -591,7 +592,7 @@ export async function putShiftWeek(request: NextRequest) {
  */
 export async function getSourceShifts(request: NextRequest) {
   try {
-    const auth = await authorize(request);
+    const auth = await authorize(request, { scope: "work:read" });
     if ("response" in auth) return auth.response;
     const params = request.nextUrl.searchParams;
     const source = params.get("source") ?? "";
@@ -625,7 +626,7 @@ export async function getSourceShifts(request: NextRequest) {
  */
 export async function putContactRoster(request: NextRequest) {
   try {
-    const auth = await authorize(request);
+    const auth = await authorize(request, { scope: "work:write" });
     if ("response" in auth) return auth.response;
     const roster = parseContactRoster(await body(request));
     if (typeof roster === "string") return badRequest(roster);

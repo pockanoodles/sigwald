@@ -29,7 +29,9 @@ const dateOnly = (d: Date) => d.toISOString().slice(0, 10);
  */
 export async function GET(request: NextRequest) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, {
+      scope: "progress:read",
+    });
     if ("response" in auth) {
       return auth.response;
     }

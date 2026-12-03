@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
+import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { logger } from "@/lib/logger";
 import { syncOutlookFeed } from "@/lib/outlook-sync";
 import { prisma } from "@/lib/prisma";
@@ -19,7 +20,7 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const auth = await authenticateRequest(req, LOG_SOURCE);
+    const auth = await authenticateRequest(req, LOG_SOURCE, SESSION_ONLY);
     if ("response" in auth) {
       return auth.response;
     }
@@ -108,7 +109,7 @@ export async function POST(req: NextRequest) {
 
 export async function PUT(req: NextRequest) {
   try {
-    const auth = await authenticateRequest(req, LOG_SOURCE);
+    const auth = await authenticateRequest(req, LOG_SOURCE, SESSION_ONLY);
     if ("response" in auth) {
       return auth.response;
     }

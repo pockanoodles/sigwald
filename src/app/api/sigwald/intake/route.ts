@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
+import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { newDate } from "@/lib/date-utils";
 import { parseProposals } from "@/lib/intake/proposals";
 import { receiveProposals } from "@/lib/intake/store";
@@ -18,7 +19,7 @@ const STATUSES = new Set(["pending", "accepted", "dismissed", "duplicate"]);
  */
 export async function GET(request: NextRequest) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
     if ("response" in auth) return auth.response;
     const status = request.nextUrl.searchParams.get("status") ?? "pending";
     if (!STATUSES.has(status)) return new NextResponse(`unknown status ${status}`, { status: 400 });
@@ -50,7 +51,9 @@ export async function GET(request: NextRequest) {
  */
 export async function PUT(request: NextRequest) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, {
+      scope: "intake:submit",
+    });
     if ("response" in auth) return auth.response;
     let raw: unknown;
     try {

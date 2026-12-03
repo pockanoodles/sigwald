@@ -18,7 +18,9 @@ const LOG_SOURCE = "SigwaldGradesAPI";
  */
 export async function GET(request: NextRequest) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, {
+      scope: "school:read",
+    });
     if ("response" in auth) {
       return auth.response;
     }

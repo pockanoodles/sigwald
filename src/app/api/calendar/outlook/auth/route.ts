@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
+import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { appForNewConnection, microsoftEndpoints } from "@/lib/oauth/apps";
 import { newCodeVerifier, startOAuth } from "@/lib/oauth/requests";
 import { MICROSOFT_GRAPH_SCOPES } from "@/lib/outlook";
@@ -8,7 +9,7 @@ import { MICROSOFT_GRAPH_SCOPES } from "@/lib/outlook";
 const LOG_SOURCE = "OutlookCalendarAuth";
 
 export async function GET(request: NextRequest) {
-  const auth = await authenticateRequest(request, LOG_SOURCE);
+  const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
   if ("response" in auth) {
     return auth.response;
   }

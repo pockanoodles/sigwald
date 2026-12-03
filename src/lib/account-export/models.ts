@@ -176,6 +176,8 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
   InboundLink: { class: "exclude" },
   // Which reminders went out: this install's bookkeeping, erased with the rest.
   ReminderSent: { class: "exclude" },
+  // API tokens: credentials for this install, never carried to another.
+  ApiToken: { class: "exclude" },
   TaskChange: { class: "exclude" },
   Log: { class: "exclude" },
   SystemSettings: { class: "exclude" },

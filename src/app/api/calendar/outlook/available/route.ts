@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
+import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { logger } from "@/lib/logger";
 import { OutlookCalendarService } from "@/lib/outlook-calendar";
 import { prisma } from "@/lib/prisma";
@@ -10,7 +11,7 @@ const LOG_SOURCE = "OutlookAvailableCalendarsAPI";
 
 export async function GET(req: NextRequest) {
   try {
-    const auth = await authenticateRequest(req, LOG_SOURCE);
+    const auth = await authenticateRequest(req, LOG_SOURCE, SESSION_ONLY);
     if ("response" in auth) {
       return auth.response;
     }

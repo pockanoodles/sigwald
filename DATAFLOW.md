@@ -118,6 +118,10 @@ Each message goes to the one place you set: an ntfy topic (on ntfy.sh or your ow
 
 Every send goes through `src/lib/notify/send.ts`: https only, an ntfy address must be on the public internet (checked again before each send, DNS included), a Discord address must be a webhook on discord.com, no redirects are followed, and a send gives up after 10 seconds. The address and the ntfy token are stored encrypted, never sent back to the browser, and left out of an account export. Which reminders went out is kept for a month so each goes once. Setting `SIGWALD_REMINDERS=off` refuses every send.
 
+## API tokens
+
+A token you make in Settings, API tokens, lets whatever holds it read and change what its scopes allow, as you: a script, an AI tool, or ops. Nothing is sent anywhere by making one; what leaves is what that holder asks for. Each token is shown once and stored only as a SHA-256 fingerprint, so a copy of the database holds no working token. Sigwald records when each was last used (at most once a minute), never what it read. Tokens are left out of an account export and deleted when you erase your data.
+
 ## Google and Microsoft
 
 These two work the same way, so they share one description. You sign in on the service's own consent screen, and Sigwald is granted access to your calendar and your task list. From then on it can read and write. Sigwald can create, change and delete a calendar event, and do the same for a task in Google Tasks or Microsoft To Do. It cannot create or delete whole calendars or task lists.

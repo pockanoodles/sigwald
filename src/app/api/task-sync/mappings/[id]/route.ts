@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { findForeignRef, foreignRefMessage } from "@/lib/auth/ownership";
+import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 
@@ -26,7 +27,7 @@ export async function GET(
 ) {
   const { id } = await params;
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
     if ("response" in auth) {
       return auth.response as NextResponse;
     }
@@ -119,7 +120,7 @@ export async function PATCH(
 
   try {
     // Authenticate the request
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
     if ("response" in auth) {
       return auth.response as NextResponse;
     }
@@ -248,7 +249,7 @@ export async function DELETE(
   const { id } = await params;
 
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
     if ("response" in auth) {
       return auth.response as NextResponse;
     }

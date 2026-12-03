@@ -6,6 +6,7 @@ import {
   AccountManager,
   type IntegrationStatus,
 } from "@/components/settings/AccountManager";
+import { ApiTokenSettings } from "@/components/settings/ApiTokenSettings";
 import { AutoScheduleSettings } from "@/components/settings/AutoScheduleSettings";
 import { BackupSettings } from "@/components/settings/BackupSettings";
 import { CalendarSettings } from "@/components/settings/CalendarSettings";
@@ -33,7 +34,8 @@ type SettingsTab =
   | "task-sync"
   | "logs"
   | "user-management"
-  | "import-export";
+  | "import-export"
+  | "api-tokens";
 
 /** Settings as a normal page: a quiet side index and one section at a time,
  *  using the same plate grammar as the rest of the app. */
@@ -61,6 +63,7 @@ export default function SettingsPage() {
       { id: "auto-schedule", label: "Auto-Schedule" },
       { id: "task-sync", label: "Task Sync" },
       { id: "import-export", label: "Import / Export" },
+      { id: "api-tokens", label: "API tokens" },
     ] as const;
 
     if (desktop) {
@@ -99,6 +102,7 @@ export default function SettingsPage() {
         "logs",
         "user-management",
         "import-export",
+        "api-tokens",
       ];
 
       if (allPossibleTabIds.includes(hash)) {
@@ -181,6 +185,8 @@ export default function SettingsPage() {
             <ImportExportSettings />
           </div>
         );
+      case "api-tokens":
+        return <ApiTokenSettings />;
       default:
         return null;
     }

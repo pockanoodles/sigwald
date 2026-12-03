@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
+import { SESSION_ONLY } from "@/lib/auth/scopes";
 import {
   deleteCalendarEvent,
   getEvent,
@@ -24,7 +25,7 @@ const LOG_SOURCE = "OutlookCalendarEventsAPI";
 // Create a new event
 export async function POST(request: NextRequest) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
     if ("response" in auth) {
       return auth.response;
     }
@@ -112,7 +113,7 @@ export async function POST(request: NextRequest) {
 // Update an event
 export async function PUT(request: NextRequest) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
     if ("response" in auth) {
       return auth.response;
     }
@@ -200,7 +201,7 @@ export async function PUT(request: NextRequest) {
 // Delete an event
 export async function DELETE(request: NextRequest) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
     if ("response" in auth) {
       return auth.response;
     }

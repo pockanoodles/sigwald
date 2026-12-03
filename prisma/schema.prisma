@@ -126,6 +126,7 @@ model User {
   people               Person[]
   reminderSettings     ReminderSettings?
   remindersSent        ReminderSent[]
+  apiTokens            ApiToken[]
   routines             Routine[]
   nutritionTarget      NutritionTarget?
   foods                Food[]
@@ -1855,4 +1856,27 @@ model ReminderSent {
 
   @@unique([userId, key])
   @@index([userId, sentAt])
+}
+
+/// A credential for a script, a tool or ops to reach the API as this user with only the scopes it was given.
+/// The token itself is shown once and never stored: only its SHA-256 hash is.
+model ApiToken {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// What the person called it ("ops on the Mac").
+  name       String
+  /// The token's first characters ("sgw_Ab12Cd"), so the list can tell tokens apart.
+  prefix     String
+  /// SHA-256 hex of the whole token.
+  hash       String    @unique
+  /// What it may do ("tasks:read"); src/lib/auth/scopes.ts lists them.
+  scopes     String[]
+  createdAt  DateTime  @default(now())
+  /// When it was last used, written at most once a minute.
+  lastUsedAt DateTime?
+  expiresAt  DateTime?
+  revokedAt  DateTime?
+
+  @@index([userId, createdAt])
 }

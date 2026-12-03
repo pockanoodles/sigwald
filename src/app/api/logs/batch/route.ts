@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
+import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { redactString } from "@/lib/logger/redact";
 import { ServerLogger } from "@/lib/logger/server";
 import { LogEntry, LogLevel } from "@/lib/logger/types";
@@ -51,7 +52,7 @@ function normalizeEntry(raw: unknown): LogEntry | null {
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await authenticateRequest(request, LOG_SOURCE);
+  const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
   if ("response" in auth) return auth.response;
 
   try {

@@ -17,7 +17,9 @@ const LOG_SOURCE = "SigwaldHealthAPI";
 export async function GET(request: NextRequest) {
   try {
     // Inside the try: auth can itself touch the database.
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, {
+      scope: "health:read",
+    });
     if ("response" in auth) {
       return auth.response;
     }

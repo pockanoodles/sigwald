@@ -3,13 +3,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { scheduleAllTasksForUser } from "@/services/scheduling/TaskSchedulingService";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
+import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { logger } from "@/lib/logger";
 
 const LOG_SOURCE = "task-schedule-route";
 
 export async function POST(request: NextRequest) {
   try {
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
     if ("response" in auth) {
       return auth.response;
     }

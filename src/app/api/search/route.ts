@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
+import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 import { searchEverything } from "@/lib/search/search";
@@ -17,7 +18,7 @@ const LOG_SOURCE = "SearchAPI";
  * module that's on keeps, grouped, best first. Nothing leaves Sigwald.
  */
 export async function GET(request: NextRequest) {
-  const auth = await authenticateRequest(request, LOG_SOURCE);
+  const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
   if ("response" in auth) return auth.response;
 
   const text = (request.nextUrl.searchParams.get("q") ?? "")

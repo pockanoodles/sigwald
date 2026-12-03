@@ -39,7 +39,9 @@ export async function handleSigwaldFocusInteraction(
   request: NextRequest,
   logSource: string
 ): Promise<NextResponse> {
-  const auth = await authenticateRequest(request, logSource);
+  const auth = await authenticateRequest(request, logSource, {
+    scope: "tasks:write",
+  });
   if ("response" in auth) {
     return auth.response as NextResponse;
   }

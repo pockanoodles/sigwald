@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
+import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { logger } from "@/lib/logger";
 import { appForNewConnection, servesFromLoopback } from "@/lib/oauth/apps";
 
@@ -9,7 +10,7 @@ const LOG_SOURCE = "IntegrationStatusAPI";
 export async function GET(request: NextRequest) {
   try {
     // Authenticate the request (any logged in user can access this)
-    const auth = await authenticateRequest(request, LOG_SOURCE);
+    const auth = await authenticateRequest(request, LOG_SOURCE, SESSION_ONLY);
     if ("response" in auth) {
       return auth.response;
     }
