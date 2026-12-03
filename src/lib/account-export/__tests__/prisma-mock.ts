@@ -115,6 +115,13 @@ export function buildPrismaMock(
     createMany: jest.fn(),
     update: jest.fn(),
   };
+  tx.receiveRevision = {
+    count: jest.fn(),
+    findMany: jest.fn(),
+    deleteMany: jest.fn(async () => ({ count: 0 })),
+    createMany: jest.fn(),
+    update: jest.fn(),
+  };
   tx.apiToken = {
     count: jest.fn(),
     findMany: jest.fn(),

@@ -154,6 +154,15 @@ export function InboxPane() {
        "url": "https://…",
        "priority": "high"}'`}
         </pre>
+        <p className="text-sm text-muted-foreground">
+          From a script, send the same to{" "}
+          <code className="font-mono text-xs">/api/sigwald/inbox/items</code>{" "}
+          with an API token that has inbox:write (Settings, API tokens). Add{" "}
+          <code className="font-mono text-xs">&quot;revision&quot;</code>, a
+          number that only grows, beside{" "}
+          <code className="font-mono text-xs">items</code>, and an older batch
+          that arrives late is refused instead of undoing a newer one.
+        </p>
         <table className="w-full border-collapse text-[12px]">
           <tbody>
             {[
