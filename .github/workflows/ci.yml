@@ -66,6 +66,14 @@ jobs:
         working-directory: desktop
         run: npm run typecheck
 
+      - name: Install SDK dependencies
+        working-directory: sdk
+        run: npm ci
+
+      - name: SDK types and tests
+        working-directory: sdk
+        run: npm run typecheck && npm test
+
   build:
     name: Production build
     runs-on: ubuntu-24.04
