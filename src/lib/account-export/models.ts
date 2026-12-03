@@ -157,6 +157,12 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     fields: { secret: null, verifiedAt: null, error: null },
     owner: byUser,
   },
+  // Reminders: the times carry over; where they went (a credential) doesn't.
+  ReminderSettings: {
+    class: "strip",
+    fields: { target: null, token: null, lastError: null, lastSentAt: null },
+    owner: byUser,
+  },
 
   // exclude
   User: { class: "exclude" },
@@ -168,6 +174,8 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
   CalendarSubscription: { class: "exclude" },
   // The Inbox's private address: a credential, never carried to another install.
   InboundLink: { class: "exclude" },
+  // Which reminders went out: this install's bookkeeping, erased with the rest.
+  ReminderSent: { class: "exclude" },
   TaskChange: { class: "exclude" },
   Log: { class: "exclude" },
   SystemSettings: { class: "exclude" },

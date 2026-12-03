@@ -1,6 +1,6 @@
 # Modules
 
-Sigwald's core is Focus, Today, Calendar, Tasks, Settings and the `/modules` marketplace. Everything else is a module that each person turns on or off: Courses, Ladder, People, Training, Nutrition, Work and Code, and the connector modules that read other services (below). The core works with every module off, and it never imports a module. A module adds to the core through fixed slots, listed in four registries under `src/modules/`.
+Sigwald's core is Focus, Today, Calendar, Tasks, Settings and the `/modules` marketplace. Everything else is a module that each person turns on or off: Courses, Ladder, People, Training, Nutrition, Work, Code and Reminders, and the connector modules that read other services (below). The core works with every module off, and it never imports a module. A module adds to the core through fixed slots, listed in four registries under `src/modules/`.
 
 ## What a module is made of
 

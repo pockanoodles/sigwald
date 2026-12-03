@@ -21,6 +21,7 @@ Last verified against the code on **2026-11-11**. For the privacy policy that si
 | **Any calendar app that subscribes to your Sigwald plan link** (Apple Calendar, Google Calendar, Outlook, Thunderbird — you choose) | Your scheduled task titles, notes and times, plus events from Sigwald's own (LOCAL) calendars, when that app polls the private URL | No, it only reads | Show Sigwald's plan in that app |
 | **Resend** (`api.resend.com`, self-hosted servers only) | Your email address and a one-time reset link | It sends one email | Password reset |
 | **GitHub Releases** (desktop downloads from GitHub only) | A request for the newest release, which carries the app's version, your platform and your IP address | No | Update check |
+| **The ntfy server or Discord webhook you give the Reminders module**, only while it's on and set up | A short title, one line (a task's title and when it's due) and a link back to Sigwald, plus an ntfy access token if you set one | It posts a message to that topic or channel | Put a morning note and deadline heads-ups on your phone ([Reminders](#reminders)) |
 | **A service a connector module reads** (GitHub, Linear, Jira, Notion, Stripe and the rest of the marketplace), only while that module is on | The token or key you connected it with, and the reads that module makes (listed per service in [Connector modules](#connector-modules)) | No, every connector only reads | Turn the work, times and numbers you keep there into tasks, calendar events and readings |
 
 The Stats, People, Training, Nutrition, Work and Code modules send nothing out of Sigwald, so your goals, the people you keep in touch with, your workouts, what you eat, your shifts, the contacts you keep for each job and the days you committed code stay in the database. Work takes a schedule or a contact roster that a script sends to it, and Code takes, for each repo and day, the commit count and the commits' one-line messages that a script sends to it (never code or diffs). Neither calls out to fetch anything. Intake works the same way: a script (ops, with a model running on the same computer) reads Canvas announcements and messages for work and sends Sigwald proposals, each with the sentence it was read from. Sigwald decides which become tasks and sends nothing out for it.
@@ -108,6 +109,14 @@ What a module reads stays in the local database: a mirror of each thing it track
 | Hacker News (Hacker News mentions) | `hn.algolia.com` | The words you watch for | New stories and comments that mention them |
 
 Some modules reach nothing outside. Golden hour works out the sun's position on this machine, Readouts only shows what other modules read, and Inbox only takes in what something sends to its private address (below).
+
+## Reminders
+
+The Reminders module (off until you turn it on) sends two kinds of message: a morning note naming the task Focus would show first and how many more are due today, and one heads-up before each deadline that has a time. It never sends anything about late work, nothing in your quiet hours, and no more than your daily limit.
+
+Each message goes to the one place you set: an ntfy topic (on ntfy.sh or your own server) or a Discord webhook. It carries a short title, one line of text with a task's title and when it's due, and a link back to Sigwald. Nothing else about you or your tasks goes with it. On ntfy.sh, anyone who knows your topic name can read what's posted to it, so pick a long one or use your own server with an access token. On Discord, the message lands in that channel and mentions are turned off.
+
+Every send goes through `src/lib/notify/send.ts`: https only, an ntfy address must be on the public internet (checked again before each send, DNS included), a Discord address must be a webhook on discord.com, no redirects are followed, and a send gives up after 10 seconds. The address and the ntfy token are stored encrypted, never sent back to the browser, and left out of an account export. Which reminders went out is kept for a month so each goes once. Setting `SIGWALD_REMINDERS=off` refuses every send.
 
 ## Google and Microsoft
 

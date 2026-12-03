@@ -55,6 +55,7 @@ The core works on its own, and everything else is a module you turn on or off at
 | **Training** | The workouts you repeat, each due on its schedule and logged with its sets, reps and weights | Nothing |
 | **Nutrition** | What you eat against daily targets for calories, protein, carbs and fat, with the protein left today in the top bar | Nothing |
 | **Work** | The jobs you work shifts at: every shift on the calendar, hours against a weekly cap, pay so far, the people to call, and a task to submit your hours each pay period | Nothing |
+| **Reminders** | A morning note naming the one task to start, and a heads-up before a deadline, on your phone; quiet hours, a daily limit, and nothing about late work | The ntfy server or Discord webhook you give it |
 
 Connector modules bring in the work you keep in other services, read only: GitHub, GitLab, Linear, Jira, Sentry, UptimeRobot, Todoist, Notion, Cal.com and Stripe, plus a calendar link of due dates, a spreadsheet, and a private address anything can send work to. Each makes tasks that finish themselves when the work is done there, or busy time on the calendar.
 

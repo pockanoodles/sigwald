@@ -124,6 +124,8 @@ model User {
   courses              Course[]
   modules              UserModule[]
   people               Person[]
+  reminderSettings     ReminderSettings?
+  remindersSent        ReminderSent[]
   routines             Routine[]
   nutritionTarget      NutritionTarget?
   foods                Food[]
@@ -1815,4 +1817,42 @@ model InboundLink {
   lastUsedAt DateTime?
 
   @@unique([userId, moduleId])
+}
+
+/// How the Reminders module reaches one person, and when (src/modules/reminders).
+model ReminderSettings {
+  userId       String    @id
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// "ntfy" or "discord".
+  channel      String    @default("ntfy")
+  /// The ntfy topic URL or the Discord webhook URL, encrypted: either one lets anyone who has it post there.
+  target       String?
+  /// An ntfy access token for a protected topic, encrypted.
+  token        String?
+  /// The local time of the morning note ("07:30"), or null for none.
+  morningAt    String?   @default("07:30")
+  /// How long before a deadline the heads-up comes, in hours; 0 for none.
+  headsUpHours Int       @default(3)
+  /// Nothing is sent from quietStart to quietEnd, local time ("22:00" to "07:00").
+  quietStart   String?   @default("22:00")
+  quietEnd     String?   @default("07:00")
+  /// The most it sends in one day.
+  dailyMax     Int       @default(6)
+  /// Why the last send failed, in plain words; null once one goes through.
+  lastError    String?
+  lastSentAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+/// One reminder sent (or being sent), so each is sent once: "morning:2026-12-02", "due:<task id>:<due>".
+model ReminderSent {
+  id     String   @id @default(cuid())
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key    String
+  sentAt DateTime @default(now())
+
+  @@unique([userId, key])
+  @@index([userId, sentAt])
 }
