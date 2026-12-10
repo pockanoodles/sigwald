@@ -15,7 +15,7 @@ import {
   excerpt,
   oneLine,
 } from "@/lib/canvas/activity-plan";
-import type { CanvasClient } from "@/lib/canvas/canvas-client";
+import { type CanvasClient, stopOnRefusedToken } from "@/lib/canvas/canvas-client";
 import { syncProblem } from "@/lib/canvas/sync-problems";
 import type { CanvasAnnouncement, CanvasConversation, CanvasCourse } from "@/lib/canvas/types";
 import { logger } from "@/lib/logger";
@@ -75,6 +75,7 @@ export async function syncCanvasNews(
   // A failed read says so: the problem reaches the provider's error, and the
   // courses it covers keep their baseline.
   const fail = (what: string, error: unknown, rowIds: string[]) => {
+    stopOnRefusedToken(error);
     problems.push(syncProblem(what, error));
     for (const rowId of rowIds) incomplete.add(rowId);
     logger.error(`Canvas ${what}`, { error: error instanceof Error ? error.message : String(error) }, LOG_SOURCE);

@@ -18,7 +18,7 @@ import { Prisma } from "@prisma/client";
 
 import { recordActivity } from "@/lib/canvas/activity";
 import type { ActivityDraft } from "@/lib/canvas/activity-plan";
-import { createCanvasClient } from "@/lib/canvas/canvas-client";
+import { createCanvasClient, stopOnRefusedToken } from "@/lib/canvas/canvas-client";
 import {
   hasLiveAssignment,
   isTermNamedCourse,
@@ -234,6 +234,7 @@ export async function syncCanvasForUser(
       stats.problems.push(...gradebook.problems);
       if (gradebook.problems.length === 0) complete.add(course.id);
     } catch (error) {
+      stopOnRefusedToken(error);
       stats.failedCourses.push(courseLabel(course));
       stats.problems.push(syncProblem(`${courseLabel(course)} gradebook failed`, error));
       logger.error("Canvas gradebook sync failed for course", { userId, courseId: course.id, error: errorText(error) }, LOG_SOURCE);
@@ -292,6 +293,7 @@ export async function syncCanvasForUser(
       materials.downloaded += result.downloaded;
       materials.links += result.links;
     } catch (error) {
+      stopOnRefusedToken(error);
       materials.failedCourses += 1;
       complete.delete(course.id);
       stats.problems.push(syncProblem(`${courseLabel(course)} materials failed`, error));

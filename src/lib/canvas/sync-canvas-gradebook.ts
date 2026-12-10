@@ -9,7 +9,7 @@
 import { Prisma } from "@prisma/client";
 
 import type { ActivityDraft } from "@/lib/canvas/activity-plan";
-import { type CanvasClient, isHiddenFromStudents } from "@/lib/canvas/canvas-client";
+import { type CanvasClient, isHiddenFromStudents, stopOnRefusedToken } from "@/lib/canvas/canvas-client";
 import {
   type Retirement,
   activityBaseline,
@@ -69,6 +69,7 @@ async function extra<T>(
   try {
     return await read();
   } catch (error) {
+    stopOnRefusedToken(error);
     if (isHiddenFromStudents(error)) {
       return [];
     }

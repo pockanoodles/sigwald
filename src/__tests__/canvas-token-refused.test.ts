@@ -18,7 +18,7 @@ describe("a refused Canvas token", () => {
     expect(refused).toBeInstanceOf(CanvasTokenRefused);
     expect(refused?.expiredAt?.toISOString()).toBe("2026-12-07T05:00:00.000Z");
     expect(refused?.message).toBe(
-      "Canvas needs a new token: the saved one expired Dec 7, 2026. " +
+      "Canvas needs a new token: this one expired Dec 7, 2026. " +
         "Make one in Canvas (Account → Settings → + New access token) and paste it in School settings."
     );
     expect(needsNewToken(refused?.message)).toBe(true);
@@ -27,7 +27,7 @@ describe("a refused Canvas token", () => {
   it("covers a deleted or mistyped token too", () => {
     const refused = tokenRefusal(401, INVALID);
     expect(refused?.expiredAt).toBeNull();
-    expect(refused?.message).toMatch(/^Canvas needs a new token: Canvas no longer accepts the saved one\./);
+    expect(refused?.message).toMatch(/^Canvas needs a new token: Canvas doesn't accept this one\./);
   });
 
   it("is never read as a page the course hides, which would empty what the read covers", () => {

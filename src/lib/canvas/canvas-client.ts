@@ -51,10 +51,21 @@ export class CanvasTokenRefused extends CanvasApiError {
   constructor(readonly expiredAt: Date | null) {
     super(401, "token refused");
     this.name = "CanvasTokenRefused";
+    // Neutral on purpose: the same words answer "Test token" on a just-pasted one.
     this.message = expiredAt
-      ? `${NEEDS_NEW_TOKEN} the saved one expired ${expiredAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}. ${MAKE_ONE}`
-      : `${NEEDS_NEW_TOKEN} Canvas no longer accepts the saved one. ${MAKE_ONE}`;
+      ? `${NEEDS_NEW_TOKEN} this one expired ${expiredAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}. ${MAKE_ONE}`
+      : `${NEEDS_NEW_TOKEN} Canvas doesn't accept this one. ${MAKE_ONE}`;
   }
+}
+
+/**
+ * For a sync's per-course and per-read catches: a refused token stops the
+ * whole sync, since every read after it fails too. Noted as one more problem
+ * line, it would hide behind "MISM2301 announcements unavailable (Canvas 401)"
+ * until the next sync's first read.
+ */
+export function stopOnRefusedToken(error: unknown): void {
+  if (error instanceof CanvasTokenRefused) throw error;
 }
 
 /**
