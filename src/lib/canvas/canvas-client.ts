@@ -20,6 +20,7 @@ import type {
   CanvasQuiz,
   CanvasSubmission,
 } from "@/lib/canvas/types";
+import { NEEDS_NEW_TOKEN } from "@/lib/canvas/token-refused";
 
 export interface CanvasClientConfig {
   /** e.g. https://school.instructure.com — no trailing slash */
@@ -38,15 +39,48 @@ export class CanvasApiError extends Error {
   }
 }
 
+const MAKE_ONE =
+  "Make one in Canvas (Account → Settings → + New access token) and paste it in School settings.";
+
+/**
+ * Canvas refused the token itself (expired, deleted, mistyped), not one page,
+ * so every read fails until a new one is pasted. On 2026-12-07 an expired
+ * token stopped School's sync, and the only sign was raw JSON on /courses.
+ */
+export class CanvasTokenRefused extends CanvasApiError {
+  constructor(readonly expiredAt: Date | null) {
+    super(401, "token refused");
+    this.name = "CanvasTokenRefused";
+    this.message = expiredAt
+      ? `${NEEDS_NEW_TOKEN} the saved one expired ${expiredAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}. ${MAKE_ONE}`
+      : `${NEEDS_NEW_TOKEN} Canvas no longer accepts the saved one. ${MAKE_ONE}`;
+  }
+}
+
+/**
+ * Canvas answers 401 for a dead token ("Expired access token.", with
+ * `expired_at`, or "Invalid access token.") and also for a page a student may
+ * not see ("user not authorized to perform that action"). Only the first kind
+ * is about the token.
+ */
+export function tokenRefusal(status: number, body: string): CanvasTokenRefused | null {
+  if (status !== 401 || !/(invalid|expired|revoked) access token/i.test(body)) return null;
+  const expired = /"expired_at"\s*:\s*"([^"]+)"/.exec(body)?.[1];
+  const at = expired ? new Date(expired) : null;
+  return new CanvasTokenRefused(at && !Number.isNaN(at.getTime()) ? at : null);
+}
+
 /**
  * Whether Canvas refused because the course hides this from students (SCHM
  * and INTB answer 404 "That page has been disabled for this course" for their
  * quiz lists) rather than because something broke. Throttling also answers
- * 403, so that one is a failure.
+ * 403, so that one is a failure, and so is a refused token: read as hidden,
+ * it would empty whatever the read covers.
  */
 export function isHiddenFromStudents(error: unknown): boolean {
   return (
     error instanceof CanvasApiError &&
+    !(error instanceof CanvasTokenRefused) &&
     (error.status === 401 || error.status === 403 || error.status === 404) &&
     !/rate limit/i.test(error.message)
   );
@@ -74,7 +108,7 @@ async function canvasFetch<T>(
 
   if (!res.ok) {
     const text = await res.text().catch(() => "");
-    throw new CanvasApiError(res.status, text.slice(0, 200) || res.statusText);
+    throw tokenRefusal(res.status, text) ?? new CanvasApiError(res.status, text.slice(0, 200) || res.statusText);
   }
 
   return res.json() as Promise<T>;

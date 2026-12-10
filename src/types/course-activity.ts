@@ -38,6 +38,8 @@ export interface ActivityItem {
 export interface ActivityFeed {
   items: ActivityItem[];
   unseenCount: number;
+  /** Set while Canvas refuses the saved token: what to do, in a sentence. */
+  tokenRefused?: string | null;
 }
 
 export interface NewsCourse {
