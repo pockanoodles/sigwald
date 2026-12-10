@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
+import { needsNewToken } from "@/lib/canvas/token-refused";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 
@@ -56,7 +57,7 @@ export async function GET(request: NextRequest) {
       course: { userId: auth.userId },
       ...(courseId ? { courseId } : {}),
     };
-    const [rows, unseenCount] = await Promise.all([
+    const [rows, unseenCount, provider] = await Promise.all([
       prisma.courseActivity.findMany({
         where: {
           ...scope,
@@ -77,6 +78,7 @@ export async function GET(request: NextRequest) {
         },
       }),
       prisma.courseActivity.count({ where: { ...scope, seenAt: null } }),
+      prisma.taskProvider.findFirst({ where: { userId: auth.userId, type: "CANVAS" }, select: { error: true } }),
     ]);
 
     return NextResponse.json({
@@ -99,6 +101,8 @@ export async function GET(request: NextRequest) {
         },
       })),
       unseenCount,
+      // The one failure that waits on the person; the top bar says so on every page.
+      tokenRefused: provider?.error && needsNewToken(provider.error) ? provider.error : null,
     });
   } catch (error) {
     logger.error(

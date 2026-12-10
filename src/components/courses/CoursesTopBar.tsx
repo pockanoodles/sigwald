@@ -4,6 +4,7 @@ import { HiOutlineRefresh } from "react-icons/hi";
 
 import { BarButton, BarSegmented, type BarSegment } from "@/components/navigation/top-bar-parts";
 
+import { needsNewToken } from "@/lib/canvas/token-refused";
 import { formatDistanceToNow } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
 
@@ -45,7 +46,9 @@ export function CoursesTopBarActions() {
         {syncing
           ? "Syncing Canvas — a few minutes…"
           : failure
-            ? `Canvas sync failed: ${failure}`
+            ? needsNewToken(failure)
+              ? failure
+              : `Canvas sync failed: ${failure}`
             : last
               ? `Synced ${formatDistanceToNow(new Date(last), { addSuffix: true })}`
               : null}

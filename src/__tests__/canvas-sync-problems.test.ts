@@ -12,6 +12,7 @@ jest.mock("@/lib/prisma", () => ({
 import {
   type CanvasClient,
   CanvasApiError,
+  CanvasTokenRefused,
   isHiddenFromStudents,
 } from "@/lib/canvas/canvas-client";
 import { syncCourseGradebook } from "@/lib/canvas/sync-canvas-gradebook";
@@ -139,6 +140,16 @@ describe("syncCanvasNews when Canvas refuses", () => {
     expect(result.problems).toEqual([]);
     expect(result.incomplete.size).toBe(0);
   });
+
+  it("stops at a refused token rather than noting it as one more problem", async () => {
+    const client = fakeClient({
+      listAnnouncements: jest.fn().mockRejectedValue(new CanvasTokenRefused(new Date("2026-12-07T05:00:00Z"))),
+      listConversations: jest.fn().mockResolvedValue([]),
+    });
+
+    await expect(syncCanvasNews(client, courses, { now, selfId: 1 })).rejects.toBeInstanceOf(CanvasTokenRefused);
+    expect(db.courseAnnouncement.deleteMany).not.toHaveBeenCalled();
+  });
 });
 
 describe("syncCourseGradebook extras", () => {
@@ -187,5 +198,18 @@ describe("syncCourseGradebook extras", () => {
     expect(update).not.toHaveProperty("quizTimeLimit");
     expect(update).not.toHaveProperty("lockdownBrowser");
     expect(update).toHaveProperty("comments");
+  });
+
+  it("stops at a token refused mid-course, writing nothing as hidden or empty", async () => {
+    const client = fakeClient({
+      listAssignmentGroups: jest.fn().mockResolvedValue([]),
+      listAssignments: jest.fn().mockResolvedValue([assignment]),
+      listSubmissions: jest.fn().mockResolvedValue([]),
+      listQuizzes: jest.fn().mockRejectedValue(new CanvasTokenRefused(null)),
+    });
+
+    await expect(syncCourseGradebook(client, "mism-row", mism, options)).rejects.toBeInstanceOf(CanvasTokenRefused);
+    expect(db.courseAssignment.upsert).not.toHaveBeenCalled();
+    expect(db.courseAssignment.deleteMany).not.toHaveBeenCalled();
   });
 });

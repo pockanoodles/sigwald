@@ -19,6 +19,8 @@ export type SeenTarget =
 interface CourseActivityState {
   items: ActivityItem[];
   unseenCount: number;
+  /** Canvas refuses the saved token; see ActivityFeed. */
+  tokenRefused: string | null;
   loaded: boolean;
   error: string | null;
   fetchedAt: number | null;
@@ -44,6 +46,7 @@ function matches(item: ActivityItem, target: SeenTarget): boolean {
 export const useCourseActivityStore = create<CourseActivityState>()((set, get) => ({
   items: [],
   unseenCount: 0,
+  tokenRefused: null,
   loaded: false,
   error: null,
   fetchedAt: null,
@@ -56,7 +59,13 @@ export const useCourseActivityStore = create<CourseActivityState>()((set, get) =
       const res = await fetch(`/api/sigwald/activity?limit=${FEED_LIMIT}`);
       if (!res.ok) throw new Error(`Failed to load activity (${res.status})`);
       const feed = (await res.json()) as ActivityFeed;
-      set({ items: feed.items, unseenCount: feed.unseenCount, loaded: true, error: null });
+      set({
+        items: feed.items,
+        unseenCount: feed.unseenCount,
+        tokenRefused: feed.tokenRefused ?? null,
+        loaded: true,
+        error: null,
+      });
     } catch (e) {
       set({ loaded: true, error: e instanceof Error ? e.message : "Failed to load activity" });
     }
