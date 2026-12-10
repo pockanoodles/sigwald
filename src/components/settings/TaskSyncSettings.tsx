@@ -47,10 +47,19 @@ import { SettingRow, SettingsSection } from "./SettingsSection";
 // Logging source
 const LOG_SOURCE = "TaskSyncSettings";
 
+/** TaskProvider.syncInterval is "hourly", "daily" or "manual"; it was shown as "hourly minutes". */
+function syncIntervalLabel(value: string): string {
+  if (value === "hourly") return "Hourly";
+  if (value === "daily") return "Daily";
+  if (value === "manual" || value === "0") return "Manual only";
+  return /^\d+$/.test(value) ? `Every ${value} minutes` : value;
+}
+
 // Types for providers and mappings
 interface TaskProvider {
   id: string;
-  type: "OUTLOOK" | "CALDAV" | "GOOGLE";
+  // The API lists every provider, Canvas included; this page drops Canvas.
+  type: "OUTLOOK" | "CALDAV" | "GOOGLE" | "CANVAS";
   name: string;
   accountId?: string;
   accountEmail?: string; // This will be populated from the account for UI display
@@ -111,8 +120,12 @@ export function TaskSyncSettings() {
         throw new Error("Failed to fetch task providers");
       }
 
-      // API now returns full provider objects directly
-      const providers = await response.json();
+      // API now returns full provider objects directly. Canvas is set up and
+      // synced by the School module; listed here it had no task lists to load
+      // and offered a Delete button that would end School's sync.
+      const providers = ((await response.json()) as TaskProvider[]).filter(
+        (provider) => provider.type !== "CANVAS"
+      );
 
       // Enrich providers with account emails
       const enrichedProviders = await Promise.all(
@@ -687,9 +700,7 @@ export function TaskSyncSettings() {
                   Sync Interval
                 </div>
                 <div className="font-medium">
-                  {selectedProvider.syncInterval === "0"
-                    ? "Manual only"
-                    : `${selectedProvider.syncInterval} minutes`}
+                  {syncIntervalLabel(selectedProvider.syncInterval)}
                 </div>
               </div>
             </div>
