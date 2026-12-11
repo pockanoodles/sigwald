@@ -8,6 +8,14 @@
   * {
     @apply border-border;
   }
+  /* One keyboard focus ring for everything that doesn't draw its own: the
+     same ring token the buttons use, in place of the browser's blue (which
+     showed on a sidebar link after a shortcut moved focus there). A
+     component's own `focus-visible:` utilities still win, being later. */
+  :focus-visible {
+    outline: 2px solid var(--er-accent);
+    outline-offset: 2px;
+  }
   /* Design 02's colour transitions, on the things that actually change colour
      when you interact with them. This used to sit on `*`, which put six
      animatable properties on every node in the tree — a month grid alone is
