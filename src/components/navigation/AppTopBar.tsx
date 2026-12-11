@@ -155,14 +155,23 @@ export function AppTopBar() {
 
       {/* One 44px line on every route. The page's own controls keep their
           width: the counts on the right give way first (they truncate), and
-          only then does this strip scroll rather than wrap. Below desktop
+          only then do the page's views scroll rather than wrap. Below desktop
           width a page's view switcher is one menu (BarSegmented). */}
-      <div className="flex min-w-0 flex-initial items-center gap-1 overflow-x-auto md:gap-2">
+      <div className="flex h-full min-w-0 flex-initial items-center gap-1 md:gap-2">
         {/* Michroma caps: the page's name reads like the plate on a piece of
-            equipment, the same size on every route. */}
+            equipment, the same size and the same pixel on every route.
+
+            It is a full-height slot of its own and never sits inside a scroll
+            container. It used to share the views' `overflow-x-auto` strip,
+            which CSS also makes a vertical scroller; Michroma's tall glyph box
+            overflowed that strip by a pixel or more on routes without views,
+            so a trackpad scroll over the bar lifted the title, and because
+            the bar outlives navigation the offset followed you to the next
+            page. */}
         <span
+          data-bar-title=""
           className={cn(
-            "er-display flex-none whitespace-nowrap text-[12px] tracking-[0.14em] text-foreground transition-opacity duration-ui ease-field",
+            "er-display flex h-full flex-none items-center whitespace-nowrap text-[12px] tracking-[0.14em] text-foreground transition-opacity duration-ui ease-field",
             route?.headingInViews && "max-lg:pointer-events-none max-lg:w-0 max-lg:overflow-hidden max-lg:opacity-0 lg:opacity-100"
           )}
         >
@@ -179,12 +188,19 @@ export function AppTopBar() {
             >
               <BarDivider />
             </span>
-            <Views />
+            {/* Scrolls sideways only, and is remounted per route, so no
+                scroll position carries from one page's views to the next. */}
+            <div
+              key={route?.title}
+              className="flex h-full min-w-0 items-center gap-1 overflow-x-auto overflow-y-hidden md:gap-2"
+            >
+              <Views />
+            </div>
           </>
         ) : null}
       </div>
 
-      <div className="flex flex-1 items-center justify-end gap-3 pl-3">
+      <div className="flex min-w-fit flex-1 items-center justify-end gap-3 pl-3">
         {/* The counts sit before the page's actions and take whatever room
             is free, so the actions stay put while counts load and change. */}
         <SigwaldStatus />
