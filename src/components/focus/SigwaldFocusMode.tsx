@@ -19,6 +19,7 @@ import type { TaskAction } from "@/lib/sigwald/task-actions";
 import { canDrop } from "@/modules";
 
 import { useFocusQuickAddStore } from "@/store/focusQuickAdd";
+import { useNavUIStore } from "@/store/navUi";
 import { useSettingsStore } from "@/store/settings";
 import { useTaskStore } from "@/store/task";
 
@@ -68,6 +69,16 @@ export function SigwaldFocusMode() {
   // The open state outlives the page (the bar holds the button), so leaving
   // Focus closes it rather than reopening it on the way back.
   useEffect(() => () => setAddOpen(false), [setAddOpen]);
+  // Quick add and the phone nav drawer both hang under the bar; one at a time,
+  // or quick add's scrim covers the drawer and swallows its links.
+  const drawerOpen = useNavUIStore((s) => s.isDrawerOpen);
+  const setDrawerOpen = useNavUIStore((s) => s.setDrawerOpen);
+  useEffect(() => {
+    if (drawerOpen) setAddOpen(false);
+  }, [drawerOpen, setAddOpen]);
+  useEffect(() => {
+    if (addOpen) setDrawerOpen(false);
+  }, [addOpen, setDrawerOpen]);
   const [newTitle, setNewTitle] = useState("");
   const [addError, setAddError] = useState<string | null>(null);
   // However it closed (the bar button included), it reopens without the
