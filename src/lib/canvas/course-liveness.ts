@@ -7,7 +7,8 @@ import type { CanvasAssignment, CanvasCourse } from "./types";
  * In order of strength:
  *  1. `workflow_state` completed/deleted, or an enrollment that is concluded:
  *     over.
- *  2. The course's own `end_at`, else its term's `end_at`: past means over,
+ *  2. The course's own `end_at` when it restricts participation to its own
+ *     dates, else its term's `end_at`: past means over,
  *     future means live. Schools that set dates are decided here, so a break
  *     between terms never ends anything.
  *  3. Schools that leave dates empty (Northeastern's Canvas does): the
@@ -34,7 +35,10 @@ export function courseLivenessFromRecord(course: CanvasCourse, now: Date): Liven
   if (course.concluded === true) {
     return "ended";
   }
-  const endText = course.end_at ?? course.term?.end_at ?? null;
+  // A course's own end date governs only when the course restricts
+  // participation to its dates; otherwise Canvas follows the term's.
+  const ownEnd = course.restrict_enrollments_to_course_dates ? course.end_at : null;
+  const endText = ownEnd ?? course.term?.end_at ?? null;
   if (endText) {
     const end = new Date(endText).getTime();
     if (!Number.isNaN(end)) {

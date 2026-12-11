@@ -17,9 +17,17 @@ describe("courseLivenessFromRecord", () => {
     const c = course({ term: { name: "Fall", end_at: "2027-01-20T00:00:00Z" } });
     expect(courseLivenessFromRecord(c, day("2026-12-25"))).toBe("live");
   });
-  it("ends a course past its own end date, which wins over the term's", () => {
-    const c = course({ end_at: "2026-12-10T00:00:00Z", term: { end_at: "2027-06-01T00:00:00Z" } });
+  it("ends a course past its own end date when the course restricts to its dates", () => {
+    const c = course({
+      end_at: "2026-12-10T00:00:00Z",
+      restrict_enrollments_to_course_dates: true,
+      term: { end_at: "2027-06-01T00:00:00Z" },
+    });
     expect(courseLivenessFromRecord(c, day("2026-12-25"))).toBe("ended");
+  });
+  it("follows the term when the course doesn't restrict to its own dates", () => {
+    const c = course({ end_at: "2026-12-10T00:00:00Z", term: { end_at: "2027-06-01T00:00:00Z" } });
+    expect(courseLivenessFromRecord(c, day("2026-12-25"))).toBe("live");
   });
   it("is undecided without dates", () => {
     expect(courseLivenessFromRecord(course({ workflow_state: "available" }), day("2026-12-25"))).toBe("undecided");

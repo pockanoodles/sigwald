@@ -24,6 +24,8 @@ export interface CanvasCourse {
   start_at?: string | null;
   end_at?: string | null;
   concluded?: boolean;
+  /** When true, the course's own dates override its term's. */
+  restrict_enrollments_to_course_dates?: boolean;
   time_zone?: string | null;
   /** Assignment groups are weighted; otherwise the grade is total points. */
   apply_assignment_group_weights?: boolean;
