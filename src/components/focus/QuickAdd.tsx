@@ -1,9 +1,10 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { useEffect, useRef } from "react";
 
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+
+import { cn } from "@/lib/utils";
 
 interface QuickAddProps {
   open: boolean;
@@ -15,8 +16,14 @@ interface QuickAddProps {
   error: string | null;
 }
 
+/** Just under the top bar, which holds the button that opens this. */
+const BELOW_BAR = "top-[calc(theme(spacing.topbar)+env(safe-area-inset-top,0px))]";
+
 /**
- * Floating + and bottom sheet input (docs/focus-mode.md §3).
+ * Focus's quick add (docs/focus-mode.md §3): a panel that drops from the top
+ * bar's Add Task button. It stays mounted so it can ease out as well as in;
+ * while closed it is `inert`, so it takes no clicks, focus or screen-reader
+ * attention. The scrim starts below the bar, so the button stays a toggle.
  */
 export function QuickAdd({
   open,
@@ -27,51 +34,75 @@ export function QuickAdd({
   acting,
   error,
 }: QuickAddProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    inputRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // `close` only reads props that are stable for this open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  // Back to the button that opened it, so the keyboard doesn't land on <body>.
+  function close() {
+    onOpenChange(false);
+    document
+      .querySelector<HTMLElement>('[aria-controls="focus-quick-add"]')
+      ?.focus();
+  }
+
   return (
     <>
-      {open ? (
-        <>
-          <button
-            type="button"
-            className="fixed inset-0 z-[55] bg-black/40"
-            aria-label="Dismiss quick add"
-            onClick={() => onOpenChange(false)}
-          />
-          {/* Above the phone bottom bar (z-50), which renders later. */}
-          <div className="fixed bottom-0 left-0 right-0 z-[60] border-t border-border bg-background p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] shadow-lg md:left-auto md:right-6 md:max-w-md md:rounded-t-lg md:pb-4">
-            <p className="mb-2 text-sm font-medium">Quick add</p>
-            <Input
-              placeholder="Task title — Enter to save"
-              value={title}
-              onChange={(e) => onTitleChange(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  onSubmit();
-                }
-              }}
-              autoFocus
-              disabled={acting}
-            />
-            {error ? (
-              <p className="mt-2 text-sm text-destructive" role="alert">
-                {error}
-              </p>
-            ) : null}
-          </div>
-        </>
-      ) : null}
-
-      <Button
+      <button
         type="button"
-        size="icon"
-        data-round
-        className="fixed bottom-[calc(7.5rem+env(safe-area-inset-bottom,0px))] right-4 z-40 h-11 w-11 rounded-full shadow-lg md:bottom-6 md:right-6 md:h-12 md:w-12"
-        onClick={() => onOpenChange(true)}
-        aria-label="Add manual task"
+        tabIndex={-1}
+        aria-hidden
+        className={cn(
+          "fixed inset-x-0 bottom-0 z-[55] bg-black/30 transition-opacity duration-ui ease-field motion-reduce:transition-none",
+          BELOW_BAR,
+          open ? "opacity-100" : "pointer-events-none opacity-0"
+        )}
+        onClick={close}
+      />
+      <div
+        id="focus-quick-add"
+        role="dialog"
+        aria-label="Quick add"
+        inert={!open}
+        className={cn(
+          "fixed left-3 right-3 z-[60] mt-2 origin-top-right border border-border bg-background p-4 shadow-lg md:left-auto md:w-[26rem]",
+          "transition-[opacity,transform] duration-ui ease-field motion-reduce:transition-none",
+          BELOW_BAR,
+          open
+            ? "translate-y-0 scale-100 opacity-100"
+            : "pointer-events-none -translate-y-2 scale-[0.97] opacity-0"
+        )}
       >
-        <Plus className="h-5 w-5 md:h-6 md:w-6" />
-      </Button>
+        <p className="mb-2 text-sm font-medium">Quick add</p>
+        <Input
+          ref={inputRef}
+          placeholder="Task title — Enter to save"
+          value={title}
+          onChange={(e) => onTitleChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              onSubmit();
+            }
+          }}
+          disabled={acting}
+        />
+        {error ? (
+          <p className="mt-2 text-sm text-destructive" role="alert">
+            {error}
+          </p>
+        ) : null}
+      </div>
     </>
   );
 }

@@ -15,6 +15,7 @@ import {
   CalendarTopBarActions,
   CalendarTopBarViews,
 } from "@/components/calendar/CalendarTopBar";
+import { FocusTopBarActions } from "@/components/focus/FocusTopBar";
 import { SigwaldStatus } from "@/components/navigation/SigwaldStatus";
 import { BarDivider } from "@/components/navigation/top-bar-parts";
 import {
@@ -62,7 +63,11 @@ interface RouteChrome {
 
 const CORE_ROUTES: readonly RouteChrome[] = [
   { match: (p) => p.startsWith("/today"), title: "Today" },
-  { match: (p) => p.startsWith("/focus"), title: "Focus" },
+  {
+    match: (p) => p.startsWith("/focus"),
+    title: "Focus",
+    Actions: FocusTopBarActions,
+  },
   {
     match: (p) => p.startsWith("/calendar"),
     title: "Calendar",

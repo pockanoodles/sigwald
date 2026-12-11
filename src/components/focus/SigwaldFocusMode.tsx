@@ -18,6 +18,7 @@ import type { TaskAction } from "@/lib/sigwald/task-actions";
 
 import { canDrop } from "@/modules";
 
+import { useFocusQuickAddStore } from "@/store/focusQuickAdd";
 import { useSettingsStore } from "@/store/settings";
 import { useTaskStore } from "@/store/task";
 
@@ -62,7 +63,11 @@ export function SigwaldFocusMode() {
   /** Non-error feedback for an action that legitimately changed nothing. */
   const [notice, setNotice] = useState<string | null>(null);
   const [acting, setActing] = useState(false);
-  const [addOpen, setAddOpen] = useState(false);
+  const addOpen = useFocusQuickAddStore((s) => s.isOpen);
+  const setAddOpen = useFocusQuickAddStore((s) => s.setOpen);
+  // The open state outlives the page (the bar holds the button), so leaving
+  // Focus closes it rather than reopening it on the way back.
+  useEffect(() => () => setAddOpen(false), [setAddOpen]);
   const [newTitle, setNewTitle] = useState("");
   const [addError, setAddError] = useState<string | null>(null);
 
