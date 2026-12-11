@@ -1,0 +1,44 @@
+import {
+  courseLivenessFromAssignments,
+  courseLivenessFromRecord,
+} from "@/lib/canvas/course-liveness";
+import type { CanvasAssignment, CanvasCourse } from "@/lib/canvas/types";
+
+const course = (extra: Partial<CanvasCourse> = {}) => ({ id: 1, name: "Any Course", ...extra }) as CanvasCourse;
+const work = (due: string | null) => ({ id: 1, due_at: due }) as CanvasAssignment;
+const day = (iso: string) => new Date(iso);
+
+describe("courseLivenessFromRecord", () => {
+  it("ends completed and deleted courses", () => {
+    expect(courseLivenessFromRecord(course({ workflow_state: "completed" }), day("2026-10-01"))).toBe("ended");
+    expect(courseLivenessFromRecord(course({ workflow_state: "deleted" }), day("2026-10-01"))).toBe("ended");
+  });
+  it("keeps a course whose term ends after a break", () => {
+    const c = course({ term: { name: "Fall", end_at: "2027-01-20T00:00:00Z" } });
+    expect(courseLivenessFromRecord(c, day("2026-12-25"))).toBe("live");
+  });
+  it("ends a course past its own end date, which wins over the term's", () => {
+    const c = course({ end_at: "2026-12-10T00:00:00Z", term: { end_at: "2027-06-01T00:00:00Z" } });
+    expect(courseLivenessFromRecord(c, day("2026-12-25"))).toBe("ended");
+  });
+  it("is undecided without dates", () => {
+    expect(courseLivenessFromRecord(course({ workflow_state: "available" }), day("2026-12-25"))).toBe("undecided");
+  });
+});
+
+describe("courseLivenessFromAssignments", () => {
+  const now = day("2027-01-01T12:00:00Z");
+  it("keeps a course with work due in the last weeks, on 1 January", () => {
+    expect(courseLivenessFromAssignments([work("2026-12-15T00:00:00Z")], now)).toBe("live");
+  });
+  it("keeps a course with future work", () => {
+    expect(courseLivenessFromAssignments([work("2027-02-01T00:00:00Z")], now)).toBe("live");
+  });
+  it("ends a course whose dated work is all old", () => {
+    expect(courseLivenessFromAssignments([work("2026-04-01T00:00:00Z")], now)).toBe("ended");
+  });
+  it("keeps a course with no dated work", () => {
+    expect(courseLivenessFromAssignments([], now)).toBe("live");
+    expect(courseLivenessFromAssignments([work(null)], now)).toBe("live");
+  });
+});

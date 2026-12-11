@@ -20,9 +20,9 @@ import { recordActivity } from "@/lib/canvas/activity";
 import type { ActivityDraft } from "@/lib/canvas/activity-plan";
 import { createCanvasClient, stopOnRefusedToken } from "@/lib/canvas/canvas-client";
 import {
-  hasLiveAssignment,
-  isTermNamedCourse,
-} from "@/lib/canvas/course-term-filter";
+  courseLivenessFromAssignments,
+  courseLivenessFromRecord,
+} from "@/lib/canvas/course-liveness";
 import {
   type GradebookSyncResult,
   syncCourseGradebook,
@@ -52,8 +52,8 @@ export interface CanvasSyncStats {
   upserted: number;
   /** Tasks deleted because their assignment is gone or isn't work. */
   removed: number;
-  /** Tasks deleted with a course that's no longer live. */
-  purged: number;
+  /** Courses newly marked ended this sync (nothing is deleted with them). */
+  ended: number;
   assignments: number;
   announcements: number;
   conversations: number;
@@ -110,6 +110,8 @@ async function upsertCourse(userId: string, course: CanvasCourse): Promise<Cours
         ? (JSON.parse(JSON.stringify(course.grading_scheme)) as Prisma.InputJsonValue)
         : Prisma.DbNull,
     applyGroupWeights: Boolean(course.apply_assignment_group_weights),
+    // Canvas listed it and it's live, so a course marked ended earlier is back.
+    endedAt: null,
   };
   const row = await prisma.course.upsert({
     where: { userId_canvasId: { userId, canvasId: String(course.id) } },
@@ -146,19 +148,18 @@ export async function syncCanvasForUser(
   const now = new Date();
   const courses = await client.listActiveCourses();
 
-  // NEU never concludes enrollments, so `enrollment_state=active` alone
-  // returns every course ever taken. Keep term-named current courses; keep
-  // undated instructor shells only if something is due recently/in future.
+  // Liveness comes from signals every school sends (course-liveness.ts):
+  // workflow state, course/term end dates, then assignment dates.
   const prefetched = new Map<number, CanvasAssignment[]>();
   const liveCourses: CanvasCourse[] = [];
   for (const course of courses) {
-    if (isTermNamedCourse(course, now)) {
-      liveCourses.push(course);
-      continue;
-    }
-    const assignments = await client.listAssignments(course.id);
-    if (hasLiveAssignment(assignments, now)) {
+    let verdict = courseLivenessFromRecord(course, now);
+    if (verdict === "undecided") {
+      const assignments = await client.listAssignments(course.id);
       prefetched.set(course.id, assignments);
+      verdict = courseLivenessFromAssignments(assignments, now);
+    }
+    if (verdict === "live") {
       liveCourses.push(course);
     }
   }
@@ -166,17 +167,17 @@ export async function syncCanvasForUser(
   const selfId = liveCourses.map((c) => studentEnrollment(c)?.user_id).find((id) => id != null) ?? null;
   const fallbackZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-  // A course that's no longer live leaves with everything it owns, its
-  // tasks too (subtasks and all: the course is over). They're found through
-  // their gradebook rows, so before the rows go.
-  const { count: purged } = await prisma.task.deleteMany({
-    where: {
-      userId,
-      source: "CANVAS",
-      courseAssignment: { course: { userId, canvasId: { notIn: liveIds } } },
-    },
-  });
-  await prisma.course.deleteMany({ where: { userId, canvasId: { notIn: liveIds } } });
+  // A course that's no longer live is marked ended, never deleted: its
+  // grades, assignments and tasks stay. An empty list from Canvas is no
+  // evidence that anything ended, so it marks nothing (a failed fetch threw
+  // above and never gets here).
+  let ended = 0;
+  if (courses.length > 0) {
+    ({ count: ended } = await prisma.course.updateMany({
+      where: { userId, endedAt: null, canvasId: { notIn: liveIds } },
+      data: { endedAt: now },
+    }));
+  }
   const rows = new Map<number, CourseRow>();
   for (const course of liveCourses) {
     rows.set(course.id, await upsertCourse(userId, course));
@@ -186,7 +187,7 @@ export async function syncCanvasForUser(
     courseCount: liveCourses.length,
     upserted: 0,
     removed: 0,
-    purged,
+    ended,
     assignments: 0,
     announcements: 0,
     conversations: 0,

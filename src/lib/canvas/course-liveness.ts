@@ -1,0 +1,66 @@
+import type { CanvasAssignment, CanvasCourse } from "./types";
+
+/**
+ * Whether a course is still running, from what any Canvas school sends: no
+ * term calendar and no course-name conventions.
+ *
+ * In order of strength:
+ *  1. `workflow_state` completed/deleted, or an enrollment that is concluded:
+ *     over.
+ *  2. The course's own `end_at`, else its term's `end_at`: past means over,
+ *     future means live. Schools that set dates are decided here, so a break
+ *     between terms never ends anything.
+ *  3. Schools that leave dates empty (Northeastern's Canvas does): the
+ *     assignment dates. Live if anything is due or locks within the recent
+ *     window or in the future. Over only when the course has dated work and
+ *     all of it is older than the window.
+ *  4. No evidence either way (no dated work): live. Absence of evidence never
+ *     ends a course.
+ *
+ * Ending is only a marker (`Course.endedAt`), and the next sync that finds
+ * the course live again clears it.
+ */
+
+/** Dated work this recent, or later, keeps a course live. Longer than any term break. */
+export const RECENT_ASSIGNMENT_WINDOW_MS = 60 * 24 * 60 * 60 * 1000;
+
+export type LivenessVerdict = "live" | "ended" | "undecided";
+
+/** Decide from the course record alone; "undecided" means look at its assignments. */
+export function courseLivenessFromRecord(course: CanvasCourse, now: Date): LivenessVerdict {
+  if (course.workflow_state === "completed" || course.workflow_state === "deleted") {
+    return "ended";
+  }
+  if (course.concluded === true) {
+    return "ended";
+  }
+  const endText = course.end_at ?? course.term?.end_at ?? null;
+  if (endText) {
+    const end = new Date(endText).getTime();
+    if (!Number.isNaN(end)) {
+      return end >= now.getTime() ? "live" : "ended";
+    }
+  }
+  return "undecided";
+}
+
+/** Decide from assignment dates; see the module note, steps 3 and 4. */
+export function courseLivenessFromAssignments(
+  assignments: CanvasAssignment[],
+  now: Date
+): Exclude<LivenessVerdict, "undecided"> {
+  const cutoff = now.getTime() - RECENT_ASSIGNMENT_WINDOW_MS;
+  let dated = 0;
+  for (const a of assignments) {
+    const text = a.due_at ?? a.lock_at;
+    const time = text ? new Date(text).getTime() : Number.NaN;
+    if (Number.isNaN(time)) {
+      continue;
+    }
+    dated += 1;
+    if (time >= cutoff) {
+      return "live";
+    }
+  }
+  return dated > 0 ? "ended" : "live";
+}

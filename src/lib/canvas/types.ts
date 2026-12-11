@@ -20,13 +20,17 @@ export interface CanvasCourse {
   course_code?: string;
   enrollment_term_id?: number;
   workflow_state?: string;
+  /** Course dates; null or absent when the school doesn't set them. */
+  start_at?: string | null;
+  end_at?: string | null;
+  concluded?: boolean;
   time_zone?: string | null;
   /** Assignment groups are weighted; otherwise the grade is total points. */
   apply_assignment_group_weights?: boolean;
   /** Present with include[]=syllabus_body */
   syllabus_body?: string | null;
   /** Present with include[]=term */
-  term?: { name?: string | null } | null;
+  term?: { name?: string | null; start_at?: string | null; end_at?: string | null } | null;
   /** Present with include[]=total_scores */
   enrollments?: CanvasCourseEnrollment[];
   /** Present with include[]=grading_scheme: [letter, lowest fraction], best first. */

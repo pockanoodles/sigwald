@@ -567,8 +567,8 @@ model TaskGoalLink {
 
 /**
  * Sigwald: a mirrored Canvas course — its materials, gradebook, announcements and
- * inbox. Canvas stays the source of truth — every row here is rebuilt by sync
- * and pruned when Canvas drops it. Tasks keep their denormalized
+ * inbox. Canvas stays the source of truth — every row here is rebuilt by sync.
+ * A course that ends is marked (`endedAt`), never deleted. Tasks keep their denormalized
  * courseId/courseName (the Canvas id), which matches `canvasId` here.
  */
 model Course {
@@ -607,6 +607,10 @@ model Course {
    * Set by the first sync that recorded this course. What existed before it is history, so it never becomes activity.
    */
   activitySince     DateTime?
+  /**
+   * Set when sync finds the course over (see course-liveness.ts). Only a marker: grades, assignments and tasks stay, and a sync that finds the course live again clears it.
+   */
+  endedAt           DateTime?
 
   modules          CourseModule[]
   materials        CourseMaterial[]
