@@ -3,9 +3,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { logger } from "@/lib/logger";
+import { pickFields } from "@/lib/pick-fields";
 import { prisma } from "@/lib/prisma";
 
 const LOG_SOURCE = "calendar-feed-route";
+
+// The only columns a person edits on a feed.
+const EDITABLE_FEED_FIELDS = ["name", "color", "enabled"] as const;
 
 // Get a specific feed
 export async function GET(
@@ -64,7 +68,7 @@ export async function PATCH(
     const userId = auth.userId;
 
     const { id } = await params;
-    const updates = await request.json();
+    const updates = pickFields(await request.json(), EDITABLE_FEED_FIELDS);
     const updated = await prisma.calendarFeed.update({
       where: {
         id,
@@ -75,6 +79,9 @@ export async function PATCH(
     });
     return NextResponse.json(updated);
   } catch (error) {
+    if ((error as { code?: string } | null)?.code === "P2025") {
+      return NextResponse.json({ error: "Feed not found" }, { status: 404 });
+    }
     logger.error(
       "Failed to update feed:",
       {

@@ -3,9 +3,16 @@ import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { logger } from "@/lib/logger";
+import { pickFields } from "@/lib/pick-fields";
 import { prisma } from "@/lib/prisma";
 
 const LOG_SOURCE = "DataSettingsAPI";
+
+const SETTINGS_FIELDS = [
+  "autoBackup",
+  "backupInterval",
+  "retainDataFor",
+] as const;
 
 export async function GET(request: NextRequest) {
   try {
@@ -48,7 +55,7 @@ export async function PATCH(request: NextRequest) {
 
     const userId = auth.userId;
 
-    const updates = await request.json();
+    const updates = pickFields(await request.json(), SETTINGS_FIELDS);
 
     const settings = await prisma.dataSettings.upsert({
       where: { userId },

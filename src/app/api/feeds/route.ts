@@ -3,9 +3,21 @@ import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { logger } from "@/lib/logger";
+import { pickFields } from "@/lib/pick-fields";
 import { prisma } from "@/lib/prisma";
 
 const LOG_SOURCE = "calendar-feeds-route";
+
+// Columns a person sets when adding a feed, and when editing one.
+const NEW_FEED_FIELDS = [
+  "name",
+  "url",
+  "type",
+  "color",
+  "enabled",
+  "caldavPath",
+] as const;
+const EDITABLE_FEED_FIELDS = ["enabled", "color"] as const;
 
 interface CalendarFeedUpdate {
   id: string;
@@ -68,10 +80,10 @@ export async function POST(request: NextRequest) {
 
     const userId = auth.userId;
 
-    const feedData = await request.json();
+    const feedData = pickFields(await request.json(), NEW_FEED_FIELDS);
     const created = await prisma.calendarFeed.create({
       data: {
-        ...feedData,
+        ...(feedData as { name: string; type: string }),
         // Associate the feed with the current user
         userId,
       },
@@ -113,7 +125,7 @@ export async function PUT(request: NextRequest) {
             // Ensure the feed belongs to the current user
             userId,
           },
-          data: feed,
+          data: pickFields(feed, EDITABLE_FEED_FIELDS),
         })
       )
     );
