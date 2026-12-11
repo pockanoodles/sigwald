@@ -241,16 +241,6 @@ export const useCalendarStore = create<CalendarStore>()((set, get) => ({
 
   // Feed management
   addFeed: async (name, url, type, color) => {
-    const id = uuidv4();
-    const feed: CalendarFeed = {
-      id,
-      name,
-      url,
-      type,
-      color,
-      enabled: true,
-    };
-
     try {
       // For Google Calendar feeds, use the Google Calendar API
       if (type === "GOOGLE") {
@@ -273,19 +263,23 @@ export const useCalendarStore = create<CalendarStore>()((set, get) => ({
         return;
       }
 
-      // For iCal feeds, use the existing API
+      // For iCal feeds, use the existing API. The server assigns the id, so
+      // everything after this uses the row it returns.
       const response = await fetch("/api/feeds", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(feed),
+        body: JSON.stringify({ name, url, type, color, enabled: true }),
       });
 
       if (!response.ok) {
         throw new Error("Failed to save feed to database");
       }
 
+      const saved = (await response.json()) as CalendarFeed;
+      const id = saved.id;
+
       // Update local state after successful database save
-      set((state) => ({ feeds: [...state.feeds, feed] }));
+      set((state) => ({ feeds: [...state.feeds, saved] }));
 
       // Sync the feed's events
       if (url) {

@@ -34,7 +34,11 @@ describe("addFeed (ICAL) atomic subscribe", () => {
 
       // Create the feed row.
       if (url === "/api/feeds" && method === "POST") {
-        return { ok: true, json: async () => ({}) } as Response;
+        const body = JSON.parse(String(init?.body));
+        return {
+          ok: true,
+          json: async () => ({ ...body, id: "server-feed-id" }),
+        } as Response;
       }
       // The initial iCal sync fails (e.g. private/unreachable URL).
       if (url.endsWith("/ical-sync") && method === "PUT") {
@@ -70,9 +74,13 @@ describe("addFeed (ICAL) atomic subscribe", () => {
     expect(useCalendarStore.getState().feeds).toHaveLength(0);
 
     // A rollback DELETE was issued for the created feed.
+    // ...for the id the server assigned, the only id the row has.
     const deleted = calls.find(
       (c) => c.method === "DELETE" && c.url.startsWith("/api/feeds/")
     );
-    expect(deleted).toBeDefined();
+    expect(deleted?.url).toBe("/api/feeds/server-feed-id");
+    expect(
+      calls.find((c) => c.url === "/api/feeds/server-feed-id/ical-sync")
+    ).toBeDefined();
   });
 });
