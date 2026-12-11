@@ -70,6 +70,11 @@ export function SigwaldFocusMode() {
   useEffect(() => () => setAddOpen(false), [setAddOpen]);
   const [newTitle, setNewTitle] = useState("");
   const [addError, setAddError] = useState<string | null>(null);
+  // However it closed (the bar button included), it reopens without the
+  // last attempt's error.
+  useEffect(() => {
+    if (!addOpen) setAddError(null);
+  }, [addOpen]);
 
   const sessionId = useRef(uuidv4());
   const surfaceLoggedRef = useRef<Set<string>>(new Set());
@@ -462,10 +467,25 @@ export function SigwaldFocusMode() {
     return parts.join(" · ");
   }, [briefingData]);
 
+  // Drawn in both states below: the bar's Add Task button is live from the
+  // first paint, before this page has mounted.
+  const quickAdd = (
+    <QuickAdd
+      open={addOpen}
+      title={newTitle}
+      onTitleChange={setNewTitle}
+      onSubmit={() => void handleQuickAdd()}
+      onOpenChange={setAddOpen}
+      acting={acting}
+      error={addError}
+    />
+  );
+
   if (!mounted) {
     return (
       <div className="flex h-full flex-col items-center justify-center p-8">
         <p className="text-muted-foreground">Loading Focus...</p>
+        {quickAdd}
       </div>
     );
   }
@@ -577,20 +597,7 @@ export function SigwaldFocusMode() {
         )}
       </div>
 
-      <QuickAdd
-        open={addOpen}
-        title={newTitle}
-        onTitleChange={setNewTitle}
-        onSubmit={() => void handleQuickAdd()}
-        onOpenChange={(o) => {
-          setAddOpen(o);
-          if (!o) {
-            setAddError(null);
-          }
-        }}
-        acting={acting}
-        error={addError}
-      />
+      {quickAdd}
     </div>
   );
 }

@@ -17,7 +17,8 @@ interface QuickAddProps {
 }
 
 /** Just under the top bar, which holds the button that opens this. */
-const BELOW_BAR = "top-[calc(theme(spacing.topbar)+env(safe-area-inset-top,0px))]";
+const BELOW_BAR =
+  "top-[calc(theme(spacing.topbar)+env(safe-area-inset-top,0px))]";
 
 /**
  * Focus's quick add (docs/focus-mode.md §3): a panel that drops from the top
@@ -36,38 +37,42 @@ export function QuickAdd({
 }: QuickAddProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const wasOpen = useRef(open);
+
   useEffect(() => {
+    // Every way out (Escape, the scrim, the bar button, a saved task) ends
+    // here: focus goes back to the button that opened it rather than dropping
+    // to <body> when the focused input turns inert.
+    if (wasOpen.current && !open) {
+      const panel = document.getElementById("focus-quick-add");
+      const active = document.activeElement;
+      if (!active || active === document.body || panel?.contains(active)) {
+        document
+          .querySelector<HTMLElement>('[aria-controls="focus-quick-add"]')
+          ?.focus();
+      }
+    }
+    wasOpen.current = open;
     if (!open) return;
     inputRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
+      if (e.key === "Escape") onOpenChange(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-    // `close` only reads props that are stable for this open.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
-
-  // Back to the button that opened it, so the keyboard doesn't land on <body>.
-  function close() {
-    onOpenChange(false);
-    document
-      .querySelector<HTMLElement>('[aria-controls="focus-quick-add"]')
-      ?.focus();
-  }
+  }, [open, onOpenChange]);
 
   return (
     <>
-      <button
-        type="button"
-        tabIndex={-1}
+      {/* Pointer-only: Escape and the bar button close it from the keyboard. */}
+      <div
         aria-hidden
         className={cn(
           "fixed inset-x-0 bottom-0 z-[55] bg-black/30 transition-opacity duration-ui ease-field motion-reduce:transition-none",
           BELOW_BAR,
           open ? "opacity-100" : "pointer-events-none opacity-0"
         )}
-        onClick={close}
+        onClick={() => onOpenChange(false)}
       />
       <div
         id="focus-quick-add"
