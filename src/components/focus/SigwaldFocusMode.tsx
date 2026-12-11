@@ -18,6 +18,8 @@ import type { TaskAction } from "@/lib/sigwald/task-actions";
 
 import { canDrop } from "@/modules";
 
+import { useFocusQuickAddStore } from "@/store/focusQuickAdd";
+import { useNavUIStore } from "@/store/navUi";
 import { useSettingsStore } from "@/store/settings";
 import { useTaskStore } from "@/store/task";
 
@@ -62,9 +64,28 @@ export function SigwaldFocusMode() {
   /** Non-error feedback for an action that legitimately changed nothing. */
   const [notice, setNotice] = useState<string | null>(null);
   const [acting, setActing] = useState(false);
-  const [addOpen, setAddOpen] = useState(false);
+  const addOpen = useFocusQuickAddStore((s) => s.isOpen);
+  const setAddOpen = useFocusQuickAddStore((s) => s.setOpen);
+  // The open state outlives the page (the bar holds the button), so leaving
+  // Focus closes it rather than reopening it on the way back.
+  useEffect(() => () => setAddOpen(false), [setAddOpen]);
+  // Quick add and the phone nav drawer both hang under the bar; one at a time,
+  // or quick add's scrim covers the drawer and swallows its links.
+  const drawerOpen = useNavUIStore((s) => s.isDrawerOpen);
+  const setDrawerOpen = useNavUIStore((s) => s.setDrawerOpen);
+  useEffect(() => {
+    if (drawerOpen) setAddOpen(false);
+  }, [drawerOpen, setAddOpen]);
+  useEffect(() => {
+    if (addOpen) setDrawerOpen(false);
+  }, [addOpen, setDrawerOpen]);
   const [newTitle, setNewTitle] = useState("");
   const [addError, setAddError] = useState<string | null>(null);
+  // However it closed (the bar button included), it reopens without the
+  // last attempt's error.
+  useEffect(() => {
+    if (!addOpen) setAddError(null);
+  }, [addOpen]);
 
   const sessionId = useRef(uuidv4());
   const surfaceLoggedRef = useRef<Set<string>>(new Set());
@@ -457,10 +478,25 @@ export function SigwaldFocusMode() {
     return parts.join(" · ");
   }, [briefingData]);
 
+  // Drawn in both states below: the bar's Add Task button is live from the
+  // first paint, before this page has mounted.
+  const quickAdd = (
+    <QuickAdd
+      open={addOpen}
+      title={newTitle}
+      onTitleChange={setNewTitle}
+      onSubmit={() => void handleQuickAdd()}
+      onOpenChange={setAddOpen}
+      acting={acting}
+      error={addError}
+    />
+  );
+
   if (!mounted) {
     return (
       <div className="flex h-full flex-col items-center justify-center p-8">
         <p className="text-muted-foreground">Loading Focus...</p>
+        {quickAdd}
       </div>
     );
   }
@@ -572,20 +608,7 @@ export function SigwaldFocusMode() {
         )}
       </div>
 
-      <QuickAdd
-        open={addOpen}
-        title={newTitle}
-        onTitleChange={setNewTitle}
-        onSubmit={() => void handleQuickAdd()}
-        onOpenChange={(o) => {
-          setAddOpen(o);
-          if (!o) {
-            setAddError(null);
-          }
-        }}
-        acting={acting}
-        error={addError}
-      />
+      {quickAdd}
     </div>
   );
 }
