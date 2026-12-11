@@ -33,6 +33,7 @@ jest.mock("@/lib/canvas/activity", () => ({ recordActivity: jest.fn().mockResolv
 jest.mock("@/modules/hooks", () => ({ tasksChanged: jest.fn() }));
 jest.mock("@/lib/logger", () => ({ logger: { info: jest.fn(), error: jest.fn(), warn: jest.fn() } }));
 
+import { CanvasTokenRefused, stopOnRefusedToken } from "@/lib/canvas/canvas-client";
 import { syncCanvasForUser } from "@/lib/canvas/sync-canvas";
 import type { CanvasCourse } from "@/lib/canvas/types";
 import { prisma } from "@/lib/prisma";
@@ -119,6 +120,31 @@ describe("syncCanvasForUser liveness", () => {
     expect(call.data).toEqual({ endedAt: new Date("2026-12-20T12:00:00Z") });
     expect(db.course.upsert).toHaveBeenCalledTimes(1);
     expectNothingDeleted();
+  });
+
+  it("leaves a course whose assignments fail as it was and syncs the rest", async () => {
+    const dated = course({ id: 8, term: { end_at: "2027-05-01T00:00:00Z" } });
+    const undated = course({ id: 9, name: "CS3000 Algo Fall 2026" });
+    mockClient.listAssignments.mockRejectedValueOnce(new Error("Canvas API 403"));
+    const stats = await runAt("2026-12-20T12:00:00Z", [dated, undated]);
+    expect(db.course.upsert).toHaveBeenCalledTimes(1);
+    expect(endedWhere().canvasId.notIn).toEqual(["8", "9"]);
+    expect(stats.failedCourses).toContain("9");
+    expect(stats.problems.some((p) => /assignments failed/.test(p))).toBe(true);
+    expectNothingDeleted();
+  });
+
+  it("still stops on a refused token while reading assignments", async () => {
+    (stopOnRefusedToken as jest.Mock).mockImplementation(
+      jest.requireActual("@/lib/canvas/canvas-client").stopOnRefusedToken
+    );
+    jest.useFakeTimers().setSystemTime(new Date("2026-12-20T12:00:00Z"));
+    mockClient.listActiveCourses.mockResolvedValue([course({})]);
+    mockClient.listAssignments.mockRejectedValue(new CanvasTokenRefused(null));
+    await expect(syncCanvasForUser("u1")).rejects.toBeInstanceOf(CanvasTokenRefused);
+    jest.useRealTimers();
+    expect(db.course.updateMany).not.toHaveBeenCalled();
+    (stopOnRefusedToken as jest.Mock).mockReset();
   });
 
   it("clears the marker when a course is live again", async () => {

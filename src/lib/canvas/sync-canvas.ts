@@ -152,18 +152,29 @@ export async function syncCanvasForUser(
   // workflow state, course/term end dates, then assignment dates.
   const prefetched = new Map<number, CanvasAssignment[]>();
   const liveCourses: CanvasCourse[] = [];
+  // A course whose assignments couldn't be read this time stays exactly as it
+  // was: neither marked ended nor synced, so one course's error never stops
+  // the others. A refused token still stops the whole sync.
+  const unreadable: { course: CanvasCourse; error: unknown }[] = [];
   for (const course of courses) {
     let verdict = courseLivenessFromRecord(course, now);
     if (verdict === "undecided") {
-      const assignments = await client.listAssignments(course.id);
-      prefetched.set(course.id, assignments);
-      verdict = courseLivenessFromAssignments(assignments, now);
+      try {
+        const assignments = await client.listAssignments(course.id);
+        prefetched.set(course.id, assignments);
+        verdict = courseLivenessFromAssignments(assignments, now);
+      } catch (error) {
+        stopOnRefusedToken(error);
+        unreadable.push({ course, error });
+        continue;
+      }
     }
     if (verdict === "live") {
       liveCourses.push(course);
     }
   }
   const liveIds = liveCourses.map((c) => String(c.id));
+  const keptIds = [...liveIds, ...unreadable.map(({ course }) => String(course.id))];
   const selfId = liveCourses.map((c) => studentEnrollment(c)?.user_id).find((id) => id != null) ?? null;
   const fallbackZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -174,7 +185,7 @@ export async function syncCanvasForUser(
   let ended = 0;
   if (courses.length > 0) {
     ({ count: ended } = await prisma.course.updateMany({
-      where: { userId, endedAt: null, canvasId: { notIn: liveIds } },
+      where: { userId, endedAt: null, canvasId: { notIn: keptIds } },
       data: { endedAt: now },
     }));
   }
@@ -196,6 +207,10 @@ export async function syncCanvasForUser(
     problems: [],
     materials: null,
   };
+  for (const { course, error } of unreadable) {
+    stats.failedCourses.push(courseLabel(course));
+    stats.problems.push(syncProblem(`${courseLabel(course)} assignments failed`, error));
+  }
   // Each step's activity is written right after its own writes, never batched
   // to the end: a sync cut short (a deploy, a crash) must not leave a grade
   // changed in the gradebook with its "grade posted" lost for good.
