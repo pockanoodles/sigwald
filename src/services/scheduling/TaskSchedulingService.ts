@@ -1,7 +1,8 @@
 import { newDate } from "@/lib/date-utils";
-import { dueBy } from "@/lib/sigwald/due";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
+import { dueBy } from "@/lib/sigwald/due";
+import { liveCourseWhere } from "@/lib/sigwald/open-work";
 
 import { hiddenTaskSources, visibleSourceWhere } from "@/modules/state";
 
@@ -153,7 +154,7 @@ export async function scheduleAllTasksForUser(
         droppedAt: null,
         userId,
         OR: [{ postponedUntil: null }, { postponedUntil: { lte: now } }],
-        AND: [visibleSourceWhere(hidden)],
+        AND: [visibleSourceWhere(hidden), liveCourseWhere()],
       },
       include: {
         project: true,
