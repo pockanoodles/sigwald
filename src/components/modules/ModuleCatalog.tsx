@@ -13,8 +13,6 @@ import { Switch } from "@/components/ui/switch";
 import { ModuleGrid, StageTag } from "./ModuleGrid";
 import { type ModulesView, readView, writeView } from "./grid-logic";
 
-import { cn } from "@/lib/utils";
-
 import { MODULES, isModuleId, isOffered } from "@/modules";
 import { CLIENT_MODULES } from "@/modules/client";
 import { SHELVES, shelfName } from "@/modules/shelves";
