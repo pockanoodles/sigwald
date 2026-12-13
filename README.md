@@ -5,7 +5,7 @@
 <p align="center">
 Sigwald reads your calendar and your tasks, ranks everything you have to do with a score you
 can read, and shows you the one thing to start next. Modules add the rest when you turn them
-on, from your Canvas courses and goals to your workouts and meals.
+on, from your Canvas courses and goals to the shifts you work.
 </p>
 
 <p align="center">
@@ -27,7 +27,7 @@ Your week is spread across calendars, task lists and whatever else you keep trac
 - **It ranks by what is at stake.** Due dates, what each task is worth and how much its goal matters feed one fixed-weight score (`src/lib/sigwald/rank-stage1.ts`). The order never changes for a reason you cannot read.
 - **It shows one thing at a time.** Focus puts the next task, what you need for it and its deadline on one screen, with done and delay on the D and S keys.
 - **It holds your week.** Google, Outlook and CalDAV calendars, and any calendar with an iCal link, sit together in one view, and tasks drag into the open time or schedule themselves.
-- **It holds only what you use.** [Modules](#modules) add your Canvas courses, goals in two-month cycles, the people you keep in touch with, your workouts, what you eat and the shifts you work. Turning one off hides it everywhere and deletes nothing.
+- **It holds only what you use.** [Modules](#modules) add your Canvas courses, goals in two-month cycles and the shifts you work. Turning one off hides it everywhere and deletes nothing.
 - **It keeps your data with you.** Everything sits in a database on your machine or your server, and Sigwald has no analytics and no AI service ([Privacy](#privacy)).
 
 ## The core
@@ -40,25 +40,17 @@ Every Sigwald has the same four pages, and they hold their place at the top of t
 | **Calendar** | Day, week, month and year views of every calendar you connect, and your classes. Tasks drag into open time, or Auto Schedule places them around your events and classes. |
 | **Tasks** | Everything you have to do as a spreadsheet-style sheet or a board. The bar above the sheet shows the selected cell in full and edits it there. On a phone the sheet shows as rows. |
 
-The top bar is the same strip on every page. It holds the page's own views and actions, a count of what is open, due today and in danger, and a search field (⌘K) that finds pages, tasks, events and what each module keeps (a person, a course file, a goal, a job), opens the page on what you pick, and runs commands. On Tasks it can also filter the sheet by what you typed. On a phone, a page's views fold into one menu and its actions show as icons, so the bar stays one line.
+The top bar is the same strip on every page. It holds the page's own views and actions, a count of what is open, due today and in danger, and a search field (⌘K) that finds pages, tasks, events and what each module keeps (a course file, a goal, a job), opens the page on what you pick, and runs commands. On Tasks it can also filter the sheet by what you typed. On a phone, a page's views fold into one menu and its actions show as icons, so the bar stays one line.
 
 ## Modules
 
-The core works on its own, and everything else is a module you turn on or off at `/modules`. Each module's row there says what it adds, what it keeps and what it sends out of Sigwald. Every module starts off, except that School comes on by itself for an install that already had Canvas connected.
+The core works on its own, and everything else is a module you turn on or off at `/modules`. Each module's row there says what it adds, what it keeps and what it sends out of Sigwald. Sigwald has three modules, and every one starts off, except that School comes on by itself for an install that already had Canvas connected.
 
 | Module | What it adds | Sends data to |
 |---|---|---|
 | **School** | Canvas assignments ranked by their share of your grade, your classes on the calendar as busy time, and a School page with activity, grades, news and course materials | Your school's Canvas, read only |
-| **Stats** | Goals in two-month cycles that claim their work and lift it in the ranking, XP, and a Goal column with goal tabs on Tasks | Nothing |
-| **People** | The people you keep in touch with, and a reach-out task when someone is due a check-in | Nothing |
-| **Training** | The workouts you repeat, each due on its schedule and logged with its sets, reps and weights | Nothing |
-| **Nutrition** | What you eat against daily targets for calories, protein, carbs and fat, with the protein left today in the top bar | Nothing |
+| **Stats** | Goals in two-month cycles that claim their work and lift it in the ranking, XP, a Goal column with goal tabs on Tasks, and your commits read as finished work a goal can claim | Nothing |
 | **Work** | The jobs you work shifts at: every shift on the calendar, hours against a weekly cap, pay so far, the people to call, and a task to submit your hours each pay period | Nothing |
-| **Reminders** | A morning note naming the one task to start, and a heads-up before a deadline, on your phone; quiet hours, a daily limit, and nothing about late work | The ntfy server or Discord webhook you give it |
-
-Connector modules bring in the work you keep in other services, read only: GitHub, GitLab, Linear, Jira, Sentry, UptimeRobot, Todoist, Notion, Cal.com and Stripe, plus a calendar link of due dates, a spreadsheet, and a private address anything can send work to. Each makes tasks that finish themselves when the work is done there, or busy time on the calendar.
-
-Every module has a stage. Beta means it works but may still change, and a connector stays in beta until it has been checked against a real account. Parked means it's built and tested but not offered right now: about forty more connectors are parked, and one keeps working for anyone who already uses it. [docs/specs/modules.md](docs/specs/modules.md#stages) has the rules.
 
 Turning a module off hides its page and its tasks from every list and from the scheduler, stops its background work and keeps everything it stored. Its API answers 409 `module_off` while it is off, so a script that calls it fails loudly instead of writing into a module no one can see.
 
@@ -74,25 +66,15 @@ An assignment's impact in the ranking is its share of your final course grade. A
 
 Stats holds your goals. The year is six fixed two-month cycles, which the page calls hexes (January and February, March and April, and so on), and the current one always exists. A goal belongs to a cycle and carries an importance from 0 to 100 and a definition of done, and a goal's importance lifts the tasks that serve it in the ranking. That lift is why a personal goal can outrank coursework once the coursework is far enough from its deadline.
 
-A goal gets its work in two ways. It can claim where the work comes from, and every task from there files under it on its own, finished ones included. A claim can cover all of Canvas, one course, your Google or Outlook tasks, all reach-outs, all workouts, one Training routine or a project. You can also link a task to a goal by hand in the Goal column on the Tasks page, where each of the cycle's top goals gets a tab along the bottom.
+A goal gets its work in two ways. It can claim where the work comes from, and every task from there files under it on its own, finished ones included. A claim can cover all of Canvas, one course, your Google or Outlook tasks, all code work, one repo or GitHub owner, or a project. You can also link a task to a goal by hand in the Goal column on the Tasks page, where each of the cycle's top goals gets a tab along the bottom.
 
 A boss is a dated milestone on a goal, and it can name its proof, which is a Canvas gradebook item or another task. Handing the work in, a grade or an excusal fells the boss, and the item's due date replaces the boss's. A boss with no proof is marked done by hand. A goal you set aside files nothing new but keeps the XP its finished work earned (`src/lib/sigwald/goal-rules.ts`, `src/lib/sigwald/boss-proof.ts`).
 
 The Stats page reads a cycle as a character sheet. A goal names the stats its work develops, from a fixed set of eight (Vigor, Mind, Endurance, Strength, Dexterity, Intelligence, Faith and Arcane). Every finished task earns 1 XP, split evenly across its goals and then across their stats, and a felled boss earns 5. Level L costs L(L+1)/2 XP in all, so each level asks for one more XP than the last. XP is worked out from finished tasks each time the page loads and is never stored, so changing a goal's stats changes its history too (`src/lib/sigwald/xp.ts`). Each cycle can name a Build, the two or three stats it pushes, and the page shows how much of the cycle's XP landed on them. A tool that keeps your goals somewhere else can send them, with the Build, through `POST /api/sigwald/goals/project`, and `GET /api/sigwald/xp` reports the same XP over any span of days.
 
-### People
+### Code
 
-People keeps the people you want to stay in touch with. Give someone a cadence (every week up to every six months), and a "Reach out to" task appears a few days before they're due. Logging a conversation on the People page (a message, call, meeting or email) finishes that task and plans the next one from it. Ticking the task off anywhere else in Sigwald logs a conversation too, so the next check-in is planned either way.
-
-### Training
-
-Training holds the workouts you repeat. A routine has a name, a schedule and how many minutes a session takes, and it plans its exercises as sets × reps. The schedule can be every day, every 2 or 3 days, 2 or 3 times a week, every week or every 2 weeks. When a session is due, a task named for the routine shows up in Focus and Tasks, due by the end of that day in your time zone.
-
-You log a session on the Training page, one line per exercise as sets × reps @ weight, in kilograms or pounds. The form starts from what you lifted last time, taking each planned exercise from the latest session that did it, so most days you only press Log it. Logging finishes the task and plans the next session. If you tick the workout off from Focus or Tasks instead, it still counts as a session, and the Training page asks you to fill in its weights after. History lists every session, any of which can be changed or deleted, and Focus shows a workout's exercises with last time's numbers.
-
-### Nutrition
-
-Nutrition tracks what you eat against daily targets for calories, protein, carbs and fat, and any target can be left untracked. The Day view shows each target as a meter above the day's entries, and you can step back through earlier days. A saved food is logged in one click, and a new food can be saved as you log it. Each entry keeps its own copy of the amounts, so changing a saved food later leaves what you already ate as it was. The top bar shows the protein left today on every page (or the calories when protein has no target). Nutrition creates no tasks.
+Code is part of Stats: your commits, read as finished work. A script that reads your repos (ops' worklog pump) sends each repo's day of commits to `PUT /api/sigwald/code/days` (scope `code:write`), and each repo and day becomes one finished task with that day's commit messages. A goal can claim all code work, one repo (`repo:<owner>/<name>`) or every repo under a GitHub owner (`owner:<owner>`), so the days you ship count toward it. Sigwald never reads your code. The route answers 409 `module_off` while Stats is off (`src/modules/ladder/code/`).
 
 ### Work
 
@@ -119,7 +101,7 @@ flowchart LR
     end
     subgraph Mods["Modules you turn on"]
         V["School (Canvas)"]
-        L["Stats, People, Training, Nutrition, Work"]
+        L["Stats, Work"]
     end
 
     S["Sync layer"]
@@ -155,7 +137,7 @@ sequenceDiagram
     S->>X: read calendars, and courses while School is on
     X-->>S: current data
     S->>DB: upsert events and tasks
-    S->>DB: run each module's job (log reach-outs and workouts ticked off elsewhere)
+    S->>DB: run each module's job (plan timesheets, rebuild the class schedule)
     R->>DB: read open tasks and goals
     R-->>R: score and sort
 ```
@@ -248,7 +230,7 @@ npm install
 npm run dev:local -- --seed demo
 ```
 
-`dev:local` runs Sigwald on PGlite (Postgres compiled to WebAssembly) with no Postgres or Docker. It keeps its database in the `.local` folder and prints a link that signs you in. The `--seed demo` flag fills a fresh database with one example student's week, with classes, assignments, goals, three workout routines, three days of meals and a campus job's shifts, and it turns on School, Training, Nutrition and Work. The `--reset` flag starts over with an empty database. It listens on your machine only, and `--lan` opens it to a phone (see [On a phone](#on-a-phone)).
+`dev:local` runs Sigwald on PGlite (Postgres compiled to WebAssembly) with no Postgres or Docker. It keeps its database in the `.local` folder and prints a link that signs you in. The `--seed demo` flag fills a fresh database with one example student's week, with classes, assignments, goals and a campus job's shifts, and it turns on School, Stats and Work. The `--reset` flag starts over with an empty database. It listens on your machine only, and `--lan` opens it to a phone (see [On a phone](#on-a-phone)).
 
 ## Self-host
 
@@ -337,14 +319,14 @@ A secret address lets anyone who has it read that calendar, so treat it like a p
 
 In the desktop app, Google and Microsoft sign-in opens in your default browser, which then says you can go back to the app; Settings shows the new account when you do.
 
-**Scripts and tools** reach Sigwald's API with a token. In Settings, open API tokens, name it after where it will live, tick only what it needs, and copy it: it's shown once, and Sigwald keeps only a fingerprint of it. Send it as `Authorization: Bearer sgw_…`. Each scope is a resource and a verb (`tasks:read`, `tasks:write`, `intake:submit`, `work:write`, `school:read` and the rest, listed in `src/lib/auth/scopes.ts`). A route a token may reach names the one scope it needs, and every other route is yours alone, signed in: deleting a task, accepting a proposal, connecting an account, erasing your data and making another token among them. `src/lib/auth/__tests__/token-reach.test.ts` lists every route a token can reach. A wrong scope is a 403 that names the missing scope, and a revoked or expired token is a 401 that says which. Revoking one stops it on its next request. To send work in, turn on the Inbox and post to `/api/sigwald/inbox/items` with a token that has `inbox:write`: the same items its private address takes, plus an optional `revision` beside them, a number that only grows, so a batch that arrives late is refused (409) instead of undoing a newer one, and the same revision again is answered as a retry.
+**Scripts and tools** reach Sigwald's API with a token. In Settings, open API tokens, name it after where it will live, tick only what it needs, and copy it: it's shown once, and Sigwald keeps only a fingerprint of it. Send it as `Authorization: Bearer sgw_…`. Each scope is a resource and a verb (`tasks:read`, `tasks:write`, `intake:submit`, `work:write`, `school:read` and the rest, listed in `src/lib/auth/scopes.ts`). A route a token may reach names the one scope it needs, and every other route is yours alone, signed in: deleting a task, accepting a proposal, connecting an account, erasing your data and making another token among them. `src/lib/auth/__tests__/token-reach.test.ts` lists every route a token can reach. A wrong scope is a 403 that names the missing scope, and a revoked or expired token is a 401 that says which. Revoking one stops it on its next request.
 
 ## From a terminal or an AI tool
 
 `sdk/` is a small package with three ways in, each over an API token (Settings, API tokens) and nothing else:
 
-- **A client** for scripts: `connect({ url, token })` gives `next()`, `tasks(search)`, `add(task)`, `done(id)`, `drop(id)` and `send(items, revision)`.
-- **The `sigwald` command**: `sigwald next`, `sigwald tasks [search]`, `sigwald add "Title" --due 2026-12-05`, `sigwald done <id>`, `sigwald drop <id>`, and `sigwald inbox file.json`. Add `--json` for what Sigwald answered.
+- **A client** for scripts: `connect({ url, token })` gives `next()`, `tasks(search)`, `add(task)`, `done(id)`, and `drop(id)`.
+- **The `sigwald` command**: `sigwald next`, `sigwald tasks [search]`, `sigwald add "Title" --due 2026-12-05`, `sigwald done <id>`, and `sigwald drop <id>`. Add `--json` for what Sigwald answered.
 - **An MCP server**, `sigwald mcp`, so Claude, Cursor or any MCP client can ask what to do next, add what you ask it to, and finish or drop what you say. Its tools are told to act only on what you say, and it reaches only what the token's scopes allow: give it `tasks:read` alone and it can look but not touch.
 
 Build it from a checkout with `cd sdk && npm ci && npm run build`, and set `SIGWALD_URL` (your Sigwald's address) and `SIGWALD_TOKEN`. It sends the token only over https, or plain http to this machine. For Claude Code:
@@ -368,7 +350,6 @@ For a full copy of one account (or to wipe it), use Settings → Data: download 
 | `npm run dev:local` | The app on PGlite, nothing else needed |
 | `npm run dev` | The app against your own Postgres (`DATABASE_URL`) |
 | `npm run test:unit` | Jest, including the module boundary test |
-| `npm run verify:connector -- <module>` | Run a connector module's real pull against a real account, with its connect fields from `VERIFY_<KEY>` (such as `VERIFY_TOKEN`), and print what it would make; run it again to see what moved. No database needed |
 | `npm run type-check` / `npm run lint` | TypeScript and ESLint |
 | `npm run build` | The production build, then a check that no server code reached the browser bundle |
 | `npm run build:worker` | Bundles the background sync worker into `dist/worker/worker.js` |
@@ -380,7 +361,7 @@ The repository holds the app (`src/`, with each module under `src/modules/`, and
 
 ## Privacy
 
-Your tasks, notes, goals, course materials, workouts, meals and shifts stay in the database on your machine or your server. Sigwald has no analytics, no crash reporting and no telemetry, and it sends nothing to any AI service. It contacts only the services you connect (Canvas, Google, Microsoft, a CalDAV server) and, for desktop builds downloaded from GitHub, GitHub Releases to check for an update. Stats, People, Training, Nutrition and Work send nothing anywhere. Credentials are stored encrypted with `SIGWALD_SECRET_KEY`. [`DATAFLOW.md`](DATAFLOW.md) lists every endpoint, what is sent and why, and the privacy policy is at [kaitosoeno.com/sigwald/privacy](https://kaitosoeno.com/sigwald/privacy/).
+Your tasks, notes, goals, course materials and shifts stay in the database on your machine or your server. Sigwald has no analytics, no crash reporting and no telemetry, and it sends nothing to any AI service. It contacts only the services you connect (Canvas, Google, Microsoft, a CalDAV server) and, for desktop builds downloaded from GitHub, GitHub Releases to check for an update. Stats and Work send nothing anywhere. Credentials are stored encrypted with `SIGWALD_SECRET_KEY`. [`DATAFLOW.md`](DATAFLOW.md) lists every endpoint, what is sent and why, and the privacy policy is at [kaitosoeno.com/sigwald/privacy](https://kaitosoeno.com/sigwald/privacy/).
 
 ## Credits
 

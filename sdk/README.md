@@ -11,12 +11,11 @@ sigwald tasks deck                 # open tasks with "deck" in the title, with i
 sigwald add "Send Mara the deck" --due 2026-12-05 --minutes 30 --priority high
 sigwald done <id>
 sigwald drop <id>                  # it leaves your lists; Sigwald can put it back
-sigwald inbox items.json           # { "items": [...], "revision": 3 } to the Inbox
 ```
 
 ## For an AI tool
 
-`sigwald mcp` serves MCP over stdio. Its tools are `next_task` and `find_tasks` (they only read), plus `add_task`, `complete_task`, `drop_task` and `send_to_inbox`. Each is told to act only on what you say.
+`sigwald mcp` serves MCP over stdio. Its tools are `next_task` and `find_tasks` (they only read), plus `add_task`, `complete_task` and `drop_task`. Each is told to act only on what you say.
 
 ```sh
 claude mcp add sigwald -e SIGWALD_URL=https://your-sigwald -e SIGWALD_TOKEN=sgw_... -- node /path/to/sdk/dist/cli.js mcp
@@ -28,7 +27,6 @@ What it can do is what the token's scopes allow:
 |---|---|
 | `tasks:read` | `next`, `tasks` |
 | `tasks:write` | `add`, `done`, `drop` |
-| `inbox:write` | `inbox` (turn on the Inbox module first) |
 
 ## In code
 
