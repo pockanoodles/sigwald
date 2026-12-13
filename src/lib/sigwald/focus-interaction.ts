@@ -116,7 +116,8 @@ export async function handleSigwaldFocusInteraction(
             now,
             timeZone,
             hours?.workHourStart ?? 9,
-            hours?.workHourEnd ?? 17
+            hours?.workHourEnd ?? 17,
+            task
           );
         })()
       : null;

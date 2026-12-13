@@ -28,4 +28,25 @@ describe("delayUntil", () => {
       delayUntil(new Date("2027-03-13T21:00:00Z"), NY, 9, 17)?.toISOString()
     ).toBe("2027-03-14T13:00:00.000Z");
   });
+
+  it("ends by the task's safety cutoff when it's due before tomorrow's start", () => {
+    // Delayed 16:00 EST; a 2-hour task due tomorrow 10:00 must be back by
+    // 07:00 (effort plus slack), not hidden until 09:00.
+    const until = delayUntil(new Date("2027-01-13T21:00:00Z"), NY, 9, 17, {
+      dueDate: new Date("2027-01-14T15:00:00Z"),
+      duration: 120,
+    });
+    expect(until!.getTime()).toBeLessThanOrEqual(
+      new Date("2027-01-14T13:00:00Z").getTime()
+    );
+  });
+
+  it("leaves it to the plain rest when the cutoff is sooner than four hours", () => {
+    expect(
+      delayUntil(new Date("2027-01-13T21:00:00Z"), NY, 9, 17, {
+        dueDate: new Date("2027-01-14T00:00:00Z"),
+        duration: 30,
+      })
+    ).toBeNull();
+  });
 });
