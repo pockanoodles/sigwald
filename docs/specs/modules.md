@@ -1,6 +1,6 @@
 # Modules
 
-Sigwald's core is Focus, Today, Calendar, Tasks, Settings and the `/modules` marketplace. Everything else is a module that each person turns on or off: Courses, Ladder, People, Training, Nutrition, Work, Code and Reminders, and the connector modules that read other services (below). The core works with every module off, and it never imports a module. A module adds to the core through fixed slots, listed in four registries under `src/modules/`.
+Sigwald's core is Focus, Calendar, Tasks, Settings and the `/modules` marketplace. Everything else is a module that each person turns on or off: Courses, Ladder, People, Training, Nutrition, Work, Code and Reminders, and the connector modules that read other services (below). The core works with every module off, and it never imports a module. A module adds to the core through fixed slots, listed in four registries under `src/modules/`.
 
 ## What a module is made of
 
@@ -31,8 +31,7 @@ A module is split three ways so the browser bundle never pulls in server code.
 | `headingInViews` | Set when `Views` carries a heading of its own (Ladder: the cycle), so a narrow bar drops the page name for room. |
 | `Settings` | Its row in `/modules`. |
 | `Status` | One count in the top bar's status strip, on every page. |
-| `FirstRun` | What Focus and Today offer before there's anything to rank. |
-| `TodayTaskSection` | A section in Today's panel for the selected task. |
+| `FirstRun` | What Focus offers before there's anything to rank. |
 | `TaskBody`, `TaskContext`, `TaskPane` | Focus's work column, Focus's context column, and the task sheet's reading pane, for tasks from its own sources. |
 | `useTasksLens` | What it adds to the Tasks page (below). |
 
@@ -55,10 +54,10 @@ Which modules a person has on lives in the `UserModule` table, one row per modul
 Turning a module off deletes nothing. While it's off:
 
 - its rail entry is gone, and its page says it's off (`ModuleGate`);
-- its sources' tasks leave the task list, Today, Focus and the scheduler (`visibleSourceWhere`);
+- its sources' tasks leave the task list, Focus and the scheduler (`visibleSourceWhere`);
 - its jobs don't run;
 - its API routes answer 409 `module_off` (`moduleOffResponse` in `src/modules/api.ts`), so a script calling them fails loudly instead of reading stale data;
-- its top bar, status count and Today section don't draw, and its task facts, rank signals and Tasks lens aren't asked.
+- its top bar and status count don't draw, and its task facts, rank signals and Tasks lens aren't asked.
 
 `afterTasksChange`, `claimKeys`, `claimOptions` and `proofItems` still run while a module is off, so its data stays consistent and turning it back on finds everything in step.
 

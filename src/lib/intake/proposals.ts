@@ -13,7 +13,7 @@
  *  - **Accepted on its own**: the source can make work (an instructor, not a
  *    mailing list), the sender found the quoted words in it and the deadline
  *    in those words, it isn't optional, and it's still ahead.
- *  - **Pending** otherwise, for the person to accept or dismiss on Today.
+ *  - **Pending** otherwise, for the person to accept or dismiss on Focus.
  *  - A deadline already past is dismissed: it isn't work anymore.
  */
 

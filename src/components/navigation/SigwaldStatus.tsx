@@ -21,9 +21,9 @@ import { useOnModules } from "@/store/modules";
  * navigation. After them, each module that's on may add one count of its
  * own (Courses: unseen Canvas activity).
  *
- * It used to be the second line of the Today page's header, which meant the
- * one number worth glancing at was the one you had to be on the right page to
- * see. Clicking it goes to Today, where the list behind the numbers lives.
+ * It used to be the second line of a page's header, which meant the one
+ * number worth glancing at was the one you had to be on the right page to
+ * see. Clicking it goes to Tasks, where the list behind the numbers lives.
  *
  * Deliberately desktop-only (`lg:` and up): at 393px the bar has to hold a nav
  * toggle, a title and a create button, and three counts plus a narrative do not
@@ -57,9 +57,9 @@ export function SigwaldStatus() {
         <span>Queue unavailable</span>
       ) : status === "ready" ? (
         <Link
-          href="/today"
+          href="/tasks"
           className="flex flex-none items-center gap-x-1.5 transition-colors duration-150 hover:text-foreground"
-          title="Open Today"
+          title="Open Tasks"
         >
           <span>{tasks.length} open</span>
           <span aria-hidden>·</span>

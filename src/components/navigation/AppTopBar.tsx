@@ -62,7 +62,6 @@ interface RouteChrome {
 }
 
 const CORE_ROUTES: readonly RouteChrome[] = [
-  { match: (p) => p.startsWith("/today"), title: "Today" },
   {
     match: (p) => p.startsWith("/focus"),
     title: "Focus",

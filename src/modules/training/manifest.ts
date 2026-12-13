@@ -4,7 +4,7 @@ const training: ModuleManifest = {
   id: "training",
   name: "Training",
   summary:
-    "The workouts you repeat: a schedule for each, a session in Today when one is due, and what you lifted last time.",
+    "The workouts you repeat: a schedule for each, a session in Focus when one is due, and what you lifted last time.",
   defaultOn: false,
   shelf: "health",
   madeFor: ["Lifters", "Anyone training"],

@@ -33,7 +33,7 @@ const LATE_PENALTY_PER_DAY = 0.1;
  *    normal order still applies and Focus never runs dry. And a rest never
  *    runs past the deadline: it ends `restLeadMinutes` before the task is
  *    due, and inside that window there's nothing left to put off (see
- *    `restOf`). Today ignores rests altogether: it lists everything in its
+ *    `restOf`). The inventory ignores rests altogether: it lists everything in its
  *    place and marks what rests (`orderTasksStage1`'s `restingLast`).
  * 2. A decaying score penalty that outlives the rest, so a task you keep
  *    skipping drifts down instead of bouncing back to #1 every four hours.
@@ -223,7 +223,7 @@ export function restOf(task: TaskForRanking, now: Date): Rest | null {
 /**
  * Whether a Later or a Defer hides a task from every list right now. It
  * doesn't when the task is due before the deferral ends: then it stays on
- * Today, marked, and only rests in Focus (`restOf`) — putting work off must
+ * the inventory, and only rests in Focus (`restOf`) — putting work off must
  * never hide it past its deadline.
  */
 export function deferralHides(
@@ -557,7 +557,7 @@ export interface OrderStage1Options {
   slotMinutes: number | null;
   /**
    * Sort resting tasks last: what to do next (Focus, and ops' "top task").
-   * False keeps every task in its place on its merits: the full list (Today),
+   * False keeps every task in its place on its merits: the full list (inventory),
    * which marks what rests instead of moving it. Defaults to true.
    */
   restingLast?: boolean;

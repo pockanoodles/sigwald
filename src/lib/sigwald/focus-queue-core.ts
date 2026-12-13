@@ -115,7 +115,7 @@ export interface FocusQueueCoreResult {
   meta: ReturnType<typeof stage1MetaForTasks>;
   /**
    * Every open task in its place on its merits, whether it rests or fits the
-   * free slot (Today). Nothing open is missing from it.
+   * free slot (the status counts). Nothing open is missing from it.
    */
   inventory: TaskForRanking[];
   inventoryMeta: ReturnType<typeof stage1MetaForTasks>;
@@ -179,7 +179,7 @@ export async function buildFocusQueueCore(
 
   const meta = stage1MetaForTasks(ordered, slotAware, now, slotMinutesForRank);
 
-  // Today lists everything open: a task that's resting or too long for the
+  // The inventory lists everything open: a task that's resting or too long for the
   // free slot stays in its place, since a list that drops due work is how a
   // deadline gets missed.
   const inventory = orderTasksStage1(filtered, now, {

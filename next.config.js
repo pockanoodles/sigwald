@@ -17,6 +17,11 @@ const nextConfig = {
 
   distDir,
 
+  // Today was folded into Focus (2026-12): old bookmarks and installs land there.
+  async redirects() {
+    return [{ source: "/today", destination: "/focus", permanent: true }];
+  },
+
   // Each run checks types against its own directory's generated route types
   // and no other's. A build clears only its own directory, so a route deleted
   // since another directory was last built leaves a type file there that

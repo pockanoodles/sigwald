@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 
-/** Today's first-run offer from Courses: Canvas is where its work comes from. */
+/** Focus's first-run offer from Courses: Canvas is where its work comes from. */
 export function ConnectCanvasOffer() {
   return (
     <Button asChild>

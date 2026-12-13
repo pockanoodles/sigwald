@@ -16,7 +16,7 @@ import {
 const STALE_MS = 60_000;
 
 interface SigwaldStatusStore {
-  /** Every open task in its place (the queue's `inventory`): Today and the counts. */
+  /** Every open task in its place (the queue's `inventory`): the counts. */
   tasks: FocusQueueTask[];
   /** What to do next (the queue's `ranked`): resting work last, only what fits the free slot. */
   next: FocusQueueTask[];
@@ -29,9 +29,9 @@ interface SigwaldStatusStore {
 }
 
 /**
- * The ranked Sigwald queue, shared by the top bar's status strip and the Today
- * dashboard. Today used to own this as component state, so the counts could
- * only ever be shown on /today; the strip is app-wide chrome now, and two
+ * The ranked Sigwald queue, shared by the top bar's status strip and the phone
+ * bar's danger pip. A page used to own this as component state, so the counts
+ * could only ever be shown there; the strip is app-wide chrome now, and two
  * independent fetches of the same endpoint would be the obvious wrong answer.
  */
 export const useSigwaldStatusStore = create<SigwaldStatusStore>((set, get) => ({

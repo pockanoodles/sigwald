@@ -45,14 +45,14 @@ describe("GET /api/desktop/session", () => {
 
   it("redirects relative to whatever origin the phone reached", async () => {
     const res = await GET(
-      request("t=test-boot-token&next=/today", {
+      request("t=test-boot-token&next=/focus", {
         host: "192.168.1.42:3000",
         "x-forwarded-host": "evil.example",
       })
     );
 
     expect(res.status).toBe(307);
-    expect(res.headers.get("location")).toBe("/today");
+    expect(res.headers.get("location")).toBe("/focus");
     expect(res.cookies.get("next-auth.session-token")?.value).toBe(
       "signed-jwt-token"
     );

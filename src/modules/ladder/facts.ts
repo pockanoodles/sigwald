@@ -1,6 +1,6 @@
 /**
  * What Ladder tells the core about tasks (src/modules/server.ts): the goals
- * each task climbs toward, for Today and Focus to show, and how much its most
+ * each task climbs toward, for Focus to show, and how much its most
  * important active goal lifts it in Focus's ranking.
  */
 import type { RankSignals } from "@/lib/sigwald/rank-stage1";

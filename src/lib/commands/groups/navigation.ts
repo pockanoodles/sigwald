@@ -7,7 +7,6 @@ import {
   HiOutlineLightningBolt,
   HiOutlineMenu,
   HiOutlinePuzzle,
-  HiOutlineSun,
 } from "react-icons/hi";
 
 import { CLIENT_MODULES } from "@/modules/client";
@@ -52,17 +51,6 @@ export function useNavigationCommands(): Command[] {
       shortcut: "gf",
       perform: (router?: AppRouterInstance) => {
         if (router) router.push("/focus");
-      },
-    },
-    {
-      id: "navigation.today",
-      title: "Go to Today",
-      keywords: ["navigation", "queue", "dashboard", "ranked"],
-      icon: HiOutlineSun,
-      section: "navigation",
-      shortcut: "gd",
-      perform: (router?: AppRouterInstance) => {
-        if (router) router.push("/today");
       },
     },
     {

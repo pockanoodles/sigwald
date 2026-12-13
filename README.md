@@ -18,7 +18,7 @@ on, from your Canvas courses and goals to your workouts and meals.
   <a href="LICENSE">MIT License</a>
 </p>
 
-![Sigwald's Today screen, with example data](site/public/shots/today.webp)
+![Sigwald's Focus screen, with example data](site/public/shots/focus.webp)
 
 ## What Sigwald does
 
@@ -36,9 +36,8 @@ Every Sigwald has the same four pages, and they hold their place at the top of t
 
 | Page | What it is for |
 |---|---|
-| **Focus** | Where Sigwald opens. The top task alone on the screen with what you need for it, its deadline and how long it should take. Done, skip and later move you to the next one, and drop lets a task go. Work that slipped past its due is asked about once above it. |
-| **Today** | Every open task in ranked order. The panel beside it shows the selected task's deadline and goal, and Done finishes it in one click. |
-| **Calendar** | Day, week, month and year views of every calendar you connect. Tasks drag into open time, or Auto Schedule places them around your events. |
+| **Focus** | Where Sigwald opens. The top task alone on the screen with what you need for it, its deadline and how long it should take. Done, skip and later move you to the next one, and drop lets a task go. Work that slipped past its due is asked about once above it, work read from Canvas waits there for a yes, and today's classes and the next one sit beside the task. |
+| **Calendar** | Day, week, month and year views of every calendar you connect, and your classes. Tasks drag into open time, or Auto Schedule places them around your events and classes. |
 | **Tasks** | Everything you have to do as a spreadsheet-style sheet or a board. The bar above the sheet shows the selected cell in full and edits it there. On a phone the sheet shows as rows. |
 
 The top bar is the same strip on every page. It holds the page's own views and actions, a count of what is open, due today and in danger, and a search field (⌘K) that finds pages, tasks, events and what each module keeps (a person, a course file, a goal, a job), opens the page on what you pick, and runs commands. On Tasks it can also filter the sheet by what you typed. On a phone, a page's views fold into one menu and its actions show as icons, so the bar stays one line.
@@ -49,7 +48,7 @@ The core works on its own, and everything else is a module you turn on or off at
 
 | Module | What it adds | Sends data to |
 |---|---|---|
-| **School** | Canvas assignments ranked by their share of your grade, and a School page with activity, grades, news and course materials | Your school's Canvas, read only |
+| **School** | Canvas assignments ranked by their share of your grade, your classes on the calendar as busy time, and a School page with activity, grades, news and course materials | Your school's Canvas, read only |
 | **Stats** | Goals in two-month cycles that claim their work and lift it in the ranking, XP, and a Goal column with goal tabs on Tasks | Nothing |
 | **People** | The people you keep in touch with, and a reach-out task when someone is due a check-in | Nothing |
 | **Training** | The workouts you repeat, each due on its schedule and logged with its sets, reps and weights | Nothing |
@@ -66,6 +65,8 @@ Turning a module off hides its page and its tasks from every list and from the s
 ### School
 
 School mirrors your Canvas courses. Sigwald reads your current courses every 15 minutes and turns their assignments into tasks. Your scores, feedback and rubrics land under Grades, announcements and Inbox messages under News, and module pages and files under Library, stored locally so a task's materials open from the task. Canvas is only ever read, and nothing is written back.
+
+Canvas has no class times, so School also keeps your class schedule: each term's dates and breaks, and each registered section's weekly meetings (days, start and end, room) as times on the wall in your school's time zone. Every meeting becomes an event in a read-only Classes calendar, rebuilt from the schedule, so a class stays at 10:30 on both sides of a daylight-saving change and skips holidays and spring break. Auto Schedule and free-time counts treat a class as busy whichever calendars you pick, and Focus shows the class you're in or the next one, with today's list beside the task. A term goes in through `PUT /api/sigwald/schedule` (scope `school:write`) from the registrar's schedule; a section links to its Canvas course by its CRN, which Canvas course codes carry.
 
 An assignment's impact in the ranking is its share of your final course grade. A weighted course splits each group's weight across the group's points, an unweighted course divides an assignment's points by the course total, and work that doesn't count toward the grade gets none. The Activity view lists what changed since you last looked (an announcement, a new file, a moved due date, a posted grade, work gone missing), with an unseen count in the top bar on every page. In Focus and in the task sheet's pane, an assignment shows its instructions, rubric and materials.
 
@@ -85,9 +86,9 @@ People keeps the people you want to stay in touch with. Give someone a cadence (
 
 ### Training
 
-Training holds the workouts you repeat. A routine has a name, a schedule and how many minutes a session takes, and it plans its exercises as sets × reps. The schedule can be every day, every 2 or 3 days, 2 or 3 times a week, every week or every 2 weeks. When a session is due, a task named for the routine shows up in Today, due by the end of that day in your time zone.
+Training holds the workouts you repeat. A routine has a name, a schedule and how many minutes a session takes, and it plans its exercises as sets × reps. The schedule can be every day, every 2 or 3 days, 2 or 3 times a week, every week or every 2 weeks. When a session is due, a task named for the routine shows up in Focus and Tasks, due by the end of that day in your time zone.
 
-You log a session on the Training page, one line per exercise as sets × reps @ weight, in kilograms or pounds. The form starts from what you lifted last time, taking each planned exercise from the latest session that did it, so most days you only press Log it. Logging finishes the task and plans the next session. If you tick the workout off from Today or Focus instead, it still counts as a session, and the Training page asks you to fill in its weights after. History lists every session, any of which can be changed or deleted, and Focus shows a workout's exercises with last time's numbers.
+You log a session on the Training page, one line per exercise as sets × reps @ weight, in kilograms or pounds. The form starts from what you lifted last time, taking each planned exercise from the latest session that did it, so most days you only press Log it. Logging finishes the task and plans the next session. If you tick the workout off from Focus or Tasks instead, it still counts as a session, and the Training page asks you to fill in its weights after. History lists every session, any of which can be changed or deleted, and Focus shows a workout's exercises with last time's numbers.
 
 ### Nutrition
 
@@ -105,7 +106,7 @@ A module reaches the core only through the registries in `src/modules/` (the man
 
 ## How it fits together
 
-Every source is read into the local database first, and the ranker and every screen read only from that database. This means Today and Focus keep working when a service is slow or offline, and the only code that talks to the outside is the sync layer.
+Every source is read into the local database first, and the ranker and every screen read only from that database. This means Focus keeps working when a service is slow or offline, and the only code that talks to the outside is the sync layer.
 
 ```mermaid
 flowchart LR
@@ -124,7 +125,7 @@ flowchart LR
     S["Sync layer"]
     DB[("Local database")]
     R["Ranker"]
-    T["Today and Focus"]
+    T["Focus"]
     K["Calendar and Tasks"]
 
     G <--> S
@@ -201,7 +202,7 @@ flowchart TD
     E -- no --> W["Sorted by base score, then due date, then title"]
 ```
 
-Skip rests a task for four hours and Later until the end of the day, but a rest always ends the task's effort plus an hour before it's due, and a task due sooner than that can't be put off at all. Today doesn't sort by rest: it lists every open task in its place, including work longer than your free time right now, and marks a resting one with when Focus will serve it again ("Skipped · back 4:51 PM"), so nothing due drops out of sight.
+Skip rests a task for four hours and Later until the end of the day, but a rest always ends the task's effort plus an hour before it's due, and a task due sooner than that can't be put off at all. Tasks doesn't sort by rest: it lists every open task, so nothing due drops out of sight.
 
 A task is in danger when its due has passed today, when less than three times its estimated effort remains before the due date, or when it has been skipped three times, has an impact above 0.5 and is due within five days. A task nothing vouches for has no impact from its module, no goal behind it and no high priority, and it waits while work with stakes is in danger or due within a day. A task linked to a goal always competes in the main pool, which is how a workout or a reach-out that serves a goal holds its place. The ranker itself names no module, since impact, a goal's lift and a task's stakes all reach it from the modules that are on.
 
@@ -209,9 +210,9 @@ A due date picked without a time counts until the end of that day in your time z
 
 ### Slipped and dropped work
 
-A task whose due passed before today began has slipped. It isn't in danger and never jumps today's work: there's no deadline left to protect, and a pile of old red tasks only disheartens. It competes on its score, its impact still falling 10% a day, and Focus asks about it once, above the top task: **Done** (it was done, just not ticked), **This week** (Sigwald ranks it as due by the end of the seventh day from today, and asks again if that passes too), or **Drop**. Today marks it Slipped, quietly, and nothing counts days late.
+A task whose due passed before today began has slipped. It isn't in danger and never jumps today's work: there's no deadline left to protect, and a pile of old red tasks only disheartens. It competes on its score, its impact still falling 10% a day, and Focus asks about it once, above the top task: **Done** (it was done, just not ticked), **This week** (Sigwald ranks it as due by the end of the seventh day from today, and asks again if that passes too), or **Drop**. Nothing counts days late.
 
-**Drop** lets any task go without doing it, from Focus (or `x`), Today's panel or a row in Tasks. A dropped task leaves Focus, Today, the scheduler and the calendar, earns nothing, and stays in Tasks marked Dropped, where one click brings it back. Only you set it: no source sync touches it, so Canvas or a connector can't bring it back, though work later done at the source still counts as done. A task a module plans again on its own cadence (a workout, a reach-out, a timesheet) can't be dropped, since the module would only plan it again; skip or put it off instead.
+**Drop** lets any task go without doing it, from Focus (or `x`) or a row in Tasks. A dropped task leaves Focus, the scheduler and the calendar, earns nothing, and stays in Tasks marked Dropped, where one click brings it back. Only you set it: no source sync touches it, so Canvas or a connector can't bring it back, though work later done at the source still counts as done. A task a module plans again on its own cadence (a workout, a reach-out, a timesheet) can't be dropped, since the module would only plan it again; skip or put it off instead.
 
 ## Install
 

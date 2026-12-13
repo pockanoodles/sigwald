@@ -574,7 +574,7 @@ describe("deferralHides", () => {
   });
 });
 
-describe("the full list (Today)", () => {
+describe("the full list (inventory)", () => {
   test("keeps a resting task in its place instead of sinking it", () => {
     const urgent = makeTask({
       dueDate: at(-10),

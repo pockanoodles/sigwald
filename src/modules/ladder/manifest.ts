@@ -28,7 +28,7 @@ const ladder: ModuleManifest = {
   },
   sources: [],
   adds: [
-    "Tasks that serve an important goal rank higher in Today and Focus",
+    "Tasks that serve an important goal rank higher in Focus and Tasks",
     "A goal on each task, picked by hand or claimed by a rule",
     "The Stats page, with goals, XP, levels and bosses",
   ],

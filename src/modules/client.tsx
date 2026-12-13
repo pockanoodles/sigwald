@@ -36,7 +36,6 @@ import { moduleForSource } from "@/modules";
 import { connectorClient } from "@/modules/connect/client";
 import { useCoursesTasksLens } from "@/modules/courses/tasks";
 import { InboxPane } from "@/modules/inbox/components/InboxPane";
-import { TodayGoalSection } from "@/modules/ladder/components/TodayGoalSection";
 import { useLadderTasksLens } from "@/modules/ladder/tasks";
 import {
   NutritionStatus,
@@ -86,10 +85,8 @@ export interface ClientContributions {
   Settings?: ComponentType;
   /** At most one count in the top bar's status strip, on every route. */
   Status?: ComponentType;
-  /** What Today offers before there's anything to rank. */
+  /** What Focus offers before there's anything to rank. */
   FirstRun?: ComponentType;
-  /** A section in Today's panel for the selected task. */
-  TodayTaskSection?: ComponentType<{ task: FocusQueueTask }>;
   /** Focus's work column for a task from one of its sources, in place of
    *  the plain description. */
   TaskBody?: ComponentType<{ task: FocusQueueTask }>;
@@ -123,7 +120,6 @@ export const CLIENT_MODULES: Record<ModuleId, ClientContributions> = {
     Views: LadderTopBarViews,
     Actions: LadderTopBarActions,
     headingInViews: true,
-    TodayTaskSection: TodayGoalSection,
     useTasksLens: useLadderTasksLens,
   },
   people: {

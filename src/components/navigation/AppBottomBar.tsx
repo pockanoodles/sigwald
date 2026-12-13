@@ -15,7 +15,6 @@ import {
   HiOutlineCollection,
   HiOutlineLightningBolt,
   HiOutlineMenuAlt3,
-  HiOutlineSun,
 } from "react-icons/hi";
 
 import { cn } from "@/lib/utils";
@@ -26,7 +25,6 @@ import { countDanger, useSigwaldStatusStore } from "@/store/sigwaldStatus";
 
 const CORE_TABS = [
   { href: "/focus", label: "Focus", icon: HiOutlineLightningBolt },
-  { href: "/today", label: "Today", icon: HiOutlineSun },
   { href: "/calendar", label: "Calendar", icon: HiOutlineCalendar },
   { href: "/tasks", label: "Tasks", icon: HiOutlineCheckCircle },
 ] as const;
@@ -42,7 +40,7 @@ const MODULE_ICONS: Partial<Record<string, IconType>> = {
 /**
  * Thumb-zone navigation bar for phones (`md:hidden`).
  *
- * Holds the core phone views (Focus, Today, Calendar, Tasks), dynamically
+ * Holds the core phone views (Focus, Calendar, Tasks), dynamically
  * surfaces the primary enabled module (whichever module is #1 in `/modules`
  * rail order, or the module page currently on screen — e.g. Work, Courses,
  * Ladder), and keeps a "More" button for the full drawer and Settings.
@@ -92,7 +90,7 @@ export function AppBottomBar() {
         const isActive =
           !isDrawerOpen &&
           (pathname === href || pathname.startsWith(`${href}/`));
-        const showDangerPip = href === "/today" && dangerCount > 0;
+        const showDangerPip = href === "/focus" && dangerCount > 0;
 
         return (
           <Link

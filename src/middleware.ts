@@ -74,7 +74,7 @@ export async function middleware(request: NextRequest) {
   }
 
   // Root path: authenticated → /focus (the one task to start next: where you
-  // land), unauthenticated → /auth/signin. Today stays the full ranked list.
+  // land), unauthenticated → /auth/signin.
   if (pathname === "/") {
     if (request.headers.get("accept")?.includes("application/json")) {
       return NextResponse.next();
