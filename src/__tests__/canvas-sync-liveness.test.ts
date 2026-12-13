@@ -149,11 +149,25 @@ describe("syncCanvasForUser liveness", () => {
   });
 
   it("never brings in an untracked course with no dated work", async () => {
-    const shell = course({ id: 5, name: "Ramp Up Biology 2024" });
-    await runAt("2026-12-12T12:00:00Z", [shell], [{ id: 1, due_at: null }]);
+    const shell = course({ id: 5, name: "Ramp Up Biology 2024", created_at: "2024-07-01T00:00:00Z" });
+    const stats = await runAt("2026-12-12T12:00:00Z", [shell], [{ id: 1, due_at: null }]);
     expect(db.course.upsert).not.toHaveBeenCalled();
+    expect(stats.courseCount).toBe(0);
     expect(endedWhere().canvasId.notIn).toEqual(["5"]);
     expectNothingDeleted();
+  });
+
+  it("brings in a new term's course before its first due date", async () => {
+    const spring = course({ id: 6, name: "CS3500 Spring 2027", created_at: "2026-11-20T00:00:00Z" });
+    await runAt("2027-01-05T12:00:00Z", [spring], []);
+    expect(db.course.upsert).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves a tracked, ended course with undated work ended", async () => {
+    db.course.findMany.mockResolvedValue([{ canvasId: "7", endedAt: new Date("2026-11-01") }]);
+    await runAt("2027-03-01T12:00:00Z", [course({ created_at: "2025-01-01T00:00:00Z" })], [{ id: 1, due_at: null }]);
+    expect(db.course.upsert).not.toHaveBeenCalled();
+    expect(endedWhere().canvasId.notIn).toEqual(["7"]);
   });
 
   it("keeps a tracked course live when it has no dated work", async () => {

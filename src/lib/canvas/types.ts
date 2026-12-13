@@ -20,6 +20,8 @@ export interface CanvasCourse {
   course_code?: string;
   enrollment_term_id?: number;
   workflow_state?: string;
+  /** When the course shell was made in Canvas. */
+  created_at?: string | null;
   /** Course dates; null or absent when the school doesn't set them. */
   start_at?: string | null;
   end_at?: string | null;

@@ -1,6 +1,7 @@
 import {
   courseLivenessFromAssignments,
   courseLivenessFromRecord,
+  isNewCourse,
 } from "@/lib/canvas/course-liveness";
 import type { CanvasAssignment, CanvasCourse } from "@/lib/canvas/types";
 
@@ -48,5 +49,16 @@ describe("courseLivenessFromAssignments", () => {
   it("is undecided for a course with no dated work", () => {
     expect(courseLivenessFromAssignments([], now)).toBe("undecided");
     expect(courseLivenessFromAssignments([work(null)], now)).toBe("undecided");
+  });
+});
+
+describe("isNewCourse", () => {
+  const now = day("2027-01-05T12:00:00Z");
+  it("counts a shell made in the last few months", () => {
+    expect(isNewCourse(course({ created_at: "2026-11-20T00:00:00Z" }), now)).toBe(true);
+  });
+  it("doesn't count an old shell or one without a date", () => {
+    expect(isNewCourse(course({ created_at: "2026-04-01T00:00:00Z" }), now)).toBe(false);
+    expect(isNewCourse(course({}), now)).toBe(false);
   });
 });

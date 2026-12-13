@@ -17,7 +17,8 @@ import type { CanvasAssignment, CanvasCourse } from "./types";
  *     all of it is older than the window.
  *  4. No evidence either way (no dated work): undecided, and the sync keeps
  *     what it already believed. A course it tracks stays live (absence of
- *     evidence never ends a course); one it has never seen isn't brought in.
+ *     evidence never ends a course); one it has never seen comes in only if
+ *     Canvas made it recently (a new term's shell, before its first due date).
  *     Northeastern never concludes enrollments, so Canvas lists every course
  *     ever taken, and most old ones have no dated work at all.
  *
@@ -70,4 +71,13 @@ export function courseLivenessFromAssignments(
     }
   }
   return dated > 0 ? "ended" : "undecided";
+}
+
+/** A course shell made this recently is a new term's, not an old one. */
+export const NEW_COURSE_WINDOW_MS = 120 * 24 * 60 * 60 * 1000;
+
+/** Whether Canvas made this course recently enough to count as a new term's. */
+export function isNewCourse(course: CanvasCourse, now: Date): boolean {
+  const created = course.created_at ? new Date(course.created_at).getTime() : Number.NaN;
+  return !Number.isNaN(created) && now.getTime() - created <= NEW_COURSE_WINDOW_MS;
 }

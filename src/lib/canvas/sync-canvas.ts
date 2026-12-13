@@ -22,6 +22,7 @@ import { createCanvasClient, stopOnRefusedToken } from "@/lib/canvas/canvas-clie
 import {
   courseLivenessFromAssignments,
   courseLivenessFromRecord,
+  isNewCourse,
 } from "@/lib/canvas/course-liveness";
 import {
   type GradebookSyncResult,
@@ -157,7 +158,8 @@ export async function syncCanvasForUser(
   // the others. A refused token still stops the whole sync.
   const unreadable: { course: CanvasCourse; error: unknown }[] = [];
   // With no evidence either way, a course keeps what Sigwald already believed:
-  // tracked and not ended stays live, anything else stays as it is.
+  // tracked and not ended stays live, a shell Canvas made recently comes in,
+  // anything else stays as it is.
   const known = await prisma.course.findMany({
     where: { userId },
     select: { canvasId: true, endedAt: true },
@@ -178,7 +180,7 @@ export async function syncCanvasForUser(
       }
     }
     if (verdict === "undecided") {
-      if (trackedLive.has(String(course.id))) verdict = "live";
+      if (trackedLive.has(String(course.id)) || isNewCourse(course, now)) verdict = "live";
       else unchanged.push(String(course.id));
     }
     if (verdict === "live") {
