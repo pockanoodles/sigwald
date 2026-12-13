@@ -6,7 +6,7 @@ const mockClient = {
 jest.mock("@/lib/prisma", () => ({
   prisma: {
     taskProvider: { findFirst: jest.fn(), update: jest.fn() },
-    course: { upsert: jest.fn(), update: jest.fn(), updateMany: jest.fn(), deleteMany: jest.fn() },
+    course: { upsert: jest.fn(), update: jest.fn(), updateMany: jest.fn(), deleteMany: jest.fn(), findMany: jest.fn() },
     task: { deleteMany: jest.fn() },
   },
 }));
@@ -40,7 +40,7 @@ import { prisma } from "@/lib/prisma";
 
 const db = prisma as unknown as {
   taskProvider: { findFirst: jest.Mock; update: jest.Mock };
-  course: { upsert: jest.Mock; update: jest.Mock; updateMany: jest.Mock; deleteMany: jest.Mock };
+  course: { upsert: jest.Mock; update: jest.Mock; updateMany: jest.Mock; deleteMany: jest.Mock; findMany: jest.Mock };
   task: { deleteMany: jest.Mock };
 };
 
@@ -67,6 +67,7 @@ beforeEach(() => {
   });
   db.course.update.mockResolvedValue({});
   db.course.updateMany.mockResolvedValue({ count: 0 });
+  db.course.findMany.mockResolvedValue([]);
   db.task.deleteMany.mockResolvedValue({ count: 0 });
 });
 
@@ -145,6 +146,27 @@ describe("syncCanvasForUser liveness", () => {
     jest.useRealTimers();
     expect(db.course.updateMany).not.toHaveBeenCalled();
     (stopOnRefusedToken as jest.Mock).mockReset();
+  });
+
+  it("never brings in an untracked course with no dated work", async () => {
+    const shell = course({ id: 5, name: "Ramp Up Biology 2024" });
+    await runAt("2026-12-12T12:00:00Z", [shell], [{ id: 1, due_at: null }]);
+    expect(db.course.upsert).not.toHaveBeenCalled();
+    expect(endedWhere().canvasId.notIn).toEqual(["5"]);
+    expectNothingDeleted();
+  });
+
+  it("keeps a tracked course live when it has no dated work", async () => {
+    db.course.findMany.mockResolvedValue([{ canvasId: "7", endedAt: null }]);
+    await runAt("2027-03-01T12:00:00Z", [course({})], []);
+    expect(db.course.upsert).toHaveBeenCalledTimes(1);
+    expect(endedWhere().canvasId.notIn).toEqual(["7"]);
+  });
+
+  it("leaves an ended course ended when there's no evidence", async () => {
+    db.course.findMany.mockResolvedValue([{ canvasId: "7", endedAt: new Date("2026-11-01") }]);
+    await runAt("2027-03-01T12:00:00Z", [course({})], []);
+    expect(db.course.upsert).not.toHaveBeenCalled();
   });
 
   it("clears the marker when a course is live again", async () => {

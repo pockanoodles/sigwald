@@ -156,6 +156,14 @@ export async function syncCanvasForUser(
   // was: neither marked ended nor synced, so one course's error never stops
   // the others. A refused token still stops the whole sync.
   const unreadable: { course: CanvasCourse; error: unknown }[] = [];
+  // With no evidence either way, a course keeps what Sigwald already believed:
+  // tracked and not ended stays live, anything else stays as it is.
+  const known = await prisma.course.findMany({
+    where: { userId },
+    select: { canvasId: true, endedAt: true },
+  });
+  const trackedLive = new Set(known.filter((c) => c.endedAt == null).map((c) => c.canvasId));
+  const unchanged: string[] = [];
   for (const course of courses) {
     let verdict = courseLivenessFromRecord(course, now);
     if (verdict === "undecided") {
@@ -169,12 +177,20 @@ export async function syncCanvasForUser(
         continue;
       }
     }
+    if (verdict === "undecided") {
+      if (trackedLive.has(String(course.id))) verdict = "live";
+      else unchanged.push(String(course.id));
+    }
     if (verdict === "live") {
       liveCourses.push(course);
     }
   }
   const liveIds = liveCourses.map((c) => String(c.id));
-  const keptIds = [...liveIds, ...unreadable.map(({ course }) => String(course.id))];
+  const keptIds = [
+    ...liveIds,
+    ...unchanged,
+    ...unreadable.map(({ course }) => String(course.id)),
+  ];
   const selfId = liveCourses.map((c) => studentEnrollment(c)?.user_id).find((id) => id != null) ?? null;
   const fallbackZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 

@@ -45,8 +45,8 @@ describe("courseLivenessFromAssignments", () => {
   it("ends a course whose dated work is all old", () => {
     expect(courseLivenessFromAssignments([work("2026-04-01T00:00:00Z")], now)).toBe("ended");
   });
-  it("keeps a course with no dated work", () => {
-    expect(courseLivenessFromAssignments([], now)).toBe("live");
-    expect(courseLivenessFromAssignments([work(null)], now)).toBe("live");
+  it("is undecided for a course with no dated work", () => {
+    expect(courseLivenessFromAssignments([], now)).toBe("undecided");
+    expect(courseLivenessFromAssignments([work(null)], now)).toBe("undecided");
   });
 });

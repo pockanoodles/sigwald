@@ -15,8 +15,11 @@ import type { CanvasAssignment, CanvasCourse } from "./types";
  *     assignment dates. Live if anything is due or locks within the recent
  *     window or in the future. Over only when the course has dated work and
  *     all of it is older than the window.
- *  4. No evidence either way (no dated work): live. Absence of evidence never
- *     ends a course.
+ *  4. No evidence either way (no dated work): undecided, and the sync keeps
+ *     what it already believed. A course it tracks stays live (absence of
+ *     evidence never ends a course); one it has never seen isn't brought in.
+ *     Northeastern never concludes enrollments, so Canvas lists every course
+ *     ever taken, and most old ones have no dated work at all.
  *
  * Ending is only a marker (`Course.endedAt`), and the next sync that finds
  * the course live again clears it.
@@ -52,7 +55,7 @@ export function courseLivenessFromRecord(course: CanvasCourse, now: Date): Liven
 export function courseLivenessFromAssignments(
   assignments: CanvasAssignment[],
   now: Date
-): Exclude<LivenessVerdict, "undecided"> {
+): LivenessVerdict {
   const cutoff = now.getTime() - RECENT_ASSIGNMENT_WINDOW_MS;
   let dated = 0;
   for (const a of assignments) {
@@ -66,5 +69,5 @@ export function courseLivenessFromAssignments(
       return "live";
     }
   }
-  return dated > 0 ? "ended" : "live";
+  return dated > 0 ? "ended" : "undecided";
 }
