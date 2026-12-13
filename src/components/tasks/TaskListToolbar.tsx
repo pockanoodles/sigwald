@@ -26,7 +26,7 @@ import { useTasksLenses } from "./use-tasks-lenses";
 
 /** A strip control: one height and one voice for everything on the line. */
 const CONTROL =
-  "flex h-7 flex-none items-center gap-1.5 border border-border px-2 font-mono text-xs uppercase tracking-wide transition-colors duration-150";
+  "flex h-7 flex-none items-center gap-1.5 border border-border px-2 font-medium text-xs uppercase tracking-wide transition-colors duration-150";
 
 /** A control's word. Below xl, with the rail open, the mode segments, Filter
  *  and the count leave too little room for both these words, so Columns and
@@ -76,7 +76,7 @@ export function TaskListToolbar({
     <div className="flex h-11 flex-none items-center gap-2 border-b border-border px-2">
       <TaskListModeSwitch />
       <TaskFilterMenu view={view} />
-      <span className="hidden flex-none px-1 font-mono text-xs tabular-nums text-muted-foreground sm:inline">
+      <span className="hidden flex-none px-1 er-num text-xs text-muted-foreground sm:inline">
         {count} task{count === 1 ? "" : "s"}
       </span>
 

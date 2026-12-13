@@ -87,14 +87,14 @@ export function BuildDialog() {
                         : "text-foreground [--plate:var(--er-surface)] hover:[--plate:var(--er-hover)]"
                   )}
                 >
-                  <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em]">{STAT_ABBREV[key]}</span>
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.08em]">{STAT_ABBREV[key]}</span>
                   <span className={cn("text-[11px]", on ? "text-background/75" : "text-muted-foreground")}>{STAT_NAMES[key]}</span>
                 </button>
               );
             })}
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="hex-theme" className="font-mono text-xs uppercase tracking-wide text-muted-foreground">
+            <label htmlFor="hex-theme" className="font-medium text-xs uppercase tracking-wide text-muted-foreground">
               Theme
             </label>
             <Input
@@ -111,7 +111,7 @@ export function BuildDialog() {
             <Button type="button" size="sm" variant="quiet" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <span className="ml-auto font-mono text-[11px] text-muted-foreground">
+            <span className="ml-auto text-[11px] text-muted-foreground">
               {fromVault ? "From your vault" : `${build.length} picked`}
             </span>
           </div>

@@ -97,7 +97,7 @@ export function InboxPane() {
                 readOnly
                 value={fresh}
                 onFocus={(e) => e.target.select()}
-                className="font-mono text-xs"
+                className="er-code text-xs"
               />
               <Button
                 variant="outline"
@@ -142,11 +142,11 @@ export function InboxPane() {
         <h3 className="er-label">Sending to it</h3>
         <p className="text-sm text-muted-foreground">
           POST JSON: one item, or{" "}
-          <code className="font-mono text-xs">{'{ "items": [...] }'}</code> of
-          up to 50. Only <code className="font-mono text-xs">title</code> is
+          <code className="er-code text-xs">{'{ "items": [...] }'}</code> of
+          up to 50. Only <code className="er-code text-xs">title</code> is
           needed.
         </p>
-        <pre className="overflow-x-auto whitespace-pre border border-border bg-surface p-3 font-mono text-[11px] leading-relaxed text-foreground">
+        <pre className="overflow-x-auto whitespace-pre border border-border bg-surface p-3 er-code text-[11px] leading-relaxed text-foreground">
           {`curl -X POST "${example}" \\
   -H "Content-Type: application/json" \\
   -d '{"title": "Send Mara the deck",
@@ -156,11 +156,11 @@ export function InboxPane() {
         </pre>
         <p className="text-sm text-muted-foreground">
           From a script, send the same to{" "}
-          <code className="font-mono text-xs">/api/sigwald/inbox/items</code>{" "}
+          <code className="er-code text-xs">/api/sigwald/inbox/items</code>{" "}
           with an API token that has inbox:write (Settings, API tokens). Add{" "}
-          <code className="font-mono text-xs">&quot;revision&quot;</code>, a
+          <code className="er-code text-xs">&quot;revision&quot;</code>, a
           number that only grows, beside{" "}
-          <code className="font-mono text-xs">items</code>, and an older batch
+          <code className="er-code text-xs">items</code>, and an older batch
           that arrives late is refused instead of undoing a newer one.
         </p>
         <table className="w-full border-collapse text-[12px]">
@@ -181,7 +181,7 @@ export function InboxPane() {
               ["list", "A group a goal can claim (Clients)."],
             ].map(([field, what]) => (
               <tr key={field} className="border-t border-border">
-                <td className="w-24 py-1.5 pr-3 align-top font-mono text-foreground">
+                <td className="w-24 py-1.5 pr-3 align-top er-code text-foreground">
                   {field}
                 </td>
                 <td className="py-1.5 text-muted-foreground">{what}</td>

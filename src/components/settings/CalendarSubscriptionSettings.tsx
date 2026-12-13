@@ -121,7 +121,7 @@ export function CalendarSubscriptionSettings() {
             variant="outline"
             onClick={() => void createOrReplace()}
             disabled={busy}
-            className="font-mono text-[11px] uppercase tracking-[0.08em]"
+            className="font-medium text-[11px] uppercase tracking-[0.08em]"
           >
             {busy ? "Creating…" : "Create link"}
           </Button>
@@ -137,13 +137,13 @@ export function CalendarSubscriptionSettings() {
             <Input
               readOnly
               value={urlOnce}
-              className="font-mono text-[12px]"
+              className="er-code text-[12px]"
               onFocus={(e) => e.target.select()}
             />
             <Button
               variant="outline"
               onClick={() => void copyUrl()}
-              className="shrink-0 font-mono text-[11px] uppercase tracking-[0.08em]"
+              className="shrink-0 font-medium text-[11px] uppercase tracking-[0.08em]"
             >
               Copy
             </Button>
@@ -161,7 +161,7 @@ export function CalendarSubscriptionSettings() {
               variant="outline"
               onClick={() => void replace()}
               disabled={busy}
-              className="font-mono text-[11px] uppercase tracking-[0.08em]"
+              className="font-medium text-[11px] uppercase tracking-[0.08em]"
             >
               Replace link
             </Button>
@@ -169,7 +169,7 @@ export function CalendarSubscriptionSettings() {
               variant="outline"
               onClick={() => void turnOff()}
               disabled={busy}
-              className="font-mono text-[11px] uppercase tracking-[0.08em]"
+              className="font-medium text-[11px] uppercase tracking-[0.08em]"
             >
               Turn off
             </Button>
@@ -187,7 +187,7 @@ export function CalendarSubscriptionSettings() {
               variant="outline"
               onClick={() => void replace()}
               disabled={busy}
-              className="font-mono text-[11px] uppercase tracking-[0.08em]"
+              className="font-medium text-[11px] uppercase tracking-[0.08em]"
             >
               Replace link
             </Button>
@@ -195,7 +195,7 @@ export function CalendarSubscriptionSettings() {
               variant="outline"
               onClick={() => void turnOff()}
               disabled={busy}
-              className="font-mono text-[11px] uppercase tracking-[0.08em]"
+              className="font-medium text-[11px] uppercase tracking-[0.08em]"
             >
               Turn off
             </Button>

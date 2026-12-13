@@ -78,7 +78,7 @@ function FieldLabel({
   return (
     <label
       htmlFor={htmlFor}
-      className="font-mono text-xs uppercase tracking-wide text-muted-foreground"
+      className="font-medium text-xs uppercase tracking-wide text-muted-foreground"
     >
       {children}
     </label>
@@ -93,7 +93,7 @@ function Chip({ on, onClick, title, children }: { on: boolean; onClick: () => vo
       aria-pressed={on}
       onClick={onClick}
       className={cn(
-        "border px-1.5 py-0.5 font-mono text-xs transition-colors",
+        "border px-1.5 py-0.5 text-xs transition-colors",
         on
           ? "border-foreground bg-foreground text-background"
           : "border-border text-muted-foreground hover:border-foreground/40"
@@ -301,7 +301,7 @@ export function GoalForm({
             onChange={(e) => setIsBoss(e.target.checked)}
             className="h-3.5 w-3.5 accent-foreground"
           />
-          <span className="font-mono text-xs uppercase tracking-wide text-muted-foreground">
+          <span className="font-medium text-xs uppercase tracking-wide text-muted-foreground">
             Boss, a dated milestone
           </span>
         </label>
@@ -363,7 +363,7 @@ export function GoalForm({
                   <button
                     type="button"
                     onClick={() => setProof(`canvas:${suggestion.canvasId}`)}
-                    className="er-slash ml-2 font-mono uppercase tracking-wide text-muted-foreground transition-colors duration-150 hover:text-foreground"
+                    className="er-slash ml-2 font-medium uppercase tracking-wide text-muted-foreground transition-colors duration-150 hover:text-foreground"
                   >
                     Use it
                   </button>
@@ -376,7 +376,7 @@ export function GoalForm({
                   onChange={(e) => setDone(e.target.checked)}
                   className="h-3.5 w-3.5 accent-foreground"
                 />
-                <span className="font-mono text-xs uppercase tracking-wide text-muted-foreground">
+                <span className="font-medium text-xs uppercase tracking-wide text-muted-foreground">
                   Done, it&apos;s beaten
                 </span>
               </label>

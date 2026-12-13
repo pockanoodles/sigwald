@@ -25,12 +25,12 @@ export function StatSheet({ data }: { data: LadderPayload }) {
     <section aria-label="Stats" className="flex min-h-0 flex-col">
       <div className="flex min-h-[45px] flex-none flex-wrap items-center gap-x-4 gap-y-1 border-b border-border px-4 py-1.5 md:px-6">
         <span className="er-label">Stats</span>
-        <span className="font-mono text-xs tabular-nums text-muted-foreground">
+        <span className="er-num text-xs text-muted-foreground">
           <span className="text-foreground">LV {summary.level}</span> · {fmtXp(summary.xp)} XP in all
           {hex.state === "past" ? ` as of ${shortDay(hex.last)}` : ""}
         </span>
         {goal ? (
-          <span className="ml-auto truncate font-mono text-xs text-muted-foreground">
+          <span className="ml-auto truncate text-xs text-muted-foreground">
             {goal.stats.length ? `${goal.title} develops these` : `${goal.title} develops no stat`}
           </span>
         ) : null}
@@ -93,29 +93,29 @@ function StatRow({
           lit === false && "opacity-45"
         )}
       >
-        <span className="er-display text-[13px] tracking-[0.08em] text-foreground">{STAT_ABBREV[stat.key]}</span>
+        <span className="er-readout text-[13px] tracking-[0.08em] text-foreground">{STAT_ABBREV[stat.key]}</span>
 
         <span className="min-w-0">
           <span className="flex min-w-0 items-center gap-2">
             <span className="flex-none text-[14px] font-medium text-foreground">{STAT_NAMES[stat.key]}</span>
             {stat.build ? (
-              <span className="er-plate er-plate-sm flex-none px-1.5 py-px font-mono text-[9px] font-semibold uppercase tracking-[0.1em] text-background [--plate:var(--er-ink)]">
+              <span className="er-plate er-plate-sm flex-none px-1.5 py-px text-[9px] font-semibold uppercase tracking-[0.1em] text-background [--plate:var(--er-ink)]">
                 Build
               </span>
             ) : null}
             {flag ? (
-              <span className="er-bracketed hidden flex-none font-mono text-[11px] uppercase tracking-wide text-warning sm:inline">
+              <span className="er-bracketed hidden flex-none font-medium text-[11px] uppercase tracking-wide text-warning sm:inline">
                 {flag}
               </span>
             ) : null}
           </span>
           {/* On a phone the flag takes the second line, where it has room. */}
           {flag ? (
-            <span className="block truncate font-mono text-[11px] uppercase tracking-wide text-warning sm:hidden">{flag}</span>
+            <span className="block truncate font-medium text-[11px] uppercase tracking-wide text-warning sm:hidden">{flag}</span>
           ) : null}
           <span className={cn("truncate text-[12px] text-muted-foreground", flag ? "hidden sm:block" : "block")}>
             {STAT_MEANINGS[stat.key]}
-            <span className="font-mono text-[11px]">
+            <span className="er-num text-[11px]">
               {" · "}
               {feeders === 0 ? "no goal" : `${feeders} goal${feeders === 1 ? "" : "s"}`}
             </span>
@@ -123,22 +123,22 @@ function StatRow({
         </span>
 
         <span className="text-right">
-          <span className="block font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">Lv</span>
-          <span className="er-display block text-[24px] tabular-nums leading-none text-foreground">{stat.level}</span>
+          <span className="block font-medium text-[11px] uppercase tracking-[0.08em] text-muted-foreground">Lv</span>
+          <span className="er-readout block text-[24px] tabular-nums leading-none text-foreground">{stat.level}</span>
         </span>
 
         <span className="hidden min-w-0 sm:block">
           <Pips into={stat.into} span={stat.span} />
-          <span className="mt-1.5 block truncate font-mono text-[11px] tabular-nums text-muted-foreground">
+          <span className="mt-1.5 block truncate er-num text-[11px] text-muted-foreground">
             {fmtXp(stat.toNext)} to LV {stat.level + 1}
           </span>
         </span>
 
         <span className="text-right">
-          <span className={cn("block font-mono text-[15px] tabular-nums", stat.gained > 0 ? "text-foreground" : "text-muted-foreground")}>
+          <span className={cn("block er-num text-[15px]", stat.gained > 0 ? "text-foreground" : "text-muted-foreground")}>
             +{fmtXp(stat.gained)}
           </span>
-          <span className="block font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">This hex</span>
+          <span className="block font-medium text-[11px] uppercase tracking-[0.08em] text-muted-foreground">This hex</span>
         </span>
       </button>
     </li>

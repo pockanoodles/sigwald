@@ -563,10 +563,10 @@ function ReadingsTable({ state }: { state: ModuleConnectState }) {
         {state.readings.map((r) => (
           <tr key={r.key} className="border-t border-border">
             <td className="py-1.5 text-foreground">{r.label}</td>
-            <td className="py-1.5 text-right font-mono tabular-nums text-foreground">
+            <td className="py-1.5 text-right er-num text-foreground">
               {formatReading(r.value, r.unit)}
             </td>
-            <td className="py-1.5 text-right font-mono tabular-nums text-muted-foreground">
+            <td className="py-1.5 text-right er-num text-muted-foreground">
               {r.weekAgo === null ? "–" : formatReading(r.weekAgo, r.unit)}
             </td>
           </tr>
@@ -628,12 +628,12 @@ function HoldsPart({
                 )}
               </span>
               {item.state === "open" && item.kind === "task" && !item.taskId ? (
-                <span className="flex-none font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+                <span className="flex-none font-medium text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
                   Waiting
                 </span>
               ) : null}
               {item.when ? (
-                <span className="flex-none font-mono text-[11px] tabular-nums text-muted-foreground">
+                <span className="flex-none er-num text-[11px] text-muted-foreground">
                   {new Date(item.when).toLocaleDateString(undefined, {
                     month: "short",
                     day: "numeric",

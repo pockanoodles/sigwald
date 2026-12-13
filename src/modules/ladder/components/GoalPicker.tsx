@@ -69,7 +69,7 @@ export function GoalPicker({ task, onPatch, variant }: TaskControlProps) {
           full-width 14px field, which put this chip on a line of its own. */}
       <SelectTrigger
         className={cn(
-          "h-auto w-auto max-w-full justify-start gap-1 border-none bg-transparent p-0 font-mono text-[11px] shadow-none transition-colors duration-150 focus:ring-0 md:text-[11px] [&>svg:last-child]:h-3 [&>svg:last-child]:w-3",
+          "h-auto w-auto max-w-full justify-start gap-1 border-none bg-transparent p-0 text-[11px] shadow-none transition-colors duration-150 focus:ring-0 md:text-[11px] [&>svg:last-child]:h-3 [&>svg:last-child]:w-3",
           current
             ? "text-muted-foreground hover:text-foreground"
             : "text-muted-foreground/50 hover:text-foreground"

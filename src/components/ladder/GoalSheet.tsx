@@ -70,7 +70,7 @@ export function GoalSheet({ data }: { data: LadderPayload }) {
                   : "Edit the selected goal"
             }
             onClick={() => selected && setGoalDialog({ mode: "edit", goalId: selected.id })}
-            className="er-slash px-2 font-mono text-xs uppercase tracking-wide text-muted-foreground transition-colors duration-150 hover:text-foreground disabled:opacity-40 disabled:hover:text-muted-foreground"
+            className="er-slash px-2 font-medium text-xs uppercase tracking-wide text-muted-foreground transition-colors duration-150 hover:text-foreground disabled:opacity-40 disabled:hover:text-muted-foreground"
           >
             Edit
           </button>
@@ -79,7 +79,7 @@ export function GoalSheet({ data }: { data: LadderPayload }) {
             disabled={!canAdd}
             title={canAdd ? "Add a goal of your own" : "Goals are added to the running hex"}
             onClick={() => setGoalDialog({ mode: "add" })}
-            className="er-slash px-2 font-mono text-xs uppercase tracking-wide text-muted-foreground transition-colors duration-150 hover:text-foreground disabled:opacity-40 disabled:hover:text-muted-foreground"
+            className="er-slash px-2 font-medium text-xs uppercase tracking-wide text-muted-foreground transition-colors duration-150 hover:text-foreground disabled:opacity-40 disabled:hover:text-muted-foreground"
           >
             Add goal
           </button>
@@ -161,13 +161,13 @@ export function GoalSheet({ data }: { data: LadderPayload }) {
                       {goal.parents.length ? <span className="text-muted-foreground">↳ </span> : null}
                       {goal.title}
                       {goal.status !== "active" ? (
-                        <span className="er-bracketed ml-2 font-mono text-[11px] uppercase tracking-wide text-muted-foreground">
+                        <span className="er-bracketed ml-2 font-medium text-[11px] uppercase tracking-wide text-muted-foreground">
                           {goal.status === "done" ? "Done" : "Inactive"}
                         </span>
                       ) : null}
                     </td>
                     <FedBy goal={goal} cell={cell} />
-                    <td className={cn(cell, "font-mono text-[11px] uppercase")}>
+                    <td className={cn(cell, "font-medium text-[11px] uppercase")}>
                       {goal.stats.length ? (
                         goal.stats.map((key, k) => (
                           <span key={key} className={cn(stat === key ? "text-foreground" : "text-muted-foreground")}>
@@ -199,7 +199,7 @@ export function GoalSheet({ data }: { data: LadderPayload }) {
                     >
                       {/* Just the date: the band's Next boss counts down to the nearest one, and the tooltip to this one. */}
                       {goal.nextBoss ? (
-                        <span className="font-mono text-[11px] tabular-nums text-foreground">
+                        <span className="er-num text-[11px] text-foreground">
                           {shortDay(goal.nextBoss.day, data.today)}
                         </span>
                       ) : (

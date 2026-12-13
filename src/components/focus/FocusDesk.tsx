@@ -255,7 +255,7 @@ export function FocusDesk({
               {/* Compact mobile dial readout so you don't need the 3rd column on a phone */}
               <div
                 className={cn(
-                  "font-mono text-xs font-semibold uppercase tracking-[0.06em] tabular-nums md:hidden",
+                  "er-num text-xs font-semibold uppercase tracking-[0.06em] md:hidden",
                   task.sigwald?.urgencyTier === "SLIPPED"
                     ? "text-muted-foreground"
                     : "text-rust-text"
@@ -418,7 +418,7 @@ export function FocusDesk({
           {label("Book")}
           {projection ? (
             <>
-              <p className="er-display mt-2 text-[52px] leading-none tracking-normal text-rust-text">
+              <p className="er-num mt-2 text-[52px] leading-none text-rust-text">
                 {projection.letterCurrent}
               </p>
               <p className="mt-2 text-[14px] text-muted-foreground">
@@ -429,7 +429,7 @@ export function FocusDesk({
             // Rust means now; a task that slipped isn't, so it reads quiet.
             <p
               className={cn(
-                "er-display mt-2 text-[30px] leading-none tracking-normal tabular-nums",
+                "er-num mt-2 text-[30px] leading-none",
                 task.sigwald?.urgencyTier === "SLIPPED"
                   ? "text-muted-foreground"
                   : "text-rust-text"

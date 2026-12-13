@@ -198,7 +198,7 @@ export function JobPane({ job }: { job: JobRow | null }) {
   return (
     <div className="space-y-6 p-5">
       <div className="space-y-1">
-        <h2 className="er-display text-lg text-foreground">
+        <h2 className="font-semibold text-lg text-foreground">
           {job ? job.name : "New job"}
         </h2>
         {job ? (
@@ -266,7 +266,7 @@ export function JobPane({ job }: { job: JobRow | null }) {
                     currency: e.target.value.toUpperCase(),
                   })
                 }
-                className="h-8 w-20 font-mono uppercase"
+                className="h-8 w-20 font-medium uppercase"
                 autoComplete="off"
               />
             </Field>

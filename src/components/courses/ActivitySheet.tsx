@@ -158,7 +158,7 @@ export function ActivitySheet({
           type="button"
           disabled={courseUnseen === 0}
           onClick={() => void markSeen(courseKey ? { all: true, courseId: courseKey } : { all: true })}
-          className="er-slash ml-auto px-2 font-mono text-xs uppercase tracking-wide text-muted-foreground transition-colors duration-150 hover:text-foreground disabled:opacity-40"
+          className="er-slash ml-auto px-2 font-medium text-xs uppercase tracking-wide text-muted-foreground transition-colors duration-150 hover:text-foreground disabled:opacity-40"
         >
           Mark all seen
         </button>
@@ -206,7 +206,7 @@ export function ActivitySheet({
                     <tr key={row.key}>
                       <td className={gutterClass(false)}>{i + 1}</td>
                       <td colSpan={courseKey ? 4 : 5} className={BAND}>
-                        <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">{row.label}</span>
+                        <span className="font-medium text-[11px] uppercase tracking-[0.08em] text-muted-foreground">{row.label}</span>
                       </td>
                     </tr>
                   ) : (
@@ -262,7 +262,7 @@ function ActivityRow({
         {item.detail}
       </td>
       {showCourse ? (
-        <td className={cn(cell, "font-mono text-[11px] text-muted-foreground")}>{courseTab(item.course)}</td>
+        <td className={cn(cell, "er-code text-[11px] text-muted-foreground")}>{courseTab(item.course)}</td>
       ) : null}
       <td className={cn(cell, "border-r-0 tabular-nums text-muted-foreground")}>{whenLabel(item.occurredAt)}</td>
     </tr>
@@ -278,7 +278,7 @@ function WhatHappened({ item }: { item: ActivityItem }) {
   const kind = KIND[item.kind];
   return (
     <div className="flex-none border-b border-border bg-muted/40 px-4 py-2 text-[13px]">
-      <span className={cn("er-bracketed mr-2 font-mono text-[11px] uppercase tracking-[0.08em]", kind.tone === "danger" ? "text-destructive" : "text-muted-foreground")}>
+      <span className={cn("er-bracketed mr-2 font-medium text-[11px] uppercase tracking-[0.08em]", kind.tone === "danger" ? "text-destructive" : "text-muted-foreground")}>
         {kind.label}
       </span>
       {item.detail ? <span className="text-foreground">{item.detail}</span> : null}

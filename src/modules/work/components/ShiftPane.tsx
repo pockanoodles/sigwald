@@ -119,7 +119,7 @@ export function ShiftStatus({ shift: s, now }: { shift: ShiftRow; now: Date }) {
   if (s.worked) return <Tag>Worked</Tag>;
   if (new Date(s.workedStart ?? s.start) <= now) {
     return (
-      <span className="font-mono text-[11px] uppercase tracking-wide text-rust-text">
+      <span className="font-medium text-[11px] uppercase tracking-wide text-rust-text">
         On now
       </span>
     );
@@ -172,7 +172,7 @@ export function ShiftPane({ shift, job }: { shift: ShiftRow; job?: JobRow }) {
   return (
     <div className="space-y-6 p-5">
       <div className="space-y-1">
-        <h2 className="er-display text-lg text-foreground">{shift.title}</h2>
+        <h2 className="font-semibold text-lg text-foreground">{shift.title}</h2>
         <p className="text-sm tabular-nums text-foreground">
           {dayText(shift.day)} · {spanText(shift, format)} ·{" "}
           {hoursText(shift.hours)}{" "}
@@ -476,7 +476,7 @@ export function NewShiftPane({ jobs }: { jobs: JobRow[] }) {
 
   return (
     <div className="space-y-6 p-5">
-      <h2 className="er-display text-lg text-foreground">New shift</h2>
+      <h2 className="font-semibold text-lg text-foreground">New shift</h2>
       <PaneSection label="What it is">
         <div className="grid gap-3">
           {jobs.length > 1 ? (

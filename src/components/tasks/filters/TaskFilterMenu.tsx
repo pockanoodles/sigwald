@@ -43,7 +43,7 @@ import type { VisibleTasks } from "./use-visible-tasks";
  * them: the page has no search box of its own (the top bar's search sets it).
  */
 
-const LABEL = "font-mono text-xs uppercase tracking-[0.08em]";
+const LABEL = "font-medium text-xs uppercase tracking-[0.08em]";
 
 export function TaskFilterMenu({ view }: { view: VisibleTasks }) {
   const conditions = useTaskListViewSettings((s) => s.conditions);
@@ -162,7 +162,7 @@ function FilterPanel({ view }: { view: VisibleTasks }) {
         <span className={cn(LABEL, "font-semibold text-foreground")}>
           Filter
         </span>
-        <span className="font-mono text-xs tabular-nums text-muted-foreground">
+        <span className="er-num text-xs text-muted-foreground">
           {view.visible.length} of {view.parents.length} tasks
         </span>
         <div className="ml-auto flex items-center gap-4">
@@ -310,7 +310,7 @@ function ValueChip({
       aria-pressed={picked}
       title={option.title}
       className={cn(
-        "flex h-7 items-center gap-1.5 border px-2 font-mono text-xs transition-colors duration-150",
+        "flex h-7 items-center gap-1.5 border px-2 text-xs transition-colors duration-150",
         picked && !exclude && "border-foreground bg-foreground text-background",
         picked && exclude && "border-foreground text-foreground",
         !picked &&
@@ -350,7 +350,7 @@ function TextCondition({
         onChange={(e) => onChange(e.target.value)}
         placeholder="Title, notes or tag contains…"
         aria-label="Text the task contains"
-        className="h-7 w-full border border-border bg-transparent px-2 pr-7 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none"
+        className="h-7 w-full border border-border bg-transparent px-2 pr-7 text-xs text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none"
       />
       {value ? (
         <button

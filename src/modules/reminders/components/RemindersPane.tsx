@@ -146,7 +146,7 @@ export function RemindersPane() {
               type="button"
               onClick={() => set({ channel: c.id })}
               className={cn(
-                "h-8 border border-border px-3 font-mono text-xs uppercase tracking-wide transition-colors duration-150",
+                "h-8 border border-border px-3 font-medium text-xs uppercase tracking-wide transition-colors duration-150",
                 form.channel === c.id
                   ? "bg-foreground text-background"
                   : "text-muted-foreground hover:text-foreground"
@@ -169,7 +169,7 @@ export function RemindersPane() {
               ? `Saved: ${saved.targetHint} (paste a new one to replace it)`
               : channel.placeholder
           }
-          className="font-mono text-xs"
+          className="er-code text-xs"
           aria-label={`${channel.name} address`}
         />
         {form.channel === "ntfy" ? (
@@ -183,7 +183,7 @@ export function RemindersPane() {
                 ? "Access token saved (paste a new one to replace it)"
                 : "Access token, only for a protected topic"
             }
-            className="font-mono text-xs"
+            className="er-code text-xs"
             aria-label="ntfy access token"
           />
         ) : null}

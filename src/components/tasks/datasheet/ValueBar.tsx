@@ -118,7 +118,7 @@ export function ValueBar({
       {/* Excel's name box: which cell you're standing on. Row number matches
           the gutter, the column is named rather than lettered — "R7 · Due
           date" tells you what you're editing; "D7" makes you count. */}
-      <span className="flex h-6 w-40 flex-none items-center gap-1.5 truncate border border-border px-2 font-mono text-[11px] uppercase tracking-wide">
+      <span className="flex h-6 w-40 flex-none items-center gap-1.5 truncate border border-border px-2 font-medium text-[11px] uppercase tracking-wide">
         {rowNumber != null ? (
           <>
             <span className="text-muted-foreground">{`R${rowNumber}`}</span>
@@ -132,7 +132,7 @@ export function ValueBar({
         )}
       </span>
 
-      <span aria-hidden className="flex-none font-mono text-xs italic text-muted-foreground">
+      <span aria-hidden className="flex-none er-code text-xs italic text-muted-foreground">
         fx
       </span>
 
@@ -210,7 +210,7 @@ export function ValueBar({
         )}
 
         {column?.editor.kind === "number" ? (
-          <span className="flex-none font-mono text-[11px] text-muted-foreground">
+          <span className="flex-none text-[11px] text-muted-foreground">
             {column.editor.unit}
           </span>
         ) : null}

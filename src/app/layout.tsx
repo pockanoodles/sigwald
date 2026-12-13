@@ -51,7 +51,7 @@ export default function RootLayout({
       className={`h-full ${display.variable} ${sans.variable} ${mono.variable}`}
       suppressHydrationWarning
     >
-      <body className="flex h-full flex-col bg-background font-sans text-[15px] antialiased">
+      <body className="flex h-full flex-col bg-background text-[15px] antialiased">
         <Providers>{children}</Providers>
       </body>
     </html>

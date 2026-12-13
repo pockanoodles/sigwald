@@ -238,7 +238,7 @@ export function NutritionPage() {
                 <button
                   type="button"
                   onClick={() => select("new")}
-                  className="er-brackets h-8 px-3 font-mono text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground transition-colors duration-150 hover:text-foreground"
+                  className="er-brackets h-8 px-3 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground transition-colors duration-150 hover:text-foreground"
                 >
                   New food
                 </button>
@@ -320,7 +320,7 @@ function Meter({
       {left != null ? (
         <p
           className={cn(
-            "font-mono text-[11px] uppercase tracking-wide",
+            "font-medium text-[11px] uppercase tracking-wide",
             over ? "text-warning" : "text-muted-foreground"
           )}
         >
@@ -330,7 +330,7 @@ function Meter({
         <button
           type="button"
           onClick={onTargets}
-          className="font-mono text-[11px] uppercase tracking-wide text-muted-foreground transition-colors duration-150 hover:text-foreground"
+          className="font-medium text-[11px] uppercase tracking-wide text-muted-foreground transition-colors duration-150 hover:text-foreground"
         >
           Set a target
         </button>

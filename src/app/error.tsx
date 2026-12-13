@@ -5,8 +5,6 @@ import { useEffect, useState } from "react";
 
 import Link from "next/link";
 
-import { inter } from "@/lib/fonts";
-
 import "../app/globals.css";
 
 export default function Error({
@@ -37,7 +35,7 @@ export default function Error({
       <head>
         <meta name="description" content="An error occurred" />
       </head>
-      <body className={inter.className} suppressHydrationWarning>
+      <body suppressHydrationWarning>
         <div className="flex min-h-screen flex-col items-center justify-center p-4 text-center">
           <h1 className="mb-4 text-4xl font-bold">Something went wrong!</h1>
           <p className="mb-6">An unexpected error has occurred.</p>

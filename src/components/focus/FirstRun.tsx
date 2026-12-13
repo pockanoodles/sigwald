@@ -81,7 +81,7 @@ export function FirstRun({
                   Offer ? (
                     <Offer />
                   ) : (
-                    <span className="er-bracketed font-mono text-[11px] uppercase tracking-[0.08em] text-foreground">
+                    <span className="er-bracketed font-medium text-[11px] uppercase tracking-[0.08em] text-foreground">
                       On
                     </span>
                   )

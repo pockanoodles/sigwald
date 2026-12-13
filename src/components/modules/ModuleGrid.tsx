@@ -48,7 +48,7 @@ export function ViewToggle({
           className={cn(
             "flex h-7 w-8 items-center justify-center rounded-md transition-colors duration-150",
             view === id
-              ? "bg-surface text-foreground shadow-sm"
+              ? "bg-surface text-foreground"
               : "text-muted-foreground hover:text-foreground"
           )}
         >
@@ -93,11 +93,9 @@ export function ModuleGrid({
     <div className="h-full min-h-0 overflow-y-auto">
       <div className="mx-auto max-w-6xl space-y-6 px-5 py-8">
         <header className="flex items-start justify-between gap-4">
-          <div className="space-y-1">
-            <h1 className="text-3xl font-bold tracking-tight text-foreground">
-              Modules
-            </h1>
-            <p className="text-sm text-muted-foreground">
+          {/* The top bar already titles the page MODULES. */}
+          <div>
+            <p className="max-w-2xl text-sm text-muted-foreground">
               Optional parts of Sigwald. Turn on the ones you want; each adds to
               the core and can be turned off at any time.
             </p>
@@ -105,12 +103,12 @@ export function ModuleGrid({
           <ViewToggle view={view} onChange={onViewChange} />
         </header>
 
-        <section className="rounded-xl border border-border bg-gradient-to-r from-rust/10 to-background p-5">
-          <h2 className="text-base font-bold text-foreground">
+        <section className="rounded-lg border border-border bg-surface p-5">
+          <h2 className="text-base font-semibold text-foreground">
             Make Sigwald yours
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Focus, Today, Calendar and Tasks are always there. Pick a module
+            Focus, Calendar and Tasks are always there. Pick a module
             below to see what it adds, what it keeps and what it sends out,
             then turn it on.
           </p>
@@ -171,9 +169,9 @@ function Chip({
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "rounded-full border px-3.5 py-1.5 text-sm transition-colors duration-150",
+        "rounded-md border px-3 py-1.5 text-sm transition-colors duration-150",
         selected
-          ? "border-rust/30 bg-rust/10 font-medium text-rust-text"
+          ? "border-foreground bg-foreground font-medium text-background"
           : "border-border text-muted-foreground hover:text-foreground"
       )}
     >
@@ -200,14 +198,12 @@ function ModuleCard({
       type="button"
       onClick={onOpen}
       className={cn(
-        "flex flex-col overflow-hidden rounded-xl border bg-background text-left transition-colors duration-150 hover:border-foreground/30",
-        on
-          ? "border-ok/30 bg-gradient-to-b from-ok/10 to-background to-40%"
-          : "border-border"
+        "flex flex-col overflow-hidden rounded-lg border text-left transition-colors duration-150 hover:border-foreground/30",
+        on ? "border-ok/40 bg-ok/5" : "border-border bg-background"
       )}
     >
       <div className="flex-1 space-y-1 p-5">
-        <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-surface shadow-sm">
+        <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-md border border-border bg-surface">
           <Icon className="h-6 w-6 text-foreground" aria-hidden />
         </span>
         <h3 className="font-semibold text-foreground">{m.name}</h3>
@@ -216,9 +212,14 @@ function ModuleCard({
         </p>
       </div>
       <div className="flex items-center justify-between gap-2 border-t border-border px-5 py-3">
-        <span className="text-xs text-rust-text">{count}</span>
+        <span className="text-xs text-muted-foreground">{count}</span>
         {known ? (
-          <span className="ml-auto flex items-center gap-1.5 rounded-full border border-border px-2.5 py-0.5 text-xs text-foreground">
+          <span
+            className={cn(
+              "ml-auto flex items-center gap-1.5 text-xs",
+              on ? "text-foreground" : "text-muted-foreground"
+            )}
+          >
             <span
               aria-hidden
               className={cn(

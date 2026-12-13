@@ -298,7 +298,7 @@ function Hint({
         <button
           type="button"
           onClick={action.onClick}
-          className="er-brackets h-8 px-3 font-mono text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground transition-colors duration-150 hover:text-foreground"
+          className="er-brackets h-8 px-3 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground transition-colors duration-150 hover:text-foreground"
         >
           {action.label}
         </button>

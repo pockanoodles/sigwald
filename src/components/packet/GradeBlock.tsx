@@ -88,7 +88,7 @@ export function GradeBlock({ data, className }: { data: GradeBlockData; classNam
         <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <span
             className={cn(
-              "er-bracketed font-mono text-[11px] uppercase tracking-[0.08em]",
+              "er-bracketed font-medium text-[11px] uppercase tracking-[0.08em]",
               state.tone === "danger" ? "text-destructive" : "text-muted-foreground"
             )}
           >

@@ -59,11 +59,13 @@ const config: Config = {
         lume: token("lume"),
       },
       fontFamily: {
-        // Equipment plate (F4): Michroma for titles and readouts, Chivo for
-        // everything read, Chivo Mono for anything a machine would print.
-        display: ["var(--font-display)", "Michroma", "ui-sans-serif", "system-ui", "sans-serif"],
-        sans: ["var(--font-sans)", "Chivo", "ui-sans-serif", "system-ui", "sans-serif"],
-        mono: ["var(--font-mono)", "Chivo Mono", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
+        // The three type roles live in brand/tokens.css; these only name them.
+        // Components never use these utilities directly (font-roles.test.ts):
+        // titles take .er-title, figures .er-num, code .er-code, and the rest
+        // inherits the sans from <body>.
+        display: ["var(--er-font-display)"],
+        sans: ["var(--er-font-sans)"],
+        mono: ["var(--er-font-mono)"],
       },
       borderRadius: {
         lg: "var(--er-radius-panel)",

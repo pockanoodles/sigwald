@@ -110,7 +110,7 @@ function DateField({
               onChange(null);
               setOpen(false);
             }}
-            className="w-full border-t border-border px-3 py-2 text-left font-mono text-[11px] uppercase tracking-[0.0875em] text-muted-foreground transition-colors duration-150 hover:text-foreground"
+            className="w-full border-t border-border px-3 py-2 text-left font-medium text-[11px] uppercase tracking-[0.0875em] text-muted-foreground transition-colors duration-150 hover:text-foreground"
           >
             Clear
           </button>
@@ -161,21 +161,21 @@ function DeferField({
           <button
             type="button"
             onClick={() => pick(endOfDay(newDate()))}
-            className="h-11 px-3 text-left font-mono text-[11px] uppercase tracking-[0.0875em] text-muted-foreground transition-colors duration-150 hover:text-foreground"
+            className="h-11 px-3 text-left font-medium text-[11px] uppercase tracking-[0.0875em] text-muted-foreground transition-colors duration-150 hover:text-foreground"
           >
             Later today
           </button>
           <button
             type="button"
             onClick={() => pick(startOfDay(addDays(newDate(), 1)))}
-            className="h-11 px-3 text-left font-mono text-[11px] uppercase tracking-[0.0875em] text-muted-foreground transition-colors duration-150 hover:text-foreground"
+            className="h-11 px-3 text-left font-medium text-[11px] uppercase tracking-[0.0875em] text-muted-foreground transition-colors duration-150 hover:text-foreground"
           >
             Tomorrow
           </button>
           <button
             type="button"
             onClick={() => pick(startOfDay(addDays(newDate(), 7)))}
-            className="h-11 px-3 text-left font-mono text-[11px] uppercase tracking-[0.0875em] text-muted-foreground transition-colors duration-150 hover:text-foreground"
+            className="h-11 px-3 text-left font-medium text-[11px] uppercase tracking-[0.0875em] text-muted-foreground transition-colors duration-150 hover:text-foreground"
           >
             Next week
           </button>
@@ -191,7 +191,7 @@ function DeferField({
           <button
             type="button"
             onClick={() => pick(null)}
-            className="w-full border-t border-border px-3 py-2 text-left font-mono text-[11px] uppercase tracking-[0.0875em] text-muted-foreground transition-colors duration-150 hover:text-foreground"
+            className="w-full border-t border-border px-3 py-2 text-left font-medium text-[11px] uppercase tracking-[0.0875em] text-muted-foreground transition-colors duration-150 hover:text-foreground"
           >
             Clear
           </button>
@@ -272,7 +272,7 @@ export function TaskRowToolbar({
 
       {task.isRecurring ? (
         <span
-          className="inline-flex h-11 items-center gap-1.5 px-2 font-mono text-[11px] uppercase tracking-[0.0875em] text-muted-foreground"
+          className="inline-flex h-11 items-center gap-1.5 px-2 font-medium text-[11px] uppercase tracking-[0.0875em] text-muted-foreground"
           title="Recurring"
         >
           <HiOutlineRefresh className="h-4 w-4" />

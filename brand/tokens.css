@@ -132,8 +132,13 @@
 }
 
 :root {
-  /* Type: F4, equipment plate (picked 2026-10-12). Three voices with strict
-     jobs. Where next/font loads the faces (the app, the site) it sets the
+  /* Type: F4, equipment plate (picked 2026-10-12; roles narrowed
+     2026-12-13). Three roles, and this file is the only place a family is
+     named (src/lib/__tests__/font-roles.test.ts holds every other file to it):
+     - display: page titles only (and the Stats page's readouts);
+     - sans: all UI and body text, the default everywhere;
+     - mono: figures (times, dates, counts, scores) and code.
+     Where next/font loads the faces (the app, the site) it sets the
      --font-* variables to its self-hosted copies; anywhere else (the desktop
      boot screen) the family names resolve to bundled @font-face files. */
   --er-font-display: var(--font-display, "Michroma"), ui-sans-serif, system-ui,

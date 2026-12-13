@@ -19,7 +19,7 @@ interface Proposal {
 }
 
 const ACTION =
-  "er-slash px-2 font-mono text-xs uppercase tracking-wide transition-colors duration-150 disabled:opacity-40";
+  "er-slash px-2 font-medium text-xs uppercase tracking-wide transition-colors duration-150 disabled:opacity-40";
 
 const dueLabel = (iso: string) =>
   new Date(iso).toLocaleString(undefined, {
@@ -87,7 +87,7 @@ export function IntakeReview({ onAdded }: { onAdded: () => void }) {
     >
       <div className="flex items-center gap-2 border-b border-border px-4 py-2 md:px-6">
         <span className="er-label">To review</span>
-        <span className="font-mono text-xs tabular-nums text-muted-foreground">
+        <span className="er-num text-xs text-muted-foreground">
           {proposals.length}
         </span>
         <span className="truncate text-xs text-muted-foreground">
@@ -106,13 +106,13 @@ export function IntakeReview({ onAdded }: { onAdded: () => void }) {
                   {p.title}
                 </span>
                 {p.optional ? (
-                  <span className="er-bracketed flex-none font-mono text-[11px] uppercase tracking-wide text-muted-foreground">
+                  <span className="er-bracketed flex-none font-medium text-[11px] uppercase tracking-wide text-muted-foreground">
                     Optional
                   </span>
                 ) : null}
               </span>
               <span className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-muted-foreground">
-                <span className="font-mono tabular-nums text-foreground">
+                <span className="er-num text-foreground">
                   {dueLabel(p.dueAt)}
                 </span>
                 <span aria-hidden>·</span>

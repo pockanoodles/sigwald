@@ -31,6 +31,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 
 import { ModuleGrid, ViewToggle } from "./ModuleGrid";
 import { type ModulesView, readView, writeView } from "./grid-logic";
@@ -197,7 +198,7 @@ export function ModuleCatalog() {
             <button
               type="button"
               className={cn(
-                "flex h-8 flex-none items-center gap-1.5 border border-border px-2 font-mono text-xs uppercase tracking-wide transition-colors duration-150",
+                "flex h-8 flex-none items-center gap-1.5 border border-border px-2 text-xs font-medium transition-colors duration-150",
                 shelf
                   ? "bg-foreground text-background"
                   : "text-muted-foreground hover:text-foreground"
@@ -221,7 +222,7 @@ export function ModuleCatalog() {
               {shelves.map((s) => (
                 <DropdownMenuRadioItem key={s.id} value={s.id}>
                   <span className="flex-1">{s.name}</span>
-                  <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                  <span className="er-num text-[11px] text-muted-foreground">
                     {s.count}
                   </span>
                 </DropdownMenuRadioItem>
@@ -383,16 +384,7 @@ function CatalogRow({
           : "Nothing leaves Sigwald"}
       </td>
       <td className={cell}>
-        {known ? (
-          <span
-            className={cn(
-              "er-bracketed font-mono text-[11px] uppercase tracking-[0.08em]",
-              on ? "text-foreground" : "text-muted-foreground"
-            )}
-          >
-            {on ? "On" : "Off"}
-          </span>
-        ) : null}
+        {known ? <StateMark module={m} on={on} /> : null}
       </td>
     </tr>
   );
@@ -446,7 +438,7 @@ function ModulePane({
   return (
     <div className="space-y-6 p-5">
       <div className="space-y-2">
-        <h2 className="er-display flex items-baseline gap-2.5 text-lg text-foreground">
+        <h2 className="flex items-baseline gap-2.5 text-lg font-semibold text-foreground">
           {m.name}
           <StageTag stage={m.stage} />
         </h2>
@@ -551,7 +543,7 @@ function ModulePane({
       {on && inRail && railIndex >= 0 && onIds.length > 1 ? (
         <PaneSection label="Place in the rail">
           <div className="flex items-center gap-3">
-            <span className="font-mono text-xs tabular-nums text-muted-foreground">
+            <span className="er-num text-xs text-muted-foreground">
               {railIndex + 1} of {onIds.length}
             </span>
             <Button
@@ -635,12 +627,56 @@ function StageTag({
     <span
       title={tag.title}
       className={cn(
-        "font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-ink-faint",
+        "text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint",
         className
       )}
     >
       {tag.label}
     </span>
+  );
+}
+
+/**
+ * Whether a module is on, in the list's State column. Two candidates for
+ * Kaito's look (2026-12-13), replacing the bracketed mono [ ON ]:
+ * - "toggle": the switch itself, so a row turns a module on or off in place;
+ * - "dot": a dot and the word, as on the grid's cards.
+ */
+const STATE_MARK: "toggle" | "dot" = "toggle";
+
+function StateMark({ module: m, on }: { module: ModuleManifest; on: boolean }) {
+  const setOn = useModulesStore((s) => s.setOn);
+  if (STATE_MARK === "dot") {
+    return (
+      <span
+        className={cn(
+          "flex items-center gap-1.5 text-xs",
+          on ? "text-foreground" : "text-muted-foreground"
+        )}
+      >
+        <span
+          aria-hidden
+          className={cn(
+            "h-1.5 w-1.5 rounded-full",
+            on ? "bg-ok" : "bg-muted-foreground/50"
+          )}
+        />
+        {on ? "On" : "Off"}
+      </span>
+    );
+  }
+  return (
+    <Switch
+      checked={on}
+      aria-label={`${m.name} ${on ? "on" : "off"}`}
+      onClick={(e) => e.stopPropagation()}
+      onCheckedChange={async (next) => {
+        const ok = await setOn(m.id, next);
+        if (!ok) {
+          toast.error(`Couldn't turn ${m.name} ${next ? "on" : "off"}. Try again.`);
+        }
+      }}
+    />
   );
 }
 

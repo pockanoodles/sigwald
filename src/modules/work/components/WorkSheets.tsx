@@ -377,7 +377,7 @@ export function BandRow({
       >
         <span className="flex items-center gap-3 truncate">
           {line.band === "section" ? (
-            <span className="flex items-center gap-1.5 font-mono text-[11px] font-medium uppercase tracking-wide text-foreground">
+            <span className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-foreground">
               {line.job ? <JobDot color={line.job.color} /> : null}
               {line.label}
             </span>
@@ -387,7 +387,7 @@ export function BandRow({
             </span>
           )}
           {line.meta ? (
-            <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+            <span className="er-num text-[11px] text-muted-foreground">
               {line.meta}
             </span>
           ) : null}
@@ -471,7 +471,7 @@ function PeriodState({ job, period: p }: { job: JobRow; period: PeriodRow }) {
           if (!done) toast.error("Couldn't change that. Try again.");
         });
       }}
-      className="er-brackets ml-auto h-5 flex-none px-1.5 font-mono text-[11px] uppercase tracking-wide text-muted-foreground transition-colors duration-150 hover:text-foreground"
+      className="er-brackets ml-auto h-5 flex-none px-1.5 font-medium text-[11px] uppercase tracking-wide text-muted-foreground transition-colors duration-150 hover:text-foreground"
     >
       {label}
     </button>

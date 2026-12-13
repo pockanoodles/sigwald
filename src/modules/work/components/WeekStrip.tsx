@@ -78,7 +78,7 @@ function WeekMeter({ job, onSetCap }: { job: JobRow; onSetCap: () => void }) {
       {left !== null ? (
         <p
           className={cn(
-            "font-mono text-[11px] uppercase tracking-wide",
+            "font-medium text-[11px] uppercase tracking-wide",
             atCap ? "text-warning" : "text-muted-foreground"
           )}
         >
@@ -92,7 +92,7 @@ function WeekMeter({ job, onSetCap }: { job: JobRow; onSetCap: () => void }) {
         <button
           type="button"
           onClick={onSetCap}
-          className="font-mono text-[11px] uppercase tracking-wide text-muted-foreground transition-colors duration-150 hover:text-foreground"
+          className="font-medium text-[11px] uppercase tracking-wide text-muted-foreground transition-colors duration-150 hover:text-foreground"
         >
           Set a cap
         </button>

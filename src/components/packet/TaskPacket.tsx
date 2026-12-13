@@ -123,7 +123,7 @@ function MaterialRow({ m }: { m: PacketMaterial }) {
   const meta = status ?? (m.kind === "FILE" ? sizeLabel(m.sizeBytes) : null);
   const body = (
     <>
-      <span className="font-mono text-[11px] uppercase tracking-wide text-muted-foreground">
+      <span className="font-medium text-[11px] uppercase tracking-wide text-muted-foreground">
         {kindLabel(m)}
       </span>
       <span className="truncate">{m.title}</span>

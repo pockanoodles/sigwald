@@ -132,7 +132,7 @@ export function ContactPane({
   return (
     <div className="space-y-6 p-5">
       <div className="space-y-1">
-        <h2 className="er-display text-lg text-foreground">{contact.name}</h2>
+        <h2 className="font-semibold text-lg text-foreground">{contact.name}</h2>
         <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
           {job ? (
             <>
@@ -209,7 +209,7 @@ export function NewContactPane({ jobs }: { jobs: JobRow[] }) {
 
   return (
     <div className="space-y-6 p-5">
-      <h2 className="er-display text-lg text-foreground">New contact</h2>
+      <h2 className="font-semibold text-lg text-foreground">New contact</h2>
       <PaneSection label="Who">
         <div className="grid gap-3">
           {jobs.length > 1 ? (

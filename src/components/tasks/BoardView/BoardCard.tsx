@@ -123,7 +123,7 @@ export const CardFace = forwardRef<HTMLDivElement, CardFaceProps>(
           >
             {task.title}
           </p>
-          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] tabular-nums text-muted-foreground">
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 er-num text-[11px] text-muted-foreground">
             {done ? (
               // Done work isn't late: say when it was finished instead.
               task.completedAt ? (

@@ -101,7 +101,7 @@ export function ConnectorTaskPane({ taskId }: { taskId: string }) {
     <div className="p-4">
       {data ? (
         <>
-          <h2 className="er-display mb-3 text-lg text-foreground">
+          <h2 className="font-semibold mb-3 text-lg text-foreground">
             {data.title}
           </h2>
           <Facts view={data} />

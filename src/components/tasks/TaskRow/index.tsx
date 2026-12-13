@@ -239,7 +239,7 @@ export function TaskRow({
               <button
                 type="button"
                 onClick={() => toggle(task.id)}
-                className="flex max-w-[42%] flex-none flex-wrap items-center justify-end gap-x-2 gap-y-0.5 text-right font-mono text-[11px] uppercase tracking-wide sm:max-w-[60%]"
+                className="flex max-w-[42%] flex-none flex-wrap items-center justify-end gap-x-2 gap-y-0.5 text-right font-medium text-[11px] uppercase tracking-wide sm:max-w-[60%]"
               >
                 {task.isRecurring && (
                   <HiOutlineRefresh

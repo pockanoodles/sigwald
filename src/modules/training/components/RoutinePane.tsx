@@ -181,7 +181,7 @@ export function RoutinePane({ routine }: { routine: RoutineRow | null }) {
   return (
     <div className="space-y-6 p-5">
       <div className="space-y-1">
-        <h2 className="er-display text-lg text-foreground">
+        <h2 className="font-semibold text-lg text-foreground">
           {routine ? routine.name : "New routine"}
         </h2>
         {routine ? (
@@ -466,7 +466,7 @@ function History({ routine }: { routine: RoutineRow }) {
 export function SessionLine({ workout: w }: { workout: WorkoutRow }) {
   return (
     <>
-      <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+      <p className="font-medium text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
         {dayText(w.at)}
       </p>
       <p className="mt-0.5 text-foreground">
