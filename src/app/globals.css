@@ -483,6 +483,20 @@
   .er-plate-sm {
     --cut: 3.5px;
   }
+  /* The plate's cut on something small that draws its own fill or border (a
+     calendar's colour swatch), as a clip. Only for marks that never take
+     focus: a clip would cut a focus ring too. */
+  .er-cut {
+    --cut: 3px;
+    clip-path: polygon(
+      var(--cut) 0,
+      100% 0,
+      100% calc(100% - var(--cut)),
+      calc(100% - var(--cut)) 100%,
+      0 100%,
+      0 var(--cut)
+    );
+  }
 
   /* Four corner brackets: the registration marks around a crate stencil.
      The secondary control, and the frame for anything selectable. */

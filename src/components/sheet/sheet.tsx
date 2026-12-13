@@ -91,7 +91,7 @@ export function Tag({
 /** The filter strip above every sheet — same height and padding in every view. */
 export function FilterStrip({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-[45px] flex-none flex-wrap items-center gap-2 border-b border-border px-2 py-1.5">
+    <div className="flex min-h-[45px] flex-none flex-wrap content-center items-baseline gap-2 border-b border-border px-2 py-1.5">
       {children}
     </div>
   );
@@ -128,7 +128,7 @@ export function StripToggle({
 
 export function StripCount({ children }: { children: React.ReactNode }) {
   return (
-    <span className="px-1 er-num text-xs text-muted-foreground">
+    <span className="px-1 text-xs tabular-nums text-muted-foreground">
       {children}
     </span>
   );

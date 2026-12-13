@@ -105,7 +105,7 @@ export function MiniCalendar({ currentDate, onDateClick }: MiniCalendarProps) {
             className={cn(
               "flex h-6 items-center justify-center text-[11px] tabular-nums transition-colors duration-150",
               isSameDay(day, currentDate)
-                ? "bg-rust font-semibold text-rust-foreground"
+                ? "er-plate font-semibold text-rust-foreground [--cut:3px]"
                 : isToday(day)
                   ? "font-semibold text-rust-text hover:bg-muted/50"
                   : isSameMonth(day, calendarDate)

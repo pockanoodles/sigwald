@@ -23,9 +23,9 @@ export function StatSheet({ data }: { data: LadderPayload }) {
 
   return (
     <section aria-label="Stats" className="flex min-h-0 flex-col">
-      <div className="flex min-h-[45px] flex-none flex-wrap items-center gap-x-4 gap-y-1 border-b border-border px-4 py-1.5 md:px-6">
+      <div className="flex min-h-[45px] flex-none flex-wrap content-center items-baseline gap-x-4 gap-y-1 border-b border-border px-4 py-1.5 md:px-6">
         <span className="er-label">Stats</span>
-        <span className="er-num text-xs text-muted-foreground">
+        <span className="text-xs tabular-nums text-muted-foreground">
           <span className="text-foreground">LV {summary.level}</span> · {fmtXp(summary.xp)} XP in all
           {hex.state === "past" ? ` as of ${shortDay(hex.last)}` : ""}
         </span>
