@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { type CSSProperties, memo } from "react";
 
 import type { EventContentArg } from "@fullcalendar/core";
 import { IoCheckmarkCircle, IoRepeat } from "react-icons/io5";
@@ -76,8 +76,17 @@ export const CalendarEventContent = memo(function CalendarEventContent({
   return (
     <div
       data-testid={isTask ? "calendar-task" : "calendar-event"}
+      style={
+        isTintedChip
+          ? undefined
+          : ({ "--plate": eventColor } as CSSProperties)
+      }
       className={cn(
         "flex h-full flex-col justify-start gap-1 overflow-hidden text-[11px]",
+        // A time-grid block is a plate in its calendar's colour, cut like the
+        // view switch's buttons; FullCalendar's own fill is cleared in
+        // globals.css so the cut corners show the grid behind.
+        !isTintedChip && "er-plate er-plate-sm px-1.5 py-1",
         // Tinted chips take page foreground. Time-grid blocks are still filled
         // with the calendar's full-strength colour and must keep inheriting
         // FullCalendar's on-fill text colour instead.

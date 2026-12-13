@@ -218,6 +218,22 @@
 .fc .fc-timegrid-axis-frame {
   background-color: var(--er-bg);
 }
+/* Time-grid blocks sit flush in their column, a hairline off each line, the
+   same on both sides (FullCalendar's default is 2px left, 2.5% right). The
+   block paints itself as a plate (CalendarEventContent), so FullCalendar's
+   fill, border and the ring it draws between overlapping blocks are cleared;
+   `!important` because it sets the colours inline. */
+.fc .fc-timegrid-col-events {
+  margin: 0 1px;
+}
+.fc .fc-v-event {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.fc .fc-v-event .fc-event-main {
+  padding: 0;
+}
 .fc .fc-timegrid-now-indicator-line,
 .fc .fc-timegrid-now-indicator-arrow {
   border-color: var(--er-accent);
