@@ -37,8 +37,8 @@ const UP_NEXT = 3;
 
 /**
  * The top bar's search, one place to find anything: pages, tasks, events,
- * and whatever the modules that are on keep (people, courses and their
- * files, goals, jobs, routines), then commands. Picking a hit opens its page
+ * and whatever the modules that are on keep (courses and their
+ * files, goals, jobs), then commands. Picking a hit opens its page
  * on it. With nothing typed it offers where you're most likely headed: the
  * top of the Focus queue and every page.
  *

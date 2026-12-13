@@ -5,7 +5,7 @@ import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 
 import { moduleOffResponse } from "@/modules/api";
-import { importWorkDays, parseWorkDays } from "@/modules/code/worklog";
+import { importWorkDays, parseWorkDays } from "@/modules/ladder/code/worklog";
 import { tasksChanged } from "@/modules/hooks";
 
 const LOG_SOURCE = "CodeDaysAPI";
@@ -14,10 +14,10 @@ const LOG_SOURCE = "CodeDaysAPI";
  * PUT /api/sigwald/code/days
  * Body: { days: [{ repo, label?, day, commits, subjects, lastAt, url? }] }
  *
- * Each repo's day of commits as one finished task (src/modules/code/worklog.ts),
+ * Each repo's day of commits as one finished task (src/modules/ladder/code/worklog.ts),
  * then filed under the goals that claim the repo. Safe to send the same days
  * again: a day is written over, never duplicated. Returns
- * { created, updated, unchanged }. 409 while Code is off.
+ * { created, updated, unchanged }. 409 while Stats is off.
  */
 export async function PUT(request: NextRequest) {
   try {
@@ -25,7 +25,7 @@ export async function PUT(request: NextRequest) {
       scope: "code:write",
     });
     if ("response" in auth) return auth.response;
-    const off = await moduleOffResponse(auth.userId, "code");
+    const off = await moduleOffResponse(auth.userId, "ladder");
     if (off) return off;
 
     let raw: unknown;

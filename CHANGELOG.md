@@ -4,6 +4,10 @@ Sigwald's changes are listed here, newest first. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Removed
+
+- **Sigwald is three modules: Stats, Work and School.** People, Training, Nutrition, Readouts, Reminders, Inbox, Spreadsheet, Deadlines and every connector module (and the connector framework, `src/lib/connectors`, the marketplace's shelves and stages, and `verify:connector`) are gone, with their routes and pages. Their tables stay in the database, and a leftover `UserModule` row for a removed module is ignored. The `sigwald` package loses `sigwald inbox` and the `send_to_inbox` MCP tool, and the `inbox:write` scope is gone. Code is now part of Stats: `PUT /api/sigwald/code/days` is unchanged but answers 409 while Stats (not Code) is off. The pre-cut code is tagged `archive/connectors-cut-2026-12`.
+
 ### Added
 
 - **The marketplace:** `/modules` lists every module on a shelf (Engineering, Projects, Design & media, Writing, Research, Clients, Money & hours, Learning, Health, People & career, Calendar & place, Bring your own), searchable by name, service and who it's for, with the selected module's account, settings, reads and holdings in its pane. Every new module is in beta and off until you turn it on.

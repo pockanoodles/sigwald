@@ -1,4 +1,4 @@
-import type { ModuleManifest, ModuleShelf } from "@/modules/types";
+import type { ModuleManifest } from "@/modules/types";
 
 /** Which look the Modules tab has: the card grid (default) or the datasheet. */
 export type ModulesView = "grid" | "list";
@@ -36,12 +36,4 @@ export function functionCount(m: Pick<ModuleManifest, "adds">): number {
 export function functionsLabel(count: number): string | null {
   if (count <= 0) return null;
   return `${count} ${count === 1 ? "function" : "functions"} active`;
-}
-
-/** The modules on one shelf, or all of them for `null` ("All"). */
-export function filterByShelf<T extends { shelf: ModuleShelf }>(
-  modules: readonly T[],
-  shelf: ModuleShelf | null
-): T[] {
-  return shelf ? modules.filter((m) => m.shelf === shelf) : [...modules];
 }

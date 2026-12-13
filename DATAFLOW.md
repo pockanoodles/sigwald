@@ -4,7 +4,7 @@ Sigwald is a personal calendar and task assistant. It runs either as a desktop a
 
 This document answers three questions in plain language: what leaves this machine, where it goes, and why. It is written to be read by someone who does not work on the code. It is kept by hand, so a change to how Sigwald talks to the outside world should change this file in the same commit.
 
-Last verified against the code on **2026-11-11**. For the privacy policy that sits on top of this document, see [kaitosoeno.com/sigwald/privacy](https://kaitosoeno.com/sigwald/privacy/) (`site/content/privacy.ts`), which a change here should follow.
+Last verified against the code on **2026-12-13**. For the privacy policy that sits on top of this document, see [kaitosoeno.com/sigwald/privacy](https://kaitosoeno.com/sigwald/privacy/) (`site/content/privacy.ts`), which a change here should follow.
 
 ---
 
@@ -21,16 +21,14 @@ Last verified against the code on **2026-11-11**. For the privacy policy that si
 | **Any calendar app that subscribes to your Sigwald plan link** (Apple Calendar, Google Calendar, Outlook, Thunderbird — you choose) | Your scheduled task titles, notes and times, plus events from Sigwald's own (LOCAL) calendars, when that app polls the private URL | No, it only reads | Show Sigwald's plan in that app |
 | **Resend** (`api.resend.com`, self-hosted servers only) | Your email address and a one-time reset link | It sends one email | Password reset |
 | **GitHub Releases** (desktop downloads from GitHub only) | A request for the newest release, which carries the app's version, your platform and your IP address | No | Update check |
-| **The ntfy server or Discord webhook you give the Reminders module**, only while it's on and set up | A short title, one line (a task's title and when it's due) and a link back to Sigwald, plus an ntfy access token if you set one | It posts a message to that topic or channel | Put a morning note and deadline heads-ups on your phone ([Reminders](#reminders)) |
-| **A service a connector module reads** (GitHub, Linear, Jira, Notion, Stripe and the rest of the marketplace), only while that module is on | The token or key you connected it with, and the reads that module makes (listed per service in [Connector modules](#connector-modules)) | No, every connector only reads | Turn the work, times and numbers you keep there into tasks, calendar events and readings |
 
-The Stats, People, Training, Nutrition, Work and Code modules send nothing out of Sigwald, so your goals, the people you keep in touch with, your workouts, what you eat, your shifts, the contacts you keep for each job and the days you committed code stay in the database. Work takes a schedule or a contact roster that a script sends to it, and Code takes, for each repo and day, the commit count and the commits' one-line messages that a script sends to it (never code or diffs). Neither calls out to fetch anything. Intake works the same way: a script (ops, with a model running on the same computer) reads Canvas announcements and messages for work and sends Sigwald proposals, each with the sentence it was read from. Sigwald decides which become tasks and sends nothing out for it.
+Stats (which includes the days you committed code) and Work send nothing out of Sigwald, so your goals, your shifts, the contacts you keep for each job and the days you committed code stay in the database. Work takes a schedule or a contact roster that a script sends to it, and Code takes, for each repo and day, the commit count and the commits' one-line messages that a script sends to it (never code or diffs). Neither calls out to fetch anything. Intake works the same way: a script (ops, with a model running on the same computer) reads Canvas announcements and messages for work and sends Sigwald proposals, each with the sentence it was read from. Sigwald decides which become tasks and sends nothing out for it.
 
 Sigwald has no analytics, no crash reporting, no telemetry and no AI service. This is a fact about the code, because Sigwald ships no analytics library and no language-model client, so nothing you type is sent to a model. The "assistant" behavior (the daily briefing, the focus queue and task ranking) is ordinary arithmetic that runs on your own machine.
 
 The landing page at kaitosoeno.com/sigwald collects nothing, which is covered in [The landing page](#the-landing-page).
 
-Some of Sigwald comes as modules you turn on or off at /modules, and each module's page there lists everything it sends out of Sigwald. School talks to Canvas (below), and each connector module talks to the one service it reads ([Connector modules](#connector-modules)). Stats and People keep everything in the local database.
+Some of Sigwald comes as modules you turn on or off at /modules, and each module's page there lists everything it sends out of Sigwald. School talks to Canvas (below), and Stats and Work keep everything in the local database. Sigwald has exactly three modules: Stats, Work and School.
 
 ---
 
@@ -45,78 +43,6 @@ Course materials move toward you. Page text goes into the local database, and fi
 Each sync compares what Canvas returns with what it stored last time and records what changed (a new announcement or file, a moved due date, a posted grade, new feedback, work gone missing) as course activity in the local database. That feed is what the School page's Activity view shows. Sigwald itself sends it nowhere. A tool you run on the same machine can read it through Sigwald's API (`/api/sigwald/activity`) and pass it on, for example to a chat app, and whatever it sends is that tool's data flow rather than Sigwald's.
 
 Canvas and CalDAV are also polled in the background, about every 15 minutes by default, and each poll makes the same kinds of requests. Canvas is reached only while the School module is on: turning it off stops every Canvas request, including the background poll, and keeps what was already mirrored in the local database until you delete it.
-
-## Connector modules
-
-The marketplace at /modules lists modules that read from a service outside Sigwald: GitHub, Linear, Jira, Notion, Stripe and many more, each on a shelf (Engineering, Writing, Money & hours, and so on). Every one is off until you turn it on, and read-only: no connector module can create, change or delete anything at its service. Most are parked: built and tested but not offered to anyone new until they've been checked against a real account. A parked module still runs for someone who already has it on, so every service below stays listed.
-
-That is enforced in one place. Every request a connector module makes goes through `src/lib/connectors/egress.ts`, which allows it only to the hosts its service names (`src/lib/connectors/<service>/service.ts`). A request is a GET unless the service answers queries only by POST (a GraphQL API or a search endpoint), and a GraphQL request that names a mutation is refused. An address you type, such as a self-hosted site or a feed, must be a public one, never this machine or its network, and every redirect is checked again. A request gives up after 20 seconds and stops reading past 8 MB, and one pull makes at most 60 requests. Setting `SIGWALD_CONNECTORS=off` refuses all of them.
-
-A service that needs an account is connected with a token or key you make there and paste into the module's pane. Sigwald checks it with one read (whose it is) before keeping it, stores it encrypted like every other credential (`Connection.secret`), and never sends it back to the browser. Where a service lets you make a read-only token, the pane says how. Turning a module off stops its reads, and disconnecting deletes the token.
-
-What a module reads stays in the local database: a mirror of each thing it tracks (`ModuleItem`: its title, link, state and a few facts such as labels or a milestone), the task or calendar event made from it, and the day's numbers (`ModuleReading`). A module's events go on a LOCAL calendar of its own, so they are in your plan link if you have turned that on.
-
-| Service | Hosts | What Sigwald sends | Why |
-| --- | --- | --- | --- |
-| GitHub | `api.github.com` | Your token, with searches for the issues and pull requests that involve you | The reviews waiting on you and the issues assigned to you, and when they are done |
-| Linear | `api.linear.app` | Your API key, with GraphQL queries (sent by POST) for the issues assigned to you | Your assigned issues with their priority, due dates and cycles, and when they are done |
-| Stripe | `api.stripe.com` | A restricted key, with requests for your balance, disputes, active subscriptions and the last 30 days of charges | Your balance, recurring revenue and volume as numbers, and a task for each dispute that needs an answer. Sigwald refuses a full secret key |
-| GitLab | The GitLab address you type (gitlab.com or your own) | Your access token, with requests for the issues and merge requests that involve you | The reviews waiting on you and the issues assigned to you, and when they are done |
-| Jira | The Jira address you type, which must end in `.atlassian.net` | Your email and API token, with a search for the issues assigned to you | Your open issues with their priority and due dates, and when they are done |
-| Sentry | `sentry.io`, `us.sentry.io`, `de.sentry.io` | Your auth token, with a search for the unresolved issues assigned to you, and a read of each tracked issue that drops off that list | The errors assigned to you, and when they are resolved |
-| PagerDuty | `api.pagerduty.com` | Your API token, with requests for your on-call shifts, the incidents assigned to you, and each tracked incident that drops off that list | Your on-call shifts for the next 14 days as calendar events, a task for each incident waiting on you, and when they are resolved |
-| Asana | `app.asana.com` | Your access token, with a request for the tasks assigned to you in one workspace | Your assigned tasks with their due dates and projects, and when they are completed |
-| ClickUp | `api.clickup.com` | Your personal API token, with requests for your workspace and the tasks assigned to you | The tasks assigned to you with their priority and due dates, and when they are done |
-| Trello | `api.trello.com` | Your API key and token (in the Authorization header), with requests for your open cards and your boards' names | The cards you are on with their due dates, and when they are marked complete |
-| Todoist | `api.todoist.com` | Your API token, with requests for your active tasks, your projects' names and the tasks you completed lately | Your tasks with their priority and due dates, and when they are done |
-| Notion | `api.notion.com` | Your integration token, with requests for the databases you named and their rows (the row query is a POST that only reads) | The rows of those databases as tasks, with their dates and done marks. Notion shows the integration only the databases you share with it |
-| Airtable | `api.airtable.com` | Your personal access token, with requests for the records of the table you named | That table's records as tasks, with their due dates and done marks |
-| Figma | `api.figma.com` | Your personal access token, with requests for who you are and for the name and comments of each file you list | The comment threads waiting on your reply, and when they are resolved or answered |
-| Ghost | Your Ghost site | A short-lived token signed on this computer from your Admin API key (the key itself is never sent), with requests for your drafts, scheduled posts and member count | Your drafts as tasks, scheduled posts as calendar events, and your member total as a number |
-| WordPress | Your WordPress site | Your username and Application Password, with requests for your drafts, pending and scheduled posts | Your drafts and posts awaiting review as tasks, scheduled posts as calendar events. Self-hosted WordPress only, not WordPress.com |
-| beehiiv | `api.beehiiv.com` | Your API key and publication ID, with requests for your draft and scheduled posts and your subscriber count | Your drafts as tasks, scheduled sends as calendar events, and your active subscribers as a number |
-| Kit | `api.kit.com` | Your API key, with requests for your draft, scheduled and sent broadcasts and your active subscriber count | Your draft broadcasts as tasks, scheduled sends as calendar events, and your active subscribers as a number |
-| Moodle | The Moodle address you type (your school's own site) | Your security key, with requests (sent by POST as a form, so the key never sits in an address) for your name, your assignment and quiz deadlines, and the submission status of each assignment you track | Your assignments and quizzes with their deadlines, and when you have submitted |
-| WaniKani | `api.wanikani.com` | Your API token, with requests for your level and your summary of lessons and reviews | The lessons and reviews waiting each day, and your level |
-| Intervals.icu | `intervals.icu` | Your API key and athlete id, with requests for your profile, your planned workouts for the next 14 days and today's fitness numbers | Your planned workouts with their minutes, when an activity is matched to them, and your fitness, fatigue and form |
-| UptimeRobot | `api.uptimerobot.com` | Your read-only API key, with requests for your account, your monitors and their uptime over 30 days | A task for each monitor that is down, until it is up again, and your monitor counts and 30-day uptime as numbers |
-| Plausible | The Plausible address you type (plausible.io or your own install) | Your Stats API key and your site's domain, with queries (sent by POST) for today's and the last 30 days' visitors, pageviews and bounce rate | Your visitors, pageviews and bounce rate as numbers |
-| HubSpot | `api.hubapi.com` | Your private app token and your HubSpot email, with searches (sent by POST) for the tasks assigned to you | Your open tasks with their priority and due dates, and when they are done |
-| Pipedrive | `api.pipedrive.com` | Your API token, with requests for the activities assigned to you and the names of the deals, people and organizations they belong to | Your open calls, meetings, tasks and deadlines with their due times, and when they are done |
-| Calendly | `api.calendly.com` | Your access token, with requests for your booked meetings and the names of who booked them | The meetings people booked with you, as busy time on your calendar, until they cancel. No email address is kept |
-| Cal.com | `api.cal.com` | Your API key, with requests for your upcoming and cancelled bookings | The meetings people booked with you, as busy time on your calendar, until they cancel. No email address is kept |
-| Zendesk | The Zendesk address you type, which must end in `.zendesk.com` | Your email and API token, with a search for the tickets assigned to you and lookups of tickets by id | Your unsolved tickets with their priority and due dates, and when they are solved. No ticket text is kept |
-| YouTube | `www.googleapis.com` | Your API key, with requests for your channel's public counts and the views on its newest video | Your subscribers, views and videos as numbers |
-| Transistor | `api.transistor.fm` | Your API key, with requests for your shows, your draft and scheduled episodes and each show's download counts | Draft episodes as tasks, scheduled episodes on your calendar and your downloads as a number |
-| Patreon | `www.patreon.com` | Your Creator's Access Token, with requests for your name and your campaign's patron count | Your patron count as a number |
-| Unsplash | `api.unsplash.com` | Your Access Key and username, with requests for your public profile and your download and view statistics | Your photo downloads and views as numbers |
-| Zotero | `api.zotero.org` | Your API key, with requests for the items in your library that carry your reading tag | Your reading list as tasks, and when you take the tag off |
-| Readwise Reader | `readwise.io` | Your access token, with requests for the documents in your Later and Shortlist and the ones you archived lately | The articles you saved to read as tasks, and when you archive them |
-| Harvest | `api.harvestapp.com` | Your token and account id, with requests for your time entries this week and your open invoices | The hours you logged and a task for each invoice that is past due |
-| Toggl Track | `api.track.toggl.com` | Your API token, with requests for who you are and your time entries from the past week | The hours you tracked today and this week |
-| Clockify | `api.clockify.me` | Your API key, with requests for who you are and your time entries from the past week | The hours you tracked today and this week |
-| YNAB | `api.ynab.com` | Your token, with requests for your budget's currency, this month's category balances and your unapproved transactions | Ready to Assign and age of money as numbers, and tasks to approve transactions and cover overspent categories |
-| Lemon Squeezy | `api.lemonsqueezy.com` | Your API key, with requests for who you are and your stores' sales and revenue totals | Your revenue and sales as numbers |
-| Public links (Deadline feed, Spreadsheet, Feeds) | Only the addresses you put in the module's settings | A plain request for each address, which carries your IP address and no account | Read the calendar, spreadsheet or feed at each address. Each address must be a public one, checked at every redirect |
-| Nager.Date (Holidays) | `date.nager.at` | The two-letter codes of the countries you choose, and a year | Those countries' public holidays, on your calendar |
-| Open-Meteo (Weather) | `api.open-meteo.com` | The place you set, as latitude and longitude, and your time zone | The forecast there: today's high, low and chance of rain, and the hours rain is likely |
-| Greenhouse, Lever and Ashby job boards (Job boards) | `boards-api.greenhouse.io`, `api.lever.co`, `api.ashbyhq.com` | The names of the companies' boards you follow | The openings those companies post, read the way their careers pages read them. Nothing applies for you |
-| arXiv | `export.arxiv.org` | The search you set | The newest papers that match it |
-| Federal Register | `www.federalregister.gov` | The words and agencies you follow | Proposed rules and notices still open for comment. No comment is sent |
-| Semantic Scholar | `api.semanticscholar.org` | The author id you set | That author's citation count, h-index and number of papers |
-| Codeforces | `codeforces.com` | The handle you set, if any | The coming rounds and your rating |
-| Bluesky | `public.api.bsky.app` | The handle you set | Its public follower, following and post counts. No account or app password |
-| Hacker News (Hacker News mentions) | `hn.algolia.com` | The words you watch for | New stories and comments that mention them |
-
-Some modules reach nothing outside. Golden hour works out the sun's position on this machine, Readouts only shows what other modules read, and Inbox only takes in what something sends to its private address (below).
-
-## Reminders
-
-The Reminders module (off until you turn it on) sends two kinds of message: a morning note naming the task Focus would show first and how many more are due today, and one heads-up before each deadline that has a time. It never sends anything about late work, nothing in your quiet hours, and no more than your daily limit.
-
-Each message goes to the one place you set: an ntfy topic (on ntfy.sh or your own server) or a Discord webhook. It carries a short title, one line of text with a task's title and when it's due, and a link back to Sigwald. Nothing else about you or your tasks goes with it. On ntfy.sh, anyone who knows your topic name can read what's posted to it, so pick a long one or use your own server with an access token. On Discord, the message lands in that channel and mentions are turned off.
-
-Every send goes through `src/lib/notify/send.ts`: https only, an ntfy address must be on the public internet (checked again before each send, DNS included), a Discord address must be a webhook on discord.com, no redirects are followed, and a send gives up after 10 seconds. The address and the ntfy token are stored encrypted, never sent back to the browser, and left out of an account export. Which reminders went out is kept for a month so each goes once. Setting `SIGWALD_REMINDERS=off` refuses every send.
 
 ## API tokens
 
@@ -162,7 +88,7 @@ The only email Sigwald sends is a password reset. When you ask for one, Sigwald 
 
 ## Your data
 
-From Settings → Data you can download everything you own in Sigwald as one file. That file goes only to your browser — Sigwald does not send it anywhere else — and it holds your tasks, goals, courses, shifts, people, training, nutrition and settings, but not passwords or connected-account tokens. Importing the same kind of file, or erasing the account under that tab, also stays on this machine.
+From Settings → Data you can download everything you own in Sigwald as one file. That file goes only to your browser — Sigwald does not send it anywhere else — and it holds your tasks, goals, courses, shifts and settings, along with anything left in the tables of modules Sigwald no longer ships, but not passwords or connected-account tokens. Importing the same kind of file, or erasing the account under that tab, also stays on this machine.
 
 ---
 
@@ -224,7 +150,7 @@ When a CalDAV connection succeeds or fails, the server address and username are 
 
 These are kept here so they are not rediscovered later.
 
-- **External calls do not all go through one module per service.** Connector modules all go through `src/lib/connectors/egress.ts`, Canvas goes through `src/lib/canvas/canvas-client.ts` and CalDAV through `src/lib/caldav/client.ts`. Google reaches out from several places (`google-calendar.ts`, `google.ts`, the Google task provider, the token manager and the `calendar/google` routes), Microsoft the same way (`outlook-calendar.ts`, `outlook-sync.ts`, `outlook-utils.ts`, the Outlook task provider, the token manager and the Outlook routes), and email from one module (`email-service.ts`). This makes "what exactly do we send?" harder to answer for those services than it should be, which is the reason the rule exists.
+- **External calls do not all go through one module per service.** Canvas goes through `src/lib/canvas/canvas-client.ts` and CalDAV through `src/lib/caldav/client.ts`. Google reaches out from several places (`google-calendar.ts`, `google.ts`, the Google task provider, the token manager and the `calendar/google` routes), Microsoft the same way (`outlook-calendar.ts`, `outlook-sync.ts`, `outlook-utils.ts`, the Outlook task provider, the token manager and the Outlook routes), and email from one module (`email-service.ts`). This makes "what exactly do we send?" harder to answer for those services than it should be, which is the reason the rule exists.
 - **Logging is disabled but the batch path writes anyway.** There is no settings row, so the configured level is "none". The single-entry path respects that, but the batch path, which is where logs sent from the browser land, writes every entry regardless. Logging is therefore not fully off.
 - **iCal links are stored unencrypted.** A Google secret address lets whoever has it read that calendar, so it is close to a credential, but it sits in `CalendarFeed.url` beside every other feed's address, and that column is not one of the encrypted fields. Encrypting it means encrypting the column for every feed type, with a backfill that ships with the reader.
 - **Dormant webhook fields.** The database has columns for registering a Google Calendar push channel, but no code registers one, so Google never calls in.

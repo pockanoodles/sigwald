@@ -8,7 +8,7 @@ const row = (over: Record<string, unknown> = {}) => ({
   id: "t1",
   title: "Send Mara the deck",
   dueDate: "2026-12-05T04:59:00.000Z",
-  source: "INBOX",
+  source: "CANVAS",
   externalUrl: "https://crm.example.com/1",
   duration: 30,
   status: "todo",
@@ -51,7 +51,7 @@ describe("the calls", () => {
       id: "t1",
       title: "Send Mara the deck",
       due: "2026-12-05T04:59:00.000Z",
-      source: "INBOX",
+      source: "CANVAS",
       url: "https://crm.example.com/1",
       minutes: 30,
       status: "todo",
@@ -127,22 +127,6 @@ describe("the calls", () => {
         ["POST", "/api/sigwald/focus/interact", "DROPPED"],
       ]
     );
-  });
-
-  it("sends to the Inbox with a revision when given one", async () => {
-    const { fetch, calls } = fakeFetch([
-      { json: { received: 1, created: 1, revision: 4 } },
-    ]);
-    const sent = await connect({
-      url: "https://s.example.com",
-      token: TOKEN,
-      fetch,
-    }).send([{ id: "a", title: "A" }], 4);
-    assert.deepEqual(calls[0].body, {
-      items: [{ id: "a", title: "A" }],
-      revision: 4,
-    });
-    assert.equal(sent.created, 1);
   });
 
   it("says why Sigwald refused, with the scope it wanted", async () => {

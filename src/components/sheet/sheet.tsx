@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * The datasheet grammar every sheet in Sigwald shares — Tasks, Courses' views,
- * the Ladder, Modules and People: 26px ruled rows (36px on touch phones), a
+ * the Ladder and Modules: 26px ruled rows (36px on touch phones), a
  * sticky numbered gutter, mono column heads, and a rust frame around the
  * active cell, so they all read as one tool. Core, not any module's: modules
  * build their pages from it.

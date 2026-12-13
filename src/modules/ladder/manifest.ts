@@ -10,9 +10,6 @@ const ladder: ModuleManifest = {
   // useful. Everyone with an account before then keeps it on (migration
   // 20261029150000_stats_off_by_default).
   defaultOn: false,
-  stage: "ready",
-  shelf: "goals",
-  madeFor: ["Anyone with goals", "Planners"],
   page: {
     href: "/goals",
     keywords: [
@@ -26,14 +23,17 @@ const ladder: ModuleManifest = {
       "build",
     ],
   },
-  sources: [],
+  // Code's days (src/modules/ladder/code): commits read as finished tasks.
+  sources: ["CODE"],
+  claimLabels: { CODE: "All code work" },
   adds: [
     "Tasks that serve an important goal rank higher in Focus and Tasks",
     "A goal on each task, picked by hand or claimed by a rule",
     "The Stats page, with goals, XP, levels and bosses",
+    "A finished task for each day you commit to a repo, which a goal can claim by repo or GitHub owner",
   ],
   keeps:
-    "Your goals, two-month blocks and Build. XP is worked out from finished tasks and never stored.",
+    "Your goals, two-month blocks and Build. XP is worked out from finished tasks and never stored. For each repo and day you committed: how many commits and their one-line messages, sent in by a script that reads your repos (ops' worklog pump); Sigwald never reads your code.",
   egress: [],
 };
 
