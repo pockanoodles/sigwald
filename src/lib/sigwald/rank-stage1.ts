@@ -44,7 +44,7 @@ const LATE_PENALTY_PER_DAY = 0.1;
  * high-impact task with a near deadline once it has been skipped three times,
  * and that fires as soon as the rest ends.
  */
-const SKIP_COOLDOWN_HOURS = 4;
+export const SKIP_COOLDOWN_HOURS = 4;
 /** Time kept free before a deadline on top of the task's own effort. */
 const REST_SLACK_MINUTES = 60;
 const SKIP_PENALTY_PER_SKIP = 0.05;

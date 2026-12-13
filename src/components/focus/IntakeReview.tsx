@@ -81,18 +81,30 @@ export function IntakeReview({ onAdded }: { onAdded: () => void }) {
   if (proposals.length === 0) return null;
 
   return (
-    <section aria-label="To review" className="border-b border-border bg-surface/40">
+    <section
+      aria-label="To review"
+      className="border-b border-border bg-surface/40"
+    >
       <div className="flex items-center gap-2 border-b border-border px-4 py-2 md:px-6">
         <span className="er-label">To review</span>
-        <span className="font-mono text-xs tabular-nums text-muted-foreground">{proposals.length}</span>
-        <span className="truncate text-xs text-muted-foreground">read from your courses, not added yet</span>
+        <span className="font-mono text-xs tabular-nums text-muted-foreground">
+          {proposals.length}
+        </span>
+        <span className="truncate text-xs text-muted-foreground">
+          read from your courses, not added yet
+        </span>
       </div>
       <ul className="max-h-[40vh] overflow-y-auto">
         {proposals.map((p) => (
-          <li key={p.id} className="flex items-start gap-3 border-b border-border/60 px-4 py-2.5 last:border-b-0 md:px-6">
+          <li
+            key={p.id}
+            className="flex items-start gap-3 border-b border-border/60 px-4 py-2.5 last:border-b-0 md:px-6"
+          >
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-2">
-                <span className="truncate text-sm font-medium text-foreground">{p.title}</span>
+                <span className="truncate text-sm font-medium text-foreground">
+                  {p.title}
+                </span>
                 {p.optional ? (
                   <span className="er-bracketed flex-none font-mono text-[11px] uppercase tracking-wide text-muted-foreground">
                     Optional
@@ -100,17 +112,27 @@ export function IntakeReview({ onAdded }: { onAdded: () => void }) {
                 ) : null}
               </span>
               <span className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-muted-foreground">
-                <span className="font-mono tabular-nums text-foreground">{dueLabel(p.dueAt)}</span>
+                <span className="font-mono tabular-nums text-foreground">
+                  {dueLabel(p.dueAt)}
+                </span>
                 <span aria-hidden>·</span>
                 {p.sourceUrl ? (
-                  <a href={p.sourceUrl} target="_blank" rel="noreferrer" className="truncate underline-offset-2 hover:underline">
+                  <a
+                    href={p.sourceUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="truncate underline-offset-2 hover:underline"
+                  >
                     {p.sourceLabel}
                   </a>
                 ) : (
                   <span className="truncate">{p.sourceLabel}</span>
                 )}
               </span>
-              <span className="mt-1 block truncate text-xs italic text-muted-foreground" title={`“${p.evidence}” (due: “${p.dueText}”)`}>
+              <span
+                className="mt-1 block truncate text-xs italic text-muted-foreground"
+                title={`“${p.evidence}” (due: “${p.dueText}”)`}
+              >
                 “{p.evidence}”
               </span>
             </span>
@@ -127,7 +149,10 @@ export function IntakeReview({ onAdded }: { onAdded: () => void }) {
                 type="button"
                 disabled={busy === p.id}
                 onClick={() => void decide(p, "dismiss")}
-                className={cn(ACTION, "text-muted-foreground hover:text-foreground")}
+                className={cn(
+                  ACTION,
+                  "text-muted-foreground hover:text-foreground"
+                )}
               >
                 Dismiss
               </button>
