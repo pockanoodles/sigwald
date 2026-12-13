@@ -95,7 +95,7 @@ describe("the interaction log", () => {
     (prisma.task.findFirst as jest.Mock).mockResolvedValue({
       id: "t1",
       status: "todo",
-      source: "TRAINING",
+      source: "WORK",
     });
     const res = await send("DROPPED");
     expect(res.status).toBe(409);

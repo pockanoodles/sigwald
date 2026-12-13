@@ -12,7 +12,7 @@ export interface SearchHit {
   detail?: string | null;
   /** When it's due or happens, already worded in the person's zone ("Due tomorrow"). */
   when?: string | null;
-  /** The page that shows it, opened on it ("/people?person=…"). */
+  /** The page that shows it, opened on it ("/courses?course=…"). */
   href: string;
   /** How well it matched, lower is better (lib/search/rank.ts). Orders the groups. */
   rank: number;
@@ -20,7 +20,7 @@ export interface SearchHit {
 
 /** One heading's worth of hits, best first. */
 export interface SearchGroup {
-  /** Stable, for React keys: "tasks", "people". */
+  /** Stable, for React keys: "tasks", "courses". */
   id: string;
   /** The heading in the palette. */
   label: string;

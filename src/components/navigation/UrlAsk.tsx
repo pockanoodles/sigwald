@@ -20,7 +20,7 @@ interface UrlAskProps {
 }
 
 /**
- * A link that opens a page on one thing (`/people?person=…`, the top bar's
+ * A link that opens a page on one thing (`/courses?course=…`, the top bar's
  * search) is read here, whether it loads the page or arrives while the page
  * is already open, and then taken off the URL: asking for the same thing
  * again has to read as a new ask, and a reload shouldn't pin it. Renders
