@@ -113,7 +113,7 @@ export async function searchTasks(
           : state
             ? wordDue(dueDay(r.dueDate!, r.source, q.timeZone), q)
             : humanCountdown(dueAt, q.now, q.timeZone),
-        href: `/tasks?task=${encodeURIComponent(r.parentTaskId ?? r.id)}`,
+        href: `/focus?view=all&task=${encodeURIComponent(r.parentTaskId ?? r.id)}`,
         rank: matchRank(r.title, q.text),
       };
     }),

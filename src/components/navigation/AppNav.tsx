@@ -22,7 +22,6 @@ interface AppNavProps {
 const CORE_LINKS = [
   { href: "/focus", label: "Focus" },
   { href: "/calendar", label: "Calendar" },
-  { href: "/tasks", label: "Tasks" },
 ];
 
 /** Left nav rail — links only. Collapsing animates the rail's width against a

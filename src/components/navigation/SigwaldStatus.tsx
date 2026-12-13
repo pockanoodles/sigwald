@@ -57,9 +57,9 @@ export function SigwaldStatus() {
         <span>Queue unavailable</span>
       ) : status === "ready" ? (
         <Link
-          href="/tasks"
+          href="/focus?view=all"
           className="flex flex-none items-center gap-x-1.5 transition-colors duration-150 hover:text-foreground"
-          title="Open Tasks"
+          title="Open all tasks"
         >
           <span>{tasks.length} open</span>
           <span aria-hidden>·</span>

@@ -118,7 +118,7 @@ export function FirstRun({
           <Link href="/settings#accounts">Add a calendar</Link>
         </Button>
         <Button asChild variant="quiet">
-          <Link href="/tasks">Add a task</Link>
+          <Link href="/focus?view=all">Add a task</Link>
         </Button>
         <Button asChild variant="quiet">
           <Link href="/modules">All modules</Link>

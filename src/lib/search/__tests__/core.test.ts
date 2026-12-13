@@ -82,7 +82,7 @@ describe("searchTasks", () => {
       }),
     ]);
     const [hit] = (await searchTasks(db, "u1", q("outline"), [])).hits;
-    expect(hit.href).toBe("/tasks?task=parent");
+    expect(hit.href).toBe("/focus?view=all&task=parent");
     expect(hit.detail).toBe("In Essay");
   });
 

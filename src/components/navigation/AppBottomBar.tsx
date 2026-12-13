@@ -11,7 +11,6 @@ import {
   HiOutlineBriefcase,
   HiOutlineCalendar,
   HiOutlineChartBar,
-  HiOutlineCheckCircle,
   HiOutlineCollection,
   HiOutlineLightningBolt,
   HiOutlineMenuAlt3,
@@ -26,7 +25,6 @@ import { countDanger, useSigwaldStatusStore } from "@/store/sigwaldStatus";
 const CORE_TABS = [
   { href: "/focus", label: "Focus", icon: HiOutlineLightningBolt },
   { href: "/calendar", label: "Calendar", icon: HiOutlineCalendar },
-  { href: "/tasks", label: "Tasks", icon: HiOutlineCheckCircle },
 ] as const;
 
 // The rail is text-only, so the bottom bar keeps its own icons, keyed by

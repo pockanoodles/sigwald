@@ -8,6 +8,7 @@ import { AppTopBar } from "@/components/navigation/AppTopBar";
 import { PrivacyProvider } from "@/components/providers/PrivacyProvider";
 import { SessionProvider } from "@/components/providers/SessionProvider";
 import { SetupCheck } from "@/components/setup/SetupCheck";
+import { TaskModalHost } from "@/components/tasks/TaskModalHost";
 import { CommandPalette } from "@/components/ui/command-palette";
 import { ShortcutsModal } from "@/components/ui/shortcuts-modal";
 import { Toaster } from "@/components/ui/sonner";
@@ -75,6 +76,7 @@ export default function RootLayout({
             </main>
           </div>
           <AppBottomBar />
+          <TaskModalHost />
           <Toaster />
         </PrivacyProvider>
       </SessionProvider>

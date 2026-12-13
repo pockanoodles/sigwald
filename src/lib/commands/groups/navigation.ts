@@ -66,13 +66,13 @@ export function useNavigationCommands(): Command[] {
     },
     {
       id: "navigation.tasks",
-      title: "Go to Tasks",
+      title: "Go to All Tasks",
       keywords: ["navigation"],
       icon: HiOutlineClipboardList,
       section: "navigation",
       shortcut: "gt",
       perform: (router?: AppRouterInstance) => {
-        if (router) router.push("/tasks");
+        if (router) router.push("/focus?view=all");
       },
     },
     ...moduleCommands,

@@ -15,13 +15,12 @@ import {
   CalendarTopBarActions,
   CalendarTopBarViews,
 } from "@/components/calendar/CalendarTopBar";
-import { FocusTopBarActions } from "@/components/focus/FocusTopBar";
+import {
+  FocusTopBarActions,
+  FocusTopBarViews,
+} from "@/components/focus/FocusTopBar";
 import { SigwaldStatus } from "@/components/navigation/SigwaldStatus";
 import { BarDivider } from "@/components/navigation/top-bar-parts";
-import {
-  TasksTopBarActions,
-  TasksTopBarViews,
-} from "@/components/tasks/TasksTopBar";
 
 import { brand } from "@/lib/brand";
 import { cn } from "@/lib/utils";
@@ -65,6 +64,7 @@ const CORE_ROUTES: readonly RouteChrome[] = [
   {
     match: (p) => p.startsWith("/focus"),
     title: "Focus",
+    Views: FocusTopBarViews,
     Actions: FocusTopBarActions,
   },
   {
@@ -73,12 +73,6 @@ const CORE_ROUTES: readonly RouteChrome[] = [
     Views: CalendarTopBarViews,
     Actions: CalendarTopBarActions,
     headingInViews: true,
-  },
-  {
-    match: (p) => p.startsWith("/tasks"),
-    title: "Tasks",
-    Views: TasksTopBarViews,
-    Actions: TasksTopBarActions,
   },
   { match: (p) => p.startsWith("/modules"), title: "Modules" },
   { match: (p) => p.startsWith("/settings"), title: "Settings" },
