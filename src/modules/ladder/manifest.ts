@@ -27,7 +27,7 @@ const ladder: ModuleManifest = {
   sources: ["CODE"],
   claimLabels: { CODE: "All code work" },
   adds: [
-    "Tasks that serve an important goal rank higher in Focus and Tasks",
+    "Tasks that serve an important goal rank higher in Focus",
     "A goal on each task, picked by hand or claimed by a rule",
     "The Stats page, with goals, XP, levels and bosses",
     "A finished task for each day you commit to a repo, which a goal can claim by repo or GitHub owner",

@@ -518,7 +518,7 @@ export function TaskModal({
                 onChange={(e) => setPostponedUntil(e.target.value)}
               />
               <p className="text-xs text-muted-foreground">
-                Hidden from Focus and Tasks until this time
+                Hidden from Focus until this time
               </p>
             </div>
 

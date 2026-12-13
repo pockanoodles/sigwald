@@ -27,7 +27,7 @@ const courses: ModuleManifest = {
   linkLabels: { CANVAS: "Open in Canvas" },
   claimLabels: { CANVAS: "All Canvas work" },
   adds: [
-    "Canvas assignments in Focus and Tasks, ranked by their share of your grade",
+    "Canvas assignments in Focus, ranked by their share of your grade",
     "The course pages, with files, grades, news and activity",
     "Your class meetings on the calendar, treated as busy time",
     "A count of new Canvas activity in the top bar",

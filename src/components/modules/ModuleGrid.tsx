@@ -103,7 +103,7 @@ export function ModuleGrid({
             Make Sigwald yours
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Focus, Calendar and Tasks are always there. Pick a module
+            Focus and Calendar are always there. Pick a module
             below to see what it adds, what it keeps and what it sends out,
             then turn it on.
           </p>
