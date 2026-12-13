@@ -118,7 +118,7 @@ export function PersonPane({ person }: { person: PersonRow | null }) {
   return (
     <div className="space-y-6 p-5">
       <div className="space-y-1">
-        <h2 className="er-display text-lg text-foreground">
+        <h2 className="font-semibold text-lg text-foreground">
           {person ? person.name : "New person"}
         </h2>
         {person && (person.org || person.role) ? (
@@ -173,7 +173,7 @@ export function PersonPane({ person }: { person: PersonRow | null }) {
                   type="button"
                   onClick={() => setDraft({ ...draft, cadenceDays: days })}
                   className={cn(
-                    "h-7 px-2.5 font-mono text-[11px] uppercase tracking-[0.08em] transition-colors duration-150",
+                    "h-7 px-2.5 font-medium text-[11px] uppercase tracking-[0.08em] transition-colors duration-150",
                     draft.cadenceDays === days
                       ? "er-brackets text-foreground [--bracket:var(--er-ink)]"
                       : "text-muted-foreground hover:text-foreground"
@@ -268,7 +268,7 @@ function LogConversation({ personId }: { personId: string }) {
             type="button"
             onClick={() => setKind(k.id)}
             className={cn(
-              "h-7 px-2.5 font-mono text-[11px] uppercase tracking-[0.08em] transition-colors duration-150",
+              "h-7 px-2.5 font-medium text-[11px] uppercase tracking-[0.08em] transition-colors duration-150",
               kind === k.id
                 ? "er-brackets text-foreground [--bracket:var(--er-ink)]"
                 : "text-muted-foreground hover:text-foreground"
@@ -308,7 +308,7 @@ function History({ personId }: { personId: string }) {
         <ol className="space-y-2.5">
           {interactions.map((i) => (
             <li key={i.id} className="text-sm">
-              <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+              <p className="font-medium text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
                 {new Date(i.at).toLocaleDateString(undefined, {
                   month: "short",
                   day: "numeric",

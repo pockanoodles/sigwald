@@ -15,12 +15,12 @@ import { cn } from "@/lib/utils";
 export const ROW = "h-9 md:h-[26px]";
 
 export const HEAD =
-  "sticky top-0 z-20 border-b border-r border-border bg-muted px-2 text-left font-mono text-[11px] font-semibold uppercase tracking-wide text-muted-foreground";
+  "sticky top-0 z-20 border-b border-r border-border bg-muted px-2 text-left text-[11px] font-semibold uppercase tracking-wide text-muted-foreground";
 
 export function gutterClass(active: boolean): string {
   return cn(
     ROW,
-    "sticky left-0 z-10 border-b border-r border-border px-2 text-right font-mono text-[11px] font-medium tabular-nums",
+    "sticky left-0 z-10 border-b border-r border-border px-2 text-right er-num text-[11px] font-medium",
     active
       ? "bg-accent text-accent-foreground"
       : "bg-muted text-muted-foreground"
@@ -73,7 +73,7 @@ export function Tag({
   return (
     <span
       className={cn(
-        "font-mono text-[11px] uppercase tracking-wide",
+        "font-medium text-[11px] uppercase tracking-wide",
         tone === "danger"
           ? "text-destructive"
           : tone === "warn"
@@ -91,7 +91,7 @@ export function Tag({
 /** The filter strip above every sheet — same height and padding in every view. */
 export function FilterStrip({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-[45px] flex-none flex-wrap items-center gap-2 border-b border-border px-2 py-1.5">
+    <div className="flex min-h-[45px] flex-none flex-wrap content-center items-baseline gap-2 border-b border-border px-2 py-1.5">
       {children}
     </div>
   );
@@ -115,7 +115,7 @@ export function StripToggle({
       onClick={onClick}
       title={title}
       className={cn(
-        "flex h-8 flex-none items-center border border-border px-2 font-mono text-xs uppercase tracking-wide transition-colors duration-150",
+        "flex h-8 flex-none items-center border border-border px-2 font-medium text-xs uppercase tracking-wide transition-colors duration-150",
         pressed
           ? "bg-foreground text-background"
           : "text-muted-foreground hover:text-foreground"
@@ -128,7 +128,7 @@ export function StripToggle({
 
 export function StripCount({ children }: { children: React.ReactNode }) {
   return (
-    <span className="px-1 font-mono text-xs tabular-nums text-muted-foreground">
+    <span className="px-1 text-xs tabular-nums text-muted-foreground">
       {children}
     </span>
   );
@@ -182,7 +182,7 @@ export function SheetLayout({
               <button
                 type="button"
                 onClick={() => setMobilePaneState("expanded")}
-                className="er-slash font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground hover:text-foreground"
+                className="er-slash font-medium text-[11px] uppercase tracking-[0.08em] text-muted-foreground hover:text-foreground"
               >
                 Full
               </button>
@@ -191,7 +191,7 @@ export function SheetLayout({
               <button
                 type="button"
                 onClick={() => setMobilePaneState("split")}
-                className="er-slash font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground hover:text-foreground"
+                className="er-slash font-medium text-[11px] uppercase tracking-[0.08em] text-muted-foreground hover:text-foreground"
               >
                 Split
               </button>
@@ -200,7 +200,7 @@ export function SheetLayout({
               <button
                 type="button"
                 onClick={() => setMobilePaneState("collapsed")}
-                className="er-slash font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground hover:text-foreground"
+                className="er-slash font-medium text-[11px] uppercase tracking-[0.08em] text-muted-foreground hover:text-foreground"
               >
                 Hide
               </button>

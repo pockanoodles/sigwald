@@ -164,7 +164,7 @@ export function NewsSheet({
                       </td>
                       <td className={cn(cell, "text-muted-foreground")}>{n.author}</td>
                       {!courseKey ? (
-                        <td className={cn(cell, "font-mono text-[11px] text-muted-foreground")}>{courseTab(n.course)}</td>
+                        <td className={cn(cell, "er-code text-[11px] text-muted-foreground")}>{courseTab(n.course)}</td>
                       ) : null}
                       <td className={cn(cell, "border-r-0 tabular-nums text-muted-foreground")}>
                         {isToday(at) ? format(at, "h:mm a") : format(at, "MMM d")}

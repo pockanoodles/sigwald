@@ -173,7 +173,7 @@ export function SwipeableRow({
         <div
           aria-hidden
           className={cn(
-            "pointer-events-none absolute inset-0 flex items-center px-4 font-mono text-xs font-semibold uppercase tracking-[0.1em] transition-opacity duration-150",
+            "pointer-events-none absolute inset-0 flex items-center px-4 text-xs font-semibold uppercase tracking-[0.1em] transition-opacity duration-150",
             offsetX > 0 ? "justify-start" : "justify-end",
             TONE_CLASSES[activeTone],
             armed ? "opacity-100" : "opacity-80"

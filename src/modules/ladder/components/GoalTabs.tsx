@@ -86,7 +86,7 @@ export function GoalTabs() {
           {e.count !== undefined && e.count > 0 ? (
             <span
               className={cn(
-                "font-mono text-xs",
+                "er-num text-xs",
                 e.selected ? "text-background/70" : "text-muted-foreground"
               )}
             >

@@ -211,7 +211,7 @@ export function AddPanel({ day }: { day: string }) {
 
   return (
     <div className="space-y-6 p-5">
-      <h2 className="er-display text-lg text-foreground">Add to {where}</h2>
+      <h2 className="font-semibold text-lg text-foreground">Add to {where}</h2>
       <PaneSection label="Your foods">
         <Input
           aria-label="Search your foods"
@@ -330,7 +330,7 @@ export function EntryPane({ entry }: { entry: EntryRow }) {
   return (
     <div className="space-y-6 p-5">
       <div className="space-y-1">
-        <h2 className="er-display text-lg text-foreground">{entry.name}</h2>
+        <h2 className="font-semibold text-lg text-foreground">{entry.name}</h2>
         <p className="text-sm text-foreground">
           {servingsText(entry.servings, entry.serving)}:{" "}
           <span className="tabular-nums">
@@ -413,7 +413,7 @@ export function TargetsPane({ targets }: { targets: Targets }) {
 
   return (
     <div className="space-y-6 p-5">
-      <h2 className="er-display text-lg text-foreground">Daily targets</h2>
+      <h2 className="font-semibold text-lg text-foreground">Daily targets</h2>
       <PaneSection label="Each day">
         <div className="grid grid-cols-2 gap-3">
           {MACROS.map((m) => (
@@ -486,7 +486,7 @@ export function FoodPane({ food }: { food: FoodRow | null }) {
   return (
     <div className="space-y-6 p-5">
       <div className="space-y-1">
-        <h2 className="er-display text-lg text-foreground">
+        <h2 className="font-semibold text-lg text-foreground">
           {food ? food.name : "New food"}
         </h2>
         {food ? (

@@ -124,7 +124,7 @@ export function WorkoutTaskPane({ taskId }: { taskId: string }) {
     <div className="p-4">
       {data ? (
         <>
-          <h2 className="er-display mb-3 text-lg text-foreground">
+          <h2 className="font-semibold mb-3 text-lg text-foreground">
             {data.routine.name}
           </h2>
           <RoutineCard {...data} />

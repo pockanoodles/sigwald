@@ -210,7 +210,7 @@ export function ChoiceChip({
       aria-pressed={on}
       onClick={onClick}
       className={cn(
-        "flex h-7 items-center gap-1.5 px-2.5 font-mono text-[11px] uppercase tracking-[0.08em] transition-colors duration-150",
+        "flex h-7 items-center gap-1.5 px-2.5 font-medium text-[11px] uppercase tracking-[0.08em] transition-colors duration-150",
         on
           ? "er-brackets text-foreground [--bracket:var(--er-ink)]"
           : "text-muted-foreground hover:text-foreground"

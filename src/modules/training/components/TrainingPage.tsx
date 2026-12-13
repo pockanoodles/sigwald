@@ -144,7 +144,7 @@ export function TrainingPage() {
             ) : workout ? (
               <div className="space-y-6 p-5">
                 <div className="space-y-1">
-                  <h2 className="er-display text-lg text-foreground">
+                  <h2 className="font-semibold text-lg text-foreground">
                     {workout.routineName}
                   </h2>
                   <SessionLine workout={workout} />

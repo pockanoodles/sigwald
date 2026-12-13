@@ -242,7 +242,7 @@ function SheetTab({
       {unseen ? <UnseenPip /> : null}
       <span>{label}</span>
       {badge != null ? (
-        <span className={cn("font-mono text-[11px] tabular-nums", selected ? "text-background/80" : "text-muted-foreground")}>
+        <span className={cn("er-num text-[11px]", selected ? "text-background/80" : "text-muted-foreground")}>
           {badge}
         </span>
       ) : null}

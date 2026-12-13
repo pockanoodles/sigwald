@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
  * is stenciled caps in brackets, [ NEXT ], coloured by what it means.
  */
 const badgeVariants = cva(
-  "inline-flex items-center whitespace-nowrap font-mono text-[11px] font-semibold uppercase leading-none tracking-[0.08em] transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+  "inline-flex items-center whitespace-nowrap text-[11px] font-semibold uppercase leading-none tracking-[0.08em] transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
   {
     variants: {
       variant: {

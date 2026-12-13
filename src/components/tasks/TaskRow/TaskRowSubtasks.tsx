@@ -86,7 +86,7 @@ export function TaskRowSubtasks({
         }}
         placeholder="Add subtask"
         disabled={adding}
-        className="h-11 rounded-none border-0 bg-transparent px-0 shadow-none placeholder:font-mono placeholder:text-[11px] placeholder:uppercase placeholder:tracking-wide focus-visible:ring-0"
+        className="h-11 rounded-none border-0 bg-transparent px-0 shadow-none placeholder:text-[11px] placeholder:uppercase placeholder:tracking-wide focus-visible:ring-0"
       />
     </div>
   );

@@ -182,7 +182,7 @@ export function ReadoutsPage() {
                       <td
                         className={cn(
                           cell,
-                          "text-right font-mono tabular-nums text-foreground"
+                          "text-right er-num text-foreground"
                         )}
                       >
                         {formatReading(r.value, r.unit)}
@@ -193,7 +193,7 @@ export function ReadoutsPage() {
                             key={j}
                             className={cn(
                               cell,
-                              "text-right font-mono tabular-nums text-muted-foreground"
+                              "text-right er-num text-muted-foreground"
                             )}
                           >
                             {changeText(c, r.unit)}
@@ -226,8 +226,8 @@ function ReadoutPane({ readout: r }: { readout: Readout }) {
     <div className="space-y-5 p-5">
       <div className="space-y-1">
         <p className="er-label">{moduleName(r.module)}</p>
-        <h2 className="er-display text-lg text-foreground">{r.label}</h2>
-        <p className="font-mono text-2xl tabular-nums text-foreground">
+        <h2 className="font-semibold text-lg text-foreground">{r.label}</h2>
+        <p className="er-num text-2xl text-foreground">
           {formatReading(r.value, r.unit)}
         </p>
         <p className="text-xs text-muted-foreground">Read {readAgo(r.at)}</p>
@@ -247,13 +247,13 @@ function ReadoutPane({ readout: r }: { readout: Readout }) {
               const before = days[i + 1];
               return (
                 <tr key={d.day} className="border-t border-border">
-                  <td className="py-1.5 font-mono tabular-nums text-muted-foreground">
+                  <td className="py-1.5 er-num text-muted-foreground">
                     {d.day}
                   </td>
-                  <td className="py-1.5 text-right font-mono tabular-nums text-foreground">
+                  <td className="py-1.5 text-right er-num text-foreground">
                     {formatReading(d.value, r.unit)}
                   </td>
-                  <td className="py-1.5 text-right font-mono tabular-nums text-muted-foreground">
+                  <td className="py-1.5 text-right er-num text-muted-foreground">
                     {before ? changeText(d.value - before.value, r.unit) : "–"}
                   </td>
                 </tr>

@@ -154,7 +154,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             className={cn(
               "er-brackets overflow-hidden rounded-lg border border-line bg-popover text-popover-foreground [--arm:14px] [--bracket:var(--er-ink)] [--stroke:2px]",
               // Group headings in the kit's label voice (.er-label).
-              "[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.12em] [&_[cmdk-group-heading]]:text-muted-foreground"
+              "[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.12em] [&_[cmdk-group-heading]]:text-muted-foreground"
             )}
           >
             <div className="flex items-center border-b px-3">
@@ -178,7 +178,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                   <HiX className="h-5 w-5" />
                 </button>
               ) : (
-                <kbd className="hidden flex-none font-mono text-xs text-muted-foreground sm:block">
+                <kbd className="hidden flex-none text-xs text-muted-foreground sm:block">
                   ⌘K
                 </kbd>
               )}
@@ -321,12 +321,12 @@ function Row({
         <span className="flex-1" />
       )}
       {when ? (
-        <span className="flex-none font-mono text-xs tabular-nums text-muted-foreground">
+        <span className="flex-none er-num text-xs text-muted-foreground">
           {when}
         </span>
       ) : null}
       {shortcut ? (
-        <kbd className="flex-none font-mono text-xs text-muted-foreground">
+        <kbd className="flex-none text-xs text-muted-foreground">
           {formatShortcut(shortcut)}
         </kbd>
       ) : null}

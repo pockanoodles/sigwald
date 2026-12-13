@@ -240,7 +240,7 @@ export function AccountManager() {
             >
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="er-bracketed font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
+                  <span className="er-bracketed font-medium text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
                     ical
                   </span>
                   <span className="truncate text-sm font-medium">
@@ -251,7 +251,7 @@ export function AccountManager() {
                   className={
                     feed.error
                       ? "text-[12px] text-destructive"
-                      : "font-mono text-[11px] tabular-nums text-muted-foreground"
+                      : "er-num text-[11px] text-muted-foreground"
                   }
                 >
                   {feed.error
@@ -265,7 +265,7 @@ export function AccountManager() {
                 variant="destructive"
                 size="sm"
                 onClick={() => void removeFeed(feed.id)}
-                className="flex-none font-mono text-[11px] uppercase tracking-[0.08em]"
+                className="flex-none font-medium text-[11px] uppercase tracking-[0.08em]"
               >
                 Remove
               </Button>
@@ -285,14 +285,14 @@ export function AccountManager() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="er-bracketed font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
+                    <span className="er-bracketed font-medium text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
                       {account.provider.toLowerCase()}
                     </span>
                     <span className="truncate text-sm font-medium">
                       {account.email}
                     </span>
                   </div>
-                  <p className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                  <p className="er-num text-[11px] text-muted-foreground">
                     {account.calendars.length} calendars
                   </p>
                 </div>
@@ -301,7 +301,7 @@ export function AccountManager() {
                     size="sm"
                     variant="outline"
                     onClick={() => toggleAvailableCalendars(account.id)}
-                    className="font-mono text-[11px] uppercase tracking-[0.08em]"
+                    className="font-medium text-[11px] uppercase tracking-[0.08em]"
                   >
                     {showAvailableFor === account.id ? "Hide" : "Show"}{" "}
                     calendars
@@ -310,7 +310,7 @@ export function AccountManager() {
                     variant="destructive"
                     size="sm"
                     onClick={() => void handleRemove(account.id)}
-                    className="font-mono text-[11px] uppercase tracking-[0.08em]"
+                    className="font-medium text-[11px] uppercase tracking-[0.08em]"
                   >
                     Remove
                   </Button>

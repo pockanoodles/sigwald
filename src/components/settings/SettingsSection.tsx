@@ -24,7 +24,7 @@ export function SettingsSection({
   return (
     <section className={cn("space-y-6", className)}>
       <header className="space-y-1.5 border-b border-border pb-4">
-        <h2 className="er-display text-[13px] tracking-[0.12em] text-foreground">
+        <h2 className="er-label text-foreground">
           {title}
         </h2>
         <p className="max-w-prose text-[13px] leading-relaxed text-muted-foreground">

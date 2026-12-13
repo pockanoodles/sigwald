@@ -35,7 +35,7 @@ import { cn } from "@/lib/utils";
 const CONTROL_HEIGHT = "h-7";
 
 /** Chivo Mono caps, the label voice. 12px is the readability floor. */
-const LABEL = "font-mono text-xs font-semibold uppercase tracking-[0.08em]";
+const LABEL = "text-xs font-semibold uppercase tracking-[0.08em]";
 
 /** Escape hatch for `data-*` test hooks and ARIA the wrappers don't name. */
 type BarPassthrough = Omit<

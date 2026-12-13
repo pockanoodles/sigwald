@@ -185,7 +185,7 @@ export const TASK_COLUMNS: readonly TaskColumn[] = [
     // Dropped isn't a status: the task keeps its own, and the person let it go.
     render: (t) =>
       isDropped(t) ? (
-        <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+        <span className="font-medium text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
           Dropped
         </span>
       ) : (

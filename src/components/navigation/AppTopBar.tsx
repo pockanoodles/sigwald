@@ -175,7 +175,7 @@ export function AppTopBar() {
         <span
           data-bar-title=""
           className={cn(
-            "er-display flex h-full flex-none items-center whitespace-nowrap text-[12px] tracking-[0.14em] text-foreground transition-opacity duration-ui ease-field",
+            "er-title flex h-full flex-none items-center whitespace-nowrap text-[12px] tracking-[0.14em] text-foreground transition-opacity duration-ui ease-field",
             route?.headingInViews && "max-lg:pointer-events-none max-lg:w-0 max-lg:overflow-hidden max-lg:opacity-0 lg:opacity-100"
           )}
         >
@@ -239,7 +239,7 @@ export function AppTopBar() {
           {!isMobile && (
             <>
               <span className="flex-1 text-left">Search</span>
-              <kbd className="flex-none font-mono text-[11px] text-muted-foreground">
+              <kbd className="flex-none text-[11px] text-muted-foreground">
                 ⌘K
               </kbd>
             </>

@@ -169,7 +169,7 @@ export function UserSettings() {
                   aria-checked={active}
                   onClick={() => setTheme(option.value)}
                   className={cn(
-                    "h-8 font-mono text-[11px] uppercase tracking-[0.08em] transition-colors duration-150",
+                    "h-8 font-medium text-[11px] uppercase tracking-[0.08em] transition-colors duration-150",
                     active
                       ? "er-brackets bg-selected text-foreground [--bracket:var(--er-ink)]"
                       : "text-muted-foreground hover:bg-hover hover:text-foreground"
@@ -261,7 +261,7 @@ export function UserSettings() {
               variant="outline"
               onClick={() => void handleLogout()}
               disabled={isLoggingOut}
-              className="font-mono text-[11px] uppercase tracking-[0.08em]"
+              className="font-medium text-[11px] uppercase tracking-[0.08em]"
             >
               {isLoggingOut ? "Signing out…" : "Sign out"}
             </Button>

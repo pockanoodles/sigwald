@@ -221,7 +221,7 @@ export function ImportExportSettings() {
           <Button asChild variant="outline">
             <a
               href="/api/export/account"
-              className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em]"
+              className="inline-flex items-center gap-2 font-medium text-[11px] uppercase tracking-[0.08em]"
             >
               <Download className="h-4 w-4" />
               Download everything
@@ -253,7 +253,7 @@ export function ImportExportSettings() {
                 variant="outline"
                 disabled={isAccountImporting}
                 onClick={() => accountFileRef.current?.click()}
-                className="font-mono text-[11px] uppercase tracking-[0.08em]"
+                className="font-medium text-[11px] uppercase tracking-[0.08em]"
               >
                 {isAccountImporting ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -316,7 +316,7 @@ export function ImportExportSettings() {
                 variant="destructive"
                 disabled={isErasing || eraseConfirm !== "erase my data"}
                 onClick={() => void handleErase()}
-                className="font-mono text-[11px] uppercase tracking-[0.08em]"
+                className="font-medium text-[11px] uppercase tracking-[0.08em]"
               >
                 {isErasing ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -330,7 +330,7 @@ export function ImportExportSettings() {
                   setEraseOpen(false);
                   setEraseConfirm("");
                 }}
-                className="font-mono text-[11px] uppercase tracking-[0.08em]"
+                className="font-medium text-[11px] uppercase tracking-[0.08em]"
               >
                 Cancel
               </Button>
@@ -339,7 +339,7 @@ export function ImportExportSettings() {
             <Button
               variant="destructive"
               onClick={() => setEraseOpen(true)}
-              className="font-mono text-[11px] uppercase tracking-[0.08em]"
+              className="font-medium text-[11px] uppercase tracking-[0.08em]"
             >
               Erase my data
             </Button>

@@ -52,7 +52,7 @@ export function SigwaldStatus() {
     // Left of the page's actions and right-aligned, taking the room that's
     // free: counts that arrive or change never shove a control, and where the
     // bar is short they give way before a page's own controls do.
-    <div className="hidden w-0 flex-1 items-center justify-end gap-x-1.5 overflow-hidden font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground tabular lg:flex">
+    <div className="hidden w-0 flex-1 items-center justify-end gap-x-1.5 overflow-hidden text-xs uppercase tracking-[0.04em] text-muted-foreground tabular-nums lg:flex">
       {status === "error" ? (
         <span>Queue unavailable</span>
       ) : status === "ready" ? (

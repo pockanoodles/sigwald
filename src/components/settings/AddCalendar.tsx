@@ -28,7 +28,7 @@ export interface AddCalendarProps {
 }
 
 const TILE_CLASS =
-  "font-mono text-[11px] uppercase tracking-[0.08em]";
+  "font-medium text-[11px] uppercase tracking-[0.08em]";
 
 function activateProvider(
   provider: CalendarProvider,

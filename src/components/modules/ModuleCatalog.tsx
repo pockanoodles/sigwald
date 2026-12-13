@@ -5,34 +5,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
-import { HiSearch } from "react-icons/hi";
 import { toast } from "sonner";
 
-import {
-  FilterStrip,
-  HEAD,
-  ROW,
-  SheetLayout,
-  StripCount,
-  StripToggle,
-  cellClass,
-  gutterClass,
-  sheetKeyHandler,
-  titleCellClass,
-  useScrollActiveIntoView,
-} from "@/components/sheet/sheet";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 
-import { cn } from "@/lib/utils";
+import { ModuleGrid, StageTag } from "./ModuleGrid";
+import { type ModulesView, readView, writeView } from "./grid-logic";
 
 import { MODULES, isModuleId, isOffered } from "@/modules";
 import { CLIENT_MODULES } from "@/modules/client";
@@ -41,22 +20,15 @@ import type {
   ModuleId,
   ModuleManifest,
   ModuleShelf,
-  ModuleStage,
 } from "@/modules/types";
 
 import { useModulesStore } from "@/store/modules";
 
 /**
- * The marketplace: every module this build ships, as a datasheet, with the
- * selected one shown whole in the reading pane — the same grammar as every
- * other sheet (components/sheet), where a cell truncates and the pane
- * doesn't. The strip above it searches (a name, a service, who it's for),
- * picks a shelf, and narrows to what's on.
- *
- * Rows stay in catalog order whatever is on, so turning one on never moves
- * the row under your pointer, and each keeps its catalog number when the
- * strip hides others, the way a filtered spreadsheet keeps its row numbers.
- * The rail order is set from the pane.
+ * The marketplace: every module this build ships, as cards (the default) or
+ * as a list, under one header, banner and row of shelf chips. Either way a
+ * module opens whole in a dialog. The shelf and the open module live in the
+ * URL (`?shelf=money`, `?module=courses`), so other pages can link here.
  */
 export function ModuleCatalog() {
   const router = useRouter();
@@ -65,15 +37,23 @@ export function ModuleCatalog() {
   const states = useModulesStore((s) => s.states);
   const known = useModulesStore((s) => s.known);
   const load = useModulesStore((s) => s.load);
-  const [query, setQuery] = useState("");
-  const [onlyOn, setOnlyOn] = useState(false);
+  // The grid is the default; a remembered choice is read after mount so the
+  // server and first client render agree.
+  const [view, setView] = useState<ModulesView>("grid");
+  useEffect(() => {
+    setView(readView(window.localStorage));
+  }, []);
+  const changeView = (v: ModulesView) => {
+    setView(v);
+    writeView(window.localStorage, v);
+  };
 
   useEffect(() => {
     void load({ force: true });
   }, [load]);
 
   // What this person is offered: everything but the parked modules they've
-  // never used. Numbered in that order, so the column has no gaps.
+  // never used.
   const offered = useMemo(
     () =>
       MODULES.filter((m) =>
@@ -84,45 +64,25 @@ export function ModuleCatalog() {
       ),
     [states]
   );
-  const shelves = useMemo(
-    () =>
-      SHELVES.map((s) => ({
-        ...s,
-        count: offered.filter((m) => m.shelf === s.id).length,
-      })).filter((s) => s.count > 0),
-    [offered]
-  );
 
   const shelfParam = searchParams.get("shelf");
-  const shelf = shelves.some((s) => s.id === shelfParam)
-    ? (shelfParam as ModuleShelf)
-    : null;
+  const shelf =
+    SHELVES.some((s) => s.id === shelfParam) &&
+    offered.some((m) => m.shelf === shelfParam)
+      ? (shelfParam as ModuleShelf)
+      : null;
+  const moduleParam = searchParams.get("module");
+  const openId =
+    moduleParam &&
+    isModuleId(moduleParam) &&
+    offered.some((m) => m.id === moduleParam)
+      ? moduleParam
+      : null;
 
   const isOn = useCallback(
     (id: ModuleId) => known && states.some((s) => s.id === id && s.on),
     [known, states]
   );
-
-  const rows = useMemo(() => {
-    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    return offered
-      .map((m, i) => ({ module: m, number: i + 1 }))
-      .filter(
-        ({ module: m }) =>
-          (!shelf || m.shelf === shelf) &&
-          (!onlyOn || isOn(m.id)) &&
-          words.every((w) => searchText(m).includes(w))
-      );
-  }, [offered, query, shelf, onlyOn, isOn]);
-
-  const param = searchParams.get("module");
-  // A link to a module that isn't offered (a parked one) opens the first row.
-  const selectedId: ModuleId =
-    param && isModuleId(param) && offered.some((m) => m.id === param)
-      ? param
-      : (rows[0]?.module.id ?? offered[0].id);
-  const selected = offered.find((m) => m.id === selectedId) ?? offered[0];
-  const activeIndex = rows.findIndex((r) => r.module.id === selectedId);
 
   const setParams = useCallback(
     (change: Record<string, string | null>) => {
@@ -131,245 +91,31 @@ export function ModuleCatalog() {
         if (value === null) next.delete(key);
         else next.set(key, value);
       }
-      router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+      const query = next.toString();
+      router.replace(query ? `${pathname}?${query}` : pathname, {
+        scroll: false,
+      });
     },
     [pathname, router, searchParams]
   );
 
-  const select = useCallback(
-    (id: ModuleId) => setParams({ module: id }),
-    [setParams]
-  );
-
-  useScrollActiveIntoView([selectedId]);
-  const onKeyDown = sheetKeyHandler({
-    count: rows.length,
-    active: activeIndex,
-    isSelectable: () => true,
-    select: (i) => select(rows[i].module.id),
-  });
-
-  const onCount = MODULES.filter((m) => isOn(m.id)).length;
-
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <FilterStrip>
-        <div className="relative">
-          <HiSearch className="pointer-events-none absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Find a module, a service, who it's for…"
-            aria-label="Search modules"
-            className="h-8 w-48 pl-8 sm:w-72"
-          />
-        </div>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              className={cn(
-                "flex h-8 flex-none items-center gap-1.5 border border-border px-2 font-mono text-xs uppercase tracking-wide transition-colors duration-150",
-                shelf
-                  ? "bg-foreground text-background"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {shelf ? shelfName(shelf) : "Every shelf"}
-              <span aria-hidden>▾</span>
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-56">
-            <DropdownMenuRadioGroup
-              value={shelf ?? "all"}
-              onValueChange={(v) =>
-                setParams({ shelf: v === "all" ? null : v })
-              }
-            >
-              <DropdownMenuRadioItem value="all">
-                Every shelf
-              </DropdownMenuRadioItem>
-              <DropdownMenuSeparator />
-              {shelves.map((s) => (
-                <DropdownMenuRadioItem key={s.id} value={s.id}>
-                  <span className="flex-1">{s.name}</span>
-                  <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
-                    {s.count}
-                  </span>
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <StripToggle
-          pressed={onlyOn}
-          onClick={() => setOnlyOn((v) => !v)}
-          title="Only the modules you have on"
-        >
-          On
-        </StripToggle>
-        <StripCount>
-          {rows.length === offered.length
-            ? `${offered.length} modules`
-            : `${rows.length} of ${offered.length}`}
-          {known ? ` · ${onCount} on` : ""}
-        </StripCount>
-      </FilterStrip>
-      <SheetLayout
-        label="Modules"
-        onKeyDown={(e) => void onKeyDown(e)}
-        sheet={
-          <>
-            <table className="min-w-full table-fixed border-separate border-spacing-0 text-[13px]">
-              <colgroup>
-                <col style={{ width: 44 }} />
-                <col style={{ width: 140 }} />
-                <col style={{ width: 112 }} />
-                <col />
-                <col style={{ width: 150 }} />
-                <col style={{ width: 64 }} />
-              </colgroup>
-              <thead>
-                <tr>
-                  {[
-                    "#",
-                    "Module",
-                    "Shelf",
-                    "Adds",
-                    "Sends data to",
-                    "State",
-                  ].map((label, i) => (
-                    <th
-                      key={label}
-                      scope="col"
-                      className={cn(ROW, HEAD, i === 0 && "text-right")}
-                    >
-                      {label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map(({ module: m, number }) => (
-                  <CatalogRow
-                    key={m.id}
-                    index={number}
-                    module={m}
-                    on={isOn(m.id)}
-                    known={known}
-                    active={m.id === selectedId}
-                    onSelect={() => select(m.id)}
-                  />
-                ))}
-                {rows.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={6}
-                      className="px-3 py-6 text-sm text-muted-foreground"
-                    >
-                      No module matches. Try a service&apos;s name, or what you
-                      do (&ldquo;podcast&rdquo;, &ldquo;support&rdquo;).
-                    </td>
-                  </tr>
-                ) : null}
-              </tbody>
-            </table>
-            <p className="max-w-2xl px-3 py-4 text-xs leading-relaxed text-muted-foreground">
-              Focus, Calendar and Tasks are always there. Modules add to
-              them, and you can turn one off at any time: it leaves the rail and
-              stops working, and nothing it stored is deleted. Modules that read
-              another service only read it: none can change anything there.
-            </p>
-          </>
-        }
-        pane={
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            <ModulePane
-              module={selected}
-              on={isOn(selected.id)}
-              known={known}
-            />
-          </div>
-        }
-      />
-    </div>
+    <ModuleGrid
+      offered={offered}
+      isOn={isOn}
+      known={known}
+      view={view}
+      onViewChange={changeView}
+      shelf={shelf}
+      onShelfChange={(next) => setParams({ shelf: next })}
+      openId={openId}
+      onOpenChange={(id) => setParams({ module: id })}
+      renderPane={(m) => <ModulePane module={m} on={isOn(m.id)} known={known} />}
+      renderState={(m) => <StateMark module={m} on={isOn(m.id)} />}
+    />
   );
 }
 
-/** What the strip's search reads: name, summary, shelf, audience, service. */
-function searchText(m: ModuleManifest): string {
-  return [
-    m.name,
-    m.summary,
-    shelfName(m.shelf),
-    ...m.madeFor,
-    m.connect?.service?.name ?? "",
-    ...(m.page?.keywords ?? []),
-  ]
-    .join(" ")
-    .toLowerCase();
-}
-
-function CatalogRow({
-  index,
-  module: m,
-  on,
-  known,
-  active,
-  onSelect,
-}: {
-  index: number;
-  module: ModuleManifest;
-  on: boolean;
-  known: boolean;
-  active: boolean;
-  onSelect: () => void;
-}) {
-  const cell = cellClass(active);
-  return (
-    <tr
-      onClick={onSelect}
-      aria-selected={active}
-      data-active-row={active || undefined}
-      className="group cursor-default"
-    >
-      <td className={gutterClass(active)}>{index}</td>
-      <td
-        className={cn(
-          cell,
-          titleCellClass(active),
-          "font-medium text-foreground"
-        )}
-      >
-        {m.name}
-        <StageTag stage={m.stage} className="ml-2" />
-      </td>
-      <td className={cn(cell, "text-muted-foreground")}>
-        {shelfName(m.shelf)}
-      </td>
-      <td className={cn(cell, "text-muted-foreground")}>{m.adds[0]}</td>
-      <td className={cn(cell, "text-muted-foreground")}>
-        {m.egress.length > 0
-          ? m.egress.map((e) => e.to).join(", ")
-          : "Nothing leaves Sigwald"}
-      </td>
-      <td className={cell}>
-        {known ? (
-          <span
-            className={cn(
-              "er-bracketed font-mono text-[11px] uppercase tracking-[0.08em]",
-              on ? "text-foreground" : "text-muted-foreground"
-            )}
-          >
-            {on ? "On" : "Off"}
-          </span>
-        ) : null}
-      </td>
-    </tr>
-  );
-}
-
-/** What a module makes, in a few words: "tasks and numbers". */
 function makesText(m: ModuleManifest): string | null {
   const makes = m.connect?.makes;
   if (!makes?.length) return null;
@@ -417,7 +163,7 @@ function ModulePane({
   return (
     <div className="space-y-6 p-5">
       <div className="space-y-2">
-        <h2 className="er-display flex items-baseline gap-2.5 text-lg text-foreground">
+        <h2 className="flex items-baseline gap-2.5 text-lg font-semibold text-foreground">
           {m.name}
           <StageTag stage={m.stage} />
         </h2>
@@ -522,7 +268,7 @@ function ModulePane({
       {on && inRail && railIndex >= 0 && onIds.length > 1 ? (
         <PaneSection label="Place in the rail">
           <div className="flex items-center gap-3">
-            <span className="font-mono text-xs tabular-nums text-muted-foreground">
+            <span className="er-num text-xs text-muted-foreground">
               {railIndex + 1} of {onIds.length}
             </span>
             <Button
@@ -575,43 +321,25 @@ function ModulePane({
   );
 }
 
-const STAGE_TAGS = {
-  beta: {
-    label: "Beta",
-    title: "In beta: it works, but what it does may still change",
-  },
-  parked: {
-    label: "Parked",
-    title:
-      "Parked: it keeps working for you, but it isn't offered to anyone new",
-  },
-} as const;
-
 /**
- * A module that's in beta or parked. Faint stencil caps beside the name, not
- * a coloured badge: it's a note about the module, not a status to act on, so
- * it stays out of the rust and out of the State column. Ready modules carry
- * none.
+ * Whether a module is on, in the list's State column: the switch itself, so a
+ * row turns a module on or off in place (Kaito's pick, 2026-12-13, over the
+ * bracketed mono [ ON ] and a dot with the word).
  */
-function StageTag({
-  stage,
-  className,
-}: {
-  stage: ModuleStage;
-  className?: string;
-}) {
-  if (stage === "ready") return null;
-  const tag = STAGE_TAGS[stage];
+function StateMark({ module: m, on }: { module: ModuleManifest; on: boolean }) {
+  const setOn = useModulesStore((s) => s.setOn);
   return (
-    <span
-      title={tag.title}
-      className={cn(
-        "font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-ink-faint",
-        className
-      )}
-    >
-      {tag.label}
-    </span>
+    <Switch
+      checked={on}
+      aria-label={`${m.name} ${on ? "on" : "off"}`}
+      onClick={(e) => e.stopPropagation()}
+      onCheckedChange={async (next) => {
+        const ok = await setOn(m.id, next);
+        if (!ok) {
+          toast.error(`Couldn't turn ${m.name} ${next ? "on" : "off"}. Try again.`);
+        }
+      }}
+    />
   );
 }
 

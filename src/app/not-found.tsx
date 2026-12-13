@@ -4,8 +4,6 @@ import { useEffect, useState } from "react";
 
 import Link from "next/link";
 
-import { inter } from "@/lib/fonts";
-
 import "../app/globals.css";
 
 export default function NotFound() {
@@ -31,7 +29,7 @@ export default function NotFound() {
           content="The page you're looking for doesn't exist or has been moved."
         />
       </head>
-      <body className={inter.className} suppressHydrationWarning>
+      <body suppressHydrationWarning>
         <div className="flex min-h-screen flex-col items-center justify-center p-4 text-center">
           <h1 className="mb-4 text-4xl font-bold">404 - Page Not Found</h1>
           <p className="mb-6">

@@ -145,7 +145,7 @@ export default function SettingsPage() {
     if (adminOnlyTabs.includes(activeTab) && !isAdmin) {
       return (
         <div className="flex flex-col items-start justify-center space-y-2 py-10">
-          <h2 className="er-display text-[13px] tracking-[0.12em] text-foreground">
+          <h2 className="er-label text-foreground">
             Admin access required
           </h2>
           <p className="text-[13px] text-muted-foreground">
@@ -196,7 +196,7 @@ export default function SettingsPage() {
     <div className="mx-auto flex h-full min-h-0 w-full max-w-[72rem] flex-col px-4 py-6 md:px-8 md:py-8">
       <header className="mb-6 flex-none space-y-1.5 md:mb-8">
         <p className="er-label">Preferences</p>
-        <h1 className="er-display text-[clamp(1.25rem,2vw,1.5rem)] tracking-[0.08em] text-foreground">
+        <h1 className="er-title text-[clamp(1.25rem,2vw,1.5rem)] text-foreground">
           Settings
         </h1>
         <p className="max-w-prose text-[13px] leading-relaxed text-muted-foreground">

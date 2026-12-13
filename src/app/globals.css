@@ -8,12 +8,6 @@
   * {
     @apply border-border;
   }
-  /* Chivo Mono's regular weight is a hairline at label sizes (10–12px), so
-     mono text is set at medium unless a utility says otherwise. `:where`
-     keeps this at zero specificity, so `font-semibold` and the like win. */
-  :where(.font-mono) {
-    font-weight: 500;
-  }
   /* One keyboard focus ring for everything that doesn't draw its own: the
      same ring token the buttons use, in place of the browser's blue (which
      showed on a sidebar link after a shortcut moved focus there). A
@@ -130,7 +124,7 @@
   background: transparent;
 }
 .fc .fc-col-header-cell-cushion {
-  @apply block w-full px-2 py-2 text-right font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground;
+  @apply block w-full px-2 py-2 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground;
 }
 
 /* Day cells. Dropping the 150px floor is what lets `expandRows` size six equal
@@ -153,7 +147,7 @@
    number is right-aligned without any help — don't add `justify-*` here, it
    flips against the reversed axis and drags the number to the left.) */
 .fc .fc-daygrid-day-number {
-  @apply px-2 py-1 font-mono text-[12px] font-medium tabular-nums text-foreground;
+  @apply er-num px-2 py-1 text-[12px] font-medium text-foreground;
 }
 .fc .fc-day-other .fc-daygrid-day-number {
   @apply font-normal text-muted-foreground;
@@ -218,11 +212,27 @@
 }
 .fc .fc-timegrid-slot-label-cushion,
 .fc .fc-timegrid-axis-cushion {
-  @apply font-mono text-[12px] font-medium tabular-nums text-muted-foreground;
+  @apply er-num text-[12px] font-medium text-muted-foreground;
 }
 .fc .fc-timegrid-slot-label,
 .fc .fc-timegrid-axis-frame {
   background-color: var(--er-bg);
+}
+/* Time-grid blocks sit flush in their column, a hairline off each line, the
+   same on both sides (FullCalendar's default is 2px left, 2.5% right). The
+   block paints itself as a plate (CalendarEventContent), so FullCalendar's
+   fill, border and the ring it draws between overlapping blocks are cleared;
+   `!important` because it sets the colours inline. */
+.fc .fc-timegrid-col-events {
+  margin: 0 1px;
+}
+.fc .fc-v-event {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.fc .fc-v-event .fc-event-main {
+  padding: 0;
 }
 .fc .fc-timegrid-now-indicator-line,
 .fc .fc-timegrid-now-indicator-arrow {
@@ -412,7 +422,7 @@
   @apply border-l border-border pl-3 text-muted-foreground;
 }
 .canvas-html :is(pre, code) {
-  @apply font-mono text-[13px];
+  @apply er-code text-[13px];
 }
 .canvas-html pre {
   @apply overflow-x-auto bg-muted p-3;
@@ -473,6 +483,20 @@
   .er-plate-sm {
     --cut: 3.5px;
   }
+  /* The plate's cut on something small that draws its own fill or border (a
+     calendar's colour swatch), as a clip. Only for marks that never take
+     focus: a clip would cut a focus ring too. */
+  .er-cut {
+    --cut: 3px;
+    clip-path: polygon(
+      var(--cut) 0,
+      100% 0,
+      100% calc(100% - var(--cut)),
+      calc(100% - var(--cut)) 100%,
+      0 100%,
+      0 var(--cut)
+    );
+  }
 
   /* Four corner brackets: the registration marks around a crate stencil.
      The secondary control, and the frame for anything selectable. */
@@ -528,21 +552,49 @@
     border-bottom: 1px solid currentColor;
   }
 
-  /* Type roles. Michroma is wide and has one weight, so it is set in caps,
-     small, and only for titles and readouts. Chivo Mono prints the labels. */
-  .er-display {
-    font-family: theme(fontFamily.display);
+  /* Type roles (brand/tokens.css names the families). Components reach a
+     face only through these classes; everything else is the body's sans.
+     font-roles.test.ts fails on a family set anywhere else. */
+
+  /* A page title. Michroma is wide and has one weight, so it is set in caps,
+     small, and nowhere but a page's title. */
+  .er-title {
+    font-family: var(--er-font-display);
     font-weight: 400;
     text-transform: uppercase;
     letter-spacing: 0.02em;
     line-height: 1.08;
   }
+  /* The Stats page's big readouts (level, XP, stat codes): the one page where
+     the display face may set more than the title. */
+  .er-readout {
+    font-family: var(--er-font-display);
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    line-height: 1.08;
+  }
+  /* Figures: times, dates, counts, scores, row numbers. Chivo Mono's regular
+     weight is a hairline at 11–12px, so it is set at medium; `:where` keeps
+     that at zero specificity, so `font-semibold` and the like still win. */
+  .er-num {
+    font-family: var(--er-font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  /* Code: API tokens, URLs, IDs, anything typed back exactly as shown. */
+  .er-code {
+    font-family: var(--er-font-mono);
+  }
+  :where(.er-num, .er-code) {
+    font-weight: 500;
+  }
+  /* A small caps label: section heads, column heads, chips, tags. Sans, so a
+     label reads as a word and only a figure looks printed. */
   .er-label {
-    font-family: theme(fontFamily.mono);
     font-size: 11px;
     line-height: 1.2;
     font-weight: 600;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--er-muted);
   }

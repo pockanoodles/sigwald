@@ -130,7 +130,7 @@ export function BackupSettings() {
           variant="outline"
           onClick={() => void backUpNow()}
           disabled={working || restarting}
-          className="font-mono text-[11px] uppercase tracking-[0.08em]"
+          className="font-medium text-[11px] uppercase tracking-[0.08em]"
         >
           {working && !confirming ? "Backing up…" : "Back up now"}
         </Button>
@@ -157,7 +157,7 @@ export function BackupSettings() {
                   <p className="text-sm text-foreground">
                     {format(new Date(backup.createdAt), "EEE, MMM d · h:mm a")}
                   </p>
-                  <p className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                  <p className="er-num text-[11px] text-muted-foreground">
                     {KIND_LABEL[backup.kind]} · {size(backup.bytes)}
                   </p>
                 </div>
@@ -168,7 +168,7 @@ export function BackupSettings() {
                       variant="destructive"
                       onClick={() => void restore(backup.name)}
                       disabled={working}
-                      className="font-mono text-[11px] uppercase tracking-[0.08em]"
+                      className="font-medium text-[11px] uppercase tracking-[0.08em]"
                     >
                       Restart into it
                     </Button>
@@ -177,7 +177,7 @@ export function BackupSettings() {
                       variant="quiet"
                       onClick={() => setConfirming(null)}
                       disabled={working}
-                      className="font-mono text-[11px] uppercase tracking-[0.08em]"
+                      className="font-medium text-[11px] uppercase tracking-[0.08em]"
                     >
                       Cancel
                     </Button>
@@ -188,7 +188,7 @@ export function BackupSettings() {
                     variant="outline"
                     onClick={() => setConfirming(backup.name)}
                     disabled={working}
-                    className="flex-none font-mono text-[11px] uppercase tracking-[0.08em]"
+                    className="flex-none font-medium text-[11px] uppercase tracking-[0.08em]"
                   >
                     Restore
                   </Button>
@@ -201,7 +201,7 @@ export function BackupSettings() {
                   size="sm"
                   variant="quiet"
                   onClick={() => setShowAll(true)}
-                  className="font-mono text-[11px] uppercase tracking-[0.08em]"
+                  className="font-medium text-[11px] uppercase tracking-[0.08em]"
                 >
                   Show all {backups.length}
                 </Button>

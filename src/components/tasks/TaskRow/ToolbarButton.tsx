@@ -13,7 +13,7 @@ export function ToolbarButton({
     <button
       type="button"
       className={cn(
-        "inline-flex h-11 min-w-11 items-center gap-1.5 px-2 font-mono text-[11px] uppercase tracking-[0.0875em] transition-colors duration-150",
+        "inline-flex h-11 min-w-11 items-center gap-1.5 px-2 font-medium text-[11px] uppercase tracking-[0.0875em] transition-colors duration-150",
         active
           ? "text-foreground"
           : "text-muted-foreground hover:text-foreground",

@@ -577,7 +577,7 @@ export function TaskModal({
             <button
               type="button"
               onClick={() => setShowAdvanced(true)}
-              className="er-slash font-mono text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground transition-colors hover:text-foreground sm:hidden"
+              className="er-slash text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground transition-colors hover:text-foreground sm:hidden"
             >
               More options (notes, schedule, tags, repeat)
             </button>

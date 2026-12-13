@@ -31,7 +31,7 @@ const EXPIRY: { days: 30 | 90 | 365 | null; label: string }[] = [
   { days: 365, label: "1 year" },
 ];
 
-const SMALL_CAPS = "font-mono text-[11px] uppercase tracking-[0.08em]";
+const SMALL_CAPS = "font-medium text-[11px] uppercase tracking-[0.08em]";
 
 function used(item: TokenItem): string {
   return item.lastUsedAt
@@ -161,7 +161,7 @@ export function ApiTokenSettings() {
               readOnly
               value={made}
               onFocus={(e) => e.currentTarget.select()}
-              className="font-mono text-xs"
+              className="er-code text-xs"
               aria-label="Your new token"
             />
             <div className="flex gap-2">
@@ -203,7 +203,7 @@ export function ApiTokenSettings() {
                     className="mt-0.5"
                   />
                   <span className="min-w-0">
-                    <span className="block font-mono text-xs text-foreground">
+                    <span className="block er-code text-xs text-foreground">
                       {scope}
                     </span>
                     <span className="block text-[13px] text-muted-foreground">
@@ -223,7 +223,7 @@ export function ApiTokenSettings() {
                     onClick={() => setDays(e.days)}
                     aria-pressed={days === e.days}
                     className={cn(
-                      "h-8 border border-border px-3 font-mono text-xs uppercase tracking-wide transition-colors duration-150",
+                      "h-8 border border-border px-3 font-medium text-xs uppercase tracking-wide transition-colors duration-150",
                       days === e.days
                         ? "bg-foreground text-background"
                         : "text-muted-foreground hover:text-foreground"
@@ -265,10 +265,10 @@ export function ApiTokenSettings() {
                 >
                   <div className="min-w-0 space-y-0.5">
                     <p className="text-sm text-foreground">{item.name}</p>
-                    <p className="font-mono text-[11px] text-muted-foreground">
+                    <p className="er-code text-[11px] text-muted-foreground">
                       {item.prefix}… · {item.scopes.join(" ")}
                     </p>
-                    <p className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                    <p className="er-num text-[11px] text-muted-foreground">
                       {used(item)}
                       {ends ? ` · ${ends}` : ""}
                     </p>

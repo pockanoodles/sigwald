@@ -38,7 +38,7 @@ export function XpLog({ data }: { data: LadderPayload }) {
           <button
             type="button"
             onClick={() => selectStat(null)}
-            className="er-slash ml-auto px-2 font-mono text-xs uppercase tracking-wide text-muted-foreground transition-colors duration-150 hover:text-foreground"
+            className="er-slash ml-auto px-2 font-medium text-xs uppercase tracking-wide text-muted-foreground transition-colors duration-150 hover:text-foreground"
           >
             Show all
           </button>
@@ -73,10 +73,10 @@ export function XpLog({ data }: { data: LadderPayload }) {
                 key={`${event.kind}:${event.id}`}
                 className="grid min-h-[30px] grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-border/60 px-4 text-[13px]"
               >
-                <span className="font-mono text-[11px] tabular-nums text-muted-foreground">{shortDay(event.day)}</span>
+                <span className="er-num text-[11px] text-muted-foreground">{shortDay(event.day)}</span>
                 <span className="flex min-w-0 items-center gap-2">
                   {event.kind === "boss" ? (
-                    <span className="er-bracketed flex-none font-mono text-[11px] uppercase tracking-wide text-foreground">
+                    <span className="er-bracketed flex-none font-medium text-[11px] uppercase tracking-wide text-foreground">
                       Boss
                     </span>
                   ) : null}
@@ -84,17 +84,17 @@ export function XpLog({ data }: { data: LadderPayload }) {
                     {event.title}
                   </span>
                   {event.course ? (
-                    <span className="hidden flex-none font-mono text-[11px] uppercase tracking-wide text-muted-foreground sm:inline">
+                    <span className="hidden flex-none font-medium text-[11px] uppercase tracking-wide text-muted-foreground sm:inline">
                       {event.course}
                     </span>
                   ) : null}
                   {event.proof ? (
-                    <span className="hidden flex-none font-mono text-[11px] uppercase tracking-wide text-muted-foreground sm:inline">
+                    <span className="hidden flex-none font-medium text-[11px] uppercase tracking-wide text-muted-foreground sm:inline">
                       {event.proof}
                     </span>
                   ) : null}
                 </span>
-                <span className="flex flex-none items-center gap-2 font-mono text-[11px] tabular-nums">
+                <span className="flex flex-none items-center gap-2 er-num text-[11px]">
                   {split.length ? (
                     split.map((key) => (
                       <span key={key} className={cn(stat && stat !== key && "opacity-50")}>

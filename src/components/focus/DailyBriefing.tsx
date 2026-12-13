@@ -36,7 +36,7 @@ export function DailyBriefing({ data, onContinue }: DailyBriefingProps) {
                 key={r.label}
                 className="border-r border-border py-4 pl-4 last:border-r-0 first:pl-0"
               >
-                <dd className="er-display text-[34px] leading-none tabular">
+                <dd className="er-num text-[34px] leading-none">
                   {r.value}
                 </dd>
                 <dt className="er-label mt-2">{r.label}</dt>
@@ -44,7 +44,7 @@ export function DailyBriefing({ data, onContinue }: DailyBriefingProps) {
             ))}
           </dl>
           {data.dangerZoneTasks.length > 0 ? (
-            <p className="er-bracketed font-mono text-xs font-semibold uppercase tracking-[0.1em] text-destructive">
+            <p className="er-bracketed text-xs font-semibold uppercase tracking-[0.1em] text-destructive">
               {plural(
                 data.dangerZoneTasks.length,
                 "task in danger",
@@ -61,7 +61,7 @@ export function DailyBriefing({ data, onContinue }: DailyBriefingProps) {
               key={dt.id}
               className="border border-destructive/40 bg-destructive/10 p-4"
             >
-              <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.1em] text-destructive">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-destructive">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 <span className="er-bracketed">Danger</span>
               </div>
@@ -69,7 +69,7 @@ export function DailyBriefing({ data, onContinue }: DailyBriefingProps) {
                 {dt.courseName ? `${dt.courseName} · ` : ""}
                 {dt.title}
               </p>
-              <p className="mt-1 font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
+              <p className="mt-1 font-medium text-xs uppercase tracking-[0.04em] text-muted-foreground">
                 {dt.countdownHuman}
                 {dt.gradeWeightPercent != null
                   ? ` · ${dt.gradeWeightPercent}% of final grade`
@@ -94,7 +94,7 @@ export function DailyBriefing({ data, onContinue }: DailyBriefingProps) {
                   key={c.start}
                   className="grid grid-cols-[9rem_minmax(0,1fr)] gap-3 border-b border-border py-2 text-sm"
                 >
-                  <span className="font-mono text-xs tabular text-muted-foreground">
+                  <span className="er-num text-xs text-muted-foreground">
                     {c.time}
                   </span>
                   <span className="truncate">
@@ -113,7 +113,7 @@ export function DailyBriefing({ data, onContinue }: DailyBriefingProps) {
         ) : null}
 
         {data.freeHoursToday != null || data.nextEvent ? (
-          <section className="space-y-1 font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
+          <section className="space-y-1 font-medium text-xs uppercase tracking-[0.04em] text-muted-foreground">
             {data.freeHoursToday != null ? (
               <p>Free time today · about {data.freeHoursToday} h</p>
             ) : null}
@@ -142,14 +142,14 @@ export function DailyBriefing({ data, onContinue }: DailyBriefingProps) {
                   <span
                     className={
                       i === 0
-                        ? "font-mono text-xs text-rust-text"
-                        : "font-mono text-xs text-muted-foreground"
+                        ? "text-xs text-rust-text"
+                        : "text-xs text-muted-foreground"
                     }
                   >
                     {String(i + 1).padStart(2, "0")}
                   </span>
                   <span className="truncate font-medium">{t.title}</span>
-                  <span className="font-mono text-xs uppercase text-muted-foreground tabular">
+                  <span className="er-num text-xs uppercase text-muted-foreground">
                     {t.estimatedDuration}m
                     {t.gradeWeightPercent != null
                       ? ` · ${t.gradeWeightPercent}%`
@@ -164,7 +164,7 @@ export function DailyBriefing({ data, onContinue }: DailyBriefingProps) {
           </ol>
         </section>
 
-        <section className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
+        <section className="font-medium text-xs uppercase tracking-[0.04em] text-muted-foreground">
           <p>
             Done today · {plural(data.tasksCompletedToday, "task", "tasks")}
           </p>

@@ -280,7 +280,7 @@ export function PeriodPane({
 
   return (
     <div className="space-y-3 p-5">
-      <h2 className="er-display text-lg text-foreground">{job.name}</h2>
+      <h2 className="font-semibold text-lg text-foreground">{job.name}</h2>
       {failed ? (
         <p className="text-sm text-destructive">
           The shifts couldn&apos;t load. Try again in a moment.

@@ -57,7 +57,7 @@ function Identity({ data }: { data: LadderPayload }) {
       <p className="er-label">
         Hex {hex.index} of 6 · {hex.year}
       </p>
-      <h1 className="er-display mt-1.5 truncate text-[clamp(1.125rem,2.4vw,1.75rem)] tracking-[0.04em] text-foreground">
+      <h1 className="er-title mt-1.5 truncate text-[clamp(1.125rem,2.4vw,1.75rem)] text-foreground">
         {hex.months}
       </h1>
       <p className="mt-1 truncate text-[13px] text-muted-foreground" title={hex.theme || undefined}>
@@ -79,7 +79,7 @@ function Identity({ data }: { data: LadderPayload }) {
                 key={key}
                 title={STAT_NAMES[key]}
                 className={cn(
-                  "er-plate er-plate-sm flex h-6 items-center px-2 font-mono text-[11px] font-semibold uppercase tracking-[0.08em]",
+                  "er-plate er-plate-sm flex h-6 items-center px-2 text-[11px] font-semibold uppercase tracking-[0.08em]",
                   hex.inheritedFrom ? "text-foreground [--plate:var(--er-surface)]" : "text-background [--plate:var(--er-ink)]"
                 )}
               >
@@ -94,7 +94,7 @@ function Identity({ data }: { data: LadderPayload }) {
               <button
                 type="button"
                 onClick={() => setBuildOpen(true)}
-                className="er-slash ml-2 font-mono text-xs uppercase tracking-wide text-muted-foreground transition-colors duration-150 hover:text-foreground"
+                className="er-slash ml-2 font-medium text-xs uppercase tracking-wide text-muted-foreground transition-colors duration-150 hover:text-foreground"
               >
                 Choose
               </button>
@@ -136,13 +136,13 @@ function YearRail({ data, density }: { data: LadderPayload; density: TrackDensit
               >
                 <span
                   className={cn(
-                    "min-w-0 truncate font-mono text-[11px] uppercase tracking-[0.1em] transition-opacity duration-ui ease-field",
+                    "min-w-0 truncate font-medium text-[11px] uppercase tracking-[0.1em] transition-opacity duration-ui ease-field",
                     shown ? "text-foreground" : "text-muted-foreground"
                   )}
                 >
                   {showMonths ? h.months : h.index}
                 </span>
-                <span className="flex flex-none items-center gap-1 font-mono text-[11px] tabular-nums text-foreground sm:gap-1.5">
+                <span className="flex flex-none items-center gap-1 er-num text-[11px] text-foreground sm:gap-1.5">
                   <span
                     className={cn(
                       "transition-opacity duration-ui ease-field",
@@ -220,7 +220,7 @@ function HexTrack({ data }: { data: LadderPayload }) {
           i === 0 || d.day.endsWith("-01") ? (
             <span
               key={d.day}
-              className="truncate font-mono text-[11px] uppercase leading-none tracking-[0.12em] text-muted-foreground"
+              className="truncate font-medium text-[11px] uppercase leading-none tracking-[0.08em] text-muted-foreground"
               style={{ gridColumn: `${i + 1} / span ${Math.min(4, days.length - i)}` }}
             >
               {monthOf(d.day)}
@@ -312,7 +312,7 @@ function TrackDay({
 
       <span
         className={cn(
-          "relative mt-1 flex h-2.5 w-full justify-center whitespace-nowrap font-mono text-[9px] uppercase leading-none tracking-[0.08em]",
+          "relative mt-1 flex h-2.5 w-full justify-center whitespace-nowrap font-medium text-[9px] uppercase leading-none tracking-[0.08em]",
           "transition-opacity duration-ui ease-field",
           isToday ? "font-semibold text-rust-text" : "overflow-hidden text-muted-foreground"
         )}
@@ -417,10 +417,10 @@ function Readouts({ data }: { data: LadderPayload }) {
         {readouts.map((r) => (
           <div key={r.label} className="min-w-0">
             <dt className="er-label truncate">{r.label}</dt>
-            <dd className="er-display mt-1.5 truncate text-[clamp(1.125rem,2vw,1.375rem)] tabular-nums text-foreground">
+            <dd className="er-readout mt-1.5 truncate text-[clamp(1.125rem,2vw,1.375rem)] tabular-nums text-foreground">
               {r.value}
               {/* Michroma's % is a stylised glyph that reads as "o/o"; the mono one reads as percent. */}
-              {r.unit ? <span className="ml-0.5 font-mono text-[15px]">{r.unit}</span> : null}
+              {r.unit ? <span className="ml-0.5 er-num text-[15px]">{r.unit}</span> : null}
             </dd>
           </div>
         ))}
@@ -452,11 +452,11 @@ function NextBoss({ data }: { data: LadderPayload }) {
           <p className="mt-1 line-clamp-2 text-[13px] font-medium leading-snug text-foreground" title={boss.title}>
             {boss.title}
           </p>
-          <p className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground">
+          <p className="mt-0.5 truncate er-num text-[11px] text-muted-foreground">
             {shortDay(boss.day, today)} · {countdown(today, boss.day)}
             {boss.goalTitle ? ` · ${boss.goalTitle}` : ""}
           </p>
-          <p className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground" title={boss.proof.label}>
+          <p className="mt-0.5 truncate text-[11px] text-muted-foreground" title={boss.proof.label}>
             {settledBy(boss)}
           </p>
         </>

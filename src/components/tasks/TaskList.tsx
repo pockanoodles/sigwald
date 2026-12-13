@@ -210,7 +210,7 @@ export function TaskList({
               {groupedTasks.map((group) => (
                 <section key={group.key}>
                   {group.label ? (
-                    <h2 className="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-background px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.0875em] text-muted-foreground">
+                    <h2 className="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-background px-3 py-1.5 font-medium text-[11px] uppercase tracking-[0.0875em] text-muted-foreground">
                       {group.label}
                       <span>{group.tasks.length}</span>
                     </h2>

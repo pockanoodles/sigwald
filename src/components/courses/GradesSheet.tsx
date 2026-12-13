@@ -159,7 +159,7 @@ function GradeSummary({
                 return (
                   <tr key={c.id} data-active-row={isActive || undefined} onClick={() => onSelect(c.id)} onDoubleClick={() => onOpenCourse(c.id)} className="group cursor-cell">
                     <td className={gutterClass(isActive)}>{i + 1}</td>
-                    <td className={cn(cell, "font-mono text-[11px] text-foreground")}>
+                    <td className={cn(cell, "er-code text-[11px] text-foreground")}>
                       <span className="flex items-center gap-1.5">
                         {unseen ? <UnseenPip /> : null}
                         {courseTab(c)}
@@ -202,14 +202,14 @@ function CourseBreakdown({ course, onOpenCourse }: { course: GradebookCourse; on
         <div className="er-label mb-1.5">{courseTab(course)}</div>
         <h2 className="text-[17px] font-medium leading-snug tracking-[-0.01em] text-foreground">{course.name}</h2>
         <p className="mt-2 flex items-baseline gap-3">
-          <span className="er-display text-[22px] tabular-nums text-foreground">{total?.text ?? "No grades yet"}</span>
+          <span className="er-num text-[22px] text-foreground">{total?.text ?? "No grades yet"}</span>
           {total?.estimated ? <span className="text-[13px] text-muted-foreground">Sigwald&apos;s estimate — Canvas hides this course&apos;s total</span> : null}
           {!total?.estimated && course.finalScore != null ? (
             <span className="text-[13px] tabular-nums text-muted-foreground">{pct(course.finalScore)} with ungraded work as zero</span>
           ) : null}
         </p>
         {onOpenCourse ? (
-          <button type="button" onClick={() => onOpenCourse(course.id)} className="er-slash mt-2 font-mono text-xs uppercase tracking-wide text-muted-foreground transition-colors duration-150 hover:text-foreground">
+          <button type="button" onClick={() => onOpenCourse(course.id)} className="er-slash mt-2 font-medium text-xs uppercase tracking-wide text-muted-foreground transition-colors duration-150 hover:text-foreground">
             Every assignment
           </button>
         ) : null}
@@ -222,7 +222,7 @@ function CourseBreakdown({ course, onOpenCourse }: { course: GradebookCourse; on
             <tbody>
               {course.outlook.map((o) => (
                 <tr key={o.letter} className="border-t border-border">
-                  <td className="w-12 py-1.5 font-mono text-[12px] text-foreground">{o.letter}</td>
+                  <td className="w-12 py-1.5 er-num text-[12px] text-foreground">{o.letter}</td>
                   <td className="w-16 py-1.5 tabular-nums text-muted-foreground">{Math.round(o.cutoff * 10) / 10}%</td>
                   <td
                     className={cn(
@@ -403,7 +403,7 @@ function CourseGrades({
                   return (
                     <tr key={row.key} data-active-row={isActive || undefined} onClick={() => onSelect(row.key)} className="group cursor-cell">
                       <td className={gutterClass(isActive)}>{i + 1}</td>
-                      <td className={cn(cell, "font-mono text-[11px] uppercase tracking-wide text-muted-foreground")}>All</td>
+                      <td className={cn(cell, "font-medium text-[11px] uppercase tracking-wide text-muted-foreground")}>All</td>
                       <td className={cn(cell, titleCellClass(isActive), "text-foreground")}>Overview</td>
                       <td className={cell} />
                       <td className={cn(cell, "text-right tabular-nums text-foreground")}>{total?.text ?? null}</td>
@@ -420,7 +420,7 @@ function CourseGrades({
                       <td colSpan={7} className={BAND}>
                         <span className="flex items-center gap-3 truncate">
                           <span className="truncate text-[12px] font-medium text-foreground">{row.name}</span>
-                          <span className="font-mono text-[11px] tabular-nums text-muted-foreground">{row.meta}</span>
+                          <span className="er-num text-[11px] text-muted-foreground">{row.meta}</span>
                         </span>
                       </td>
                     </tr>

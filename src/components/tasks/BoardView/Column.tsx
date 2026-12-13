@@ -63,10 +63,10 @@ export function Column({
     >
       <header className="flex h-9 flex-none items-center gap-2 border-b border-border px-3">
         <span className={cn("h-1.5 w-1.5 flex-none", DOT[status])} />
-        <h2 className="font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground">
+        <h2 className="font-medium text-xs uppercase tracking-[0.08em] text-muted-foreground">
           {formatEnumValue(status)}
         </h2>
-        <span className="ml-auto font-mono text-xs tabular-nums text-muted-foreground">
+        <span className="ml-auto er-num text-xs text-muted-foreground">
           {tasks.length}
         </span>
       </header>
@@ -89,7 +89,7 @@ export function Column({
           <button
             type="button"
             onClick={() => setAll(!all)}
-            className="er-slash w-full px-1.5 py-2 text-left font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground transition-colors duration-150 hover:text-foreground"
+            className="er-slash w-full px-1.5 py-2 text-left font-medium text-xs uppercase tracking-[0.08em] text-muted-foreground transition-colors duration-150 hover:text-foreground"
           >
             {all ? "Last week only" : `${earlier} earlier`}
           </button>
