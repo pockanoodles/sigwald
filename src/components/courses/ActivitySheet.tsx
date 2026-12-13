@@ -206,7 +206,7 @@ export function ActivitySheet({
                     <tr key={row.key}>
                       <td className={gutterClass(false)}>{i + 1}</td>
                       <td colSpan={courseKey ? 4 : 5} className={BAND}>
-                        <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted-foreground">{row.label}</span>
+                        <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">{row.label}</span>
                       </td>
                     </tr>
                   ) : (

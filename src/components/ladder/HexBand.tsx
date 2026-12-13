@@ -136,7 +136,7 @@ function YearRail({ data, density }: { data: LadderPayload; density: TrackDensit
               >
                 <span
                   className={cn(
-                    "min-w-0 truncate font-mono text-[10px] uppercase tracking-[0.1em] transition-opacity duration-ui ease-field",
+                    "min-w-0 truncate font-mono text-[11px] uppercase tracking-[0.1em] transition-opacity duration-ui ease-field",
                     shown ? "text-foreground" : "text-muted-foreground"
                   )}
                 >
@@ -220,7 +220,7 @@ function HexTrack({ data }: { data: LadderPayload }) {
           i === 0 || d.day.endsWith("-01") ? (
             <span
               key={d.day}
-              className="truncate font-mono text-[10px] uppercase leading-none tracking-[0.12em] text-muted-foreground"
+              className="truncate font-mono text-[11px] uppercase leading-none tracking-[0.12em] text-muted-foreground"
               style={{ gridColumn: `${i + 1} / span ${Math.min(4, days.length - i)}` }}
             >
               {monthOf(d.day)}

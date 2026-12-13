@@ -76,7 +76,7 @@ export function XpLog({ data }: { data: LadderPayload }) {
                 <span className="font-mono text-[11px] tabular-nums text-muted-foreground">{shortDay(event.day)}</span>
                 <span className="flex min-w-0 items-center gap-2">
                   {event.kind === "boss" ? (
-                    <span className="er-bracketed flex-none font-mono text-[10px] uppercase tracking-wide text-foreground">
+                    <span className="er-bracketed flex-none font-mono text-[11px] uppercase tracking-wide text-foreground">
                       Boss
                     </span>
                   ) : null}
@@ -84,12 +84,12 @@ export function XpLog({ data }: { data: LadderPayload }) {
                     {event.title}
                   </span>
                   {event.course ? (
-                    <span className="hidden flex-none font-mono text-[10px] uppercase tracking-wide text-muted-foreground sm:inline">
+                    <span className="hidden flex-none font-mono text-[11px] uppercase tracking-wide text-muted-foreground sm:inline">
                       {event.course}
                     </span>
                   ) : null}
                   {event.proof ? (
-                    <span className="hidden flex-none font-mono text-[10px] uppercase tracking-wide text-muted-foreground sm:inline">
+                    <span className="hidden flex-none font-mono text-[11px] uppercase tracking-wide text-muted-foreground sm:inline">
                       {event.proof}
                     </span>
                   ) : null}

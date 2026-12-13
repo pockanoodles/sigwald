@@ -8,6 +8,12 @@
   * {
     @apply border-border;
   }
+  /* Chivo Mono's regular weight is a hairline at label sizes (10–12px), so
+     mono text is set at medium unless a utility says otherwise. `:where`
+     keeps this at zero specificity, so `font-semibold` and the like win. */
+  :where(.font-mono) {
+    font-weight: 500;
+  }
   /* One keyboard focus ring for everything that doesn't draw its own: the
      same ring token the buttons use, in place of the browser's blue (which
      showed on a sidebar link after a shortcut moved focus there). A
@@ -124,7 +130,7 @@
   background: transparent;
 }
 .fc .fc-col-header-cell-cushion {
-  @apply block w-full px-2 py-2 text-right font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground;
+  @apply block w-full px-2 py-2 text-right font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground;
 }
 
 /* Day cells. Dropping the 150px floor is what lets `expandRows` size six equal
@@ -212,7 +218,7 @@
 }
 .fc .fc-timegrid-slot-label-cushion,
 .fc .fc-timegrid-axis-cushion {
-  @apply font-mono text-[11px] tabular-nums text-muted-foreground;
+  @apply font-mono text-[12px] font-medium tabular-nums text-muted-foreground;
 }
 .fc .fc-timegrid-slot-label,
 .fc .fc-timegrid-axis-frame {
@@ -535,10 +541,10 @@
     font-family: theme(fontFamily.mono);
     font-size: 11px;
     line-height: 1.2;
-    font-weight: 500;
+    font-weight: 600;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: var(--er-faint);
+    color: var(--er-muted);
   }
 
   /* Bead-blasted grain for chrome surfaces (rail, top bar, boot screen).

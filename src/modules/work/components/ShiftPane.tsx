@@ -119,7 +119,7 @@ export function ShiftStatus({ shift: s, now }: { shift: ShiftRow; now: Date }) {
   if (s.worked) return <Tag>Worked</Tag>;
   if (new Date(s.workedStart ?? s.start) <= now) {
     return (
-      <span className="font-mono text-[10px] uppercase tracking-wide text-rust-text">
+      <span className="font-mono text-[11px] uppercase tracking-wide text-rust-text">
         On now
       </span>
     );

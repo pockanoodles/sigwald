@@ -333,7 +333,7 @@ export function TaskSheet({
                   className={cn(
                     ROW,
                     "sticky left-0 top-0 z-30 border-b border-r border-border bg-muted px-2",
-                    "font-mono text-[10px] font-normal uppercase tracking-wide text-muted-foreground"
+                    "font-mono text-[11px] font-normal uppercase tracking-wide text-muted-foreground"
                   )}
                 >
                   #
@@ -378,7 +378,7 @@ export function TaskSheet({
                         onClick={() => onSort(c.sortKey)}
                         className={cn(
                           "flex h-full w-full items-center gap-1 px-2",
-                          "font-mono text-[10px] uppercase tracking-wide transition-colors duration-150",
+                          "font-mono text-[11px] uppercase tracking-wide transition-colors duration-150",
                           // Headers sit over their data, so a numeric column's
                           // header goes right with it.
                           c.align === "right" && "justify-end",
@@ -557,7 +557,7 @@ function TaskSheetRow({
         className={cn(
           ROW,
           "sticky left-0 z-10 select-none border-b border-r border-border px-2 text-right",
-          "font-mono text-[10px] tabular-nums",
+          "font-mono text-[11px] tabular-nums",
           // Opaque, not a tint. A frozen column with a translucent background
           // lets the columns scrolling underneath show straight through it —
           // the row numbers end up printed over other rows' text.

@@ -240,7 +240,7 @@ export function AccountManager() {
             >
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="er-bracketed font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
+                  <span className="er-bracketed font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
                     ical
                   </span>
                   <span className="truncate text-sm font-medium">
@@ -285,7 +285,7 @@ export function AccountManager() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="er-bracketed font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
+                    <span className="er-bracketed font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
                       {account.provider.toLowerCase()}
                     </span>
                     <span className="truncate text-sm font-medium">

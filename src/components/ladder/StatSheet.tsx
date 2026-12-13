@@ -104,14 +104,14 @@ function StatRow({
               </span>
             ) : null}
             {flag ? (
-              <span className="er-bracketed hidden flex-none font-mono text-[10px] uppercase tracking-wide text-warning sm:inline">
+              <span className="er-bracketed hidden flex-none font-mono text-[11px] uppercase tracking-wide text-warning sm:inline">
                 {flag}
               </span>
             ) : null}
           </span>
           {/* On a phone the flag takes the second line, where it has room. */}
           {flag ? (
-            <span className="block truncate font-mono text-[10px] uppercase tracking-wide text-warning sm:hidden">{flag}</span>
+            <span className="block truncate font-mono text-[11px] uppercase tracking-wide text-warning sm:hidden">{flag}</span>
           ) : null}
           <span className={cn("truncate text-[12px] text-muted-foreground", flag ? "hidden sm:block" : "block")}>
             {STAT_MEANINGS[stat.key]}
@@ -123,13 +123,13 @@ function StatRow({
         </span>
 
         <span className="text-right">
-          <span className="block font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">Lv</span>
+          <span className="block font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">Lv</span>
           <span className="er-display block text-[24px] tabular-nums leading-none text-foreground">{stat.level}</span>
         </span>
 
         <span className="hidden min-w-0 sm:block">
           <Pips into={stat.into} span={stat.span} />
-          <span className="mt-1.5 block truncate font-mono text-[10px] tabular-nums text-muted-foreground">
+          <span className="mt-1.5 block truncate font-mono text-[11px] tabular-nums text-muted-foreground">
             {fmtXp(stat.toNext)} to LV {stat.level + 1}
           </span>
         </span>
@@ -138,7 +138,7 @@ function StatRow({
           <span className={cn("block font-mono text-[15px] tabular-nums", stat.gained > 0 ? "text-foreground" : "text-muted-foreground")}>
             +{fmtXp(stat.gained)}
           </span>
-          <span className="block font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">This hex</span>
+          <span className="block font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">This hex</span>
         </span>
       </button>
     </li>

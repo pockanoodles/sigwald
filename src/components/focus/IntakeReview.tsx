@@ -94,7 +94,7 @@ export function IntakeReview({ onAdded }: { onAdded: () => void }) {
               <span className="flex items-center gap-2">
                 <span className="truncate text-sm font-medium text-foreground">{p.title}</span>
                 {p.optional ? (
-                  <span className="er-bracketed flex-none font-mono text-[10px] uppercase tracking-wide text-muted-foreground">
+                  <span className="er-bracketed flex-none font-mono text-[11px] uppercase tracking-wide text-muted-foreground">
                     Optional
                   </span>
                 ) : null}

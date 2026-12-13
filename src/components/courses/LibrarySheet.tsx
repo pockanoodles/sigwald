@@ -239,7 +239,7 @@ function LibrarySheetRow({
         <td colSpan={5} className={BAND}>
           <span className="flex items-center gap-3 truncate">
             <span className="truncate text-[12px] font-medium text-foreground">{row.name}</span>
-            <span className="font-mono text-[10px] tabular-nums text-muted-foreground">{row.count}</span>
+            <span className="font-mono text-[11px] tabular-nums text-muted-foreground">{row.count}</span>
             {row.unlockAt && new Date(row.unlockAt) > new Date() ? (
               <span className="text-[12px] text-muted-foreground">
                 unlocks {new Date(row.unlockAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
@@ -271,7 +271,7 @@ function LibrarySheetRow({
     return (
       <tr data-active-row={active || undefined} onClick={onSelect} className="cursor-cell">
         <td className={gutter}>{number}</td>
-        <td className={cn(cell, "font-mono text-[10px] uppercase tracking-wide text-muted-foreground")}>SYL</td>
+        <td className={cn(cell, "font-mono text-[11px] uppercase tracking-wide text-muted-foreground")}>SYL</td>
         <td className={cn(cell, "text-foreground", active && "outline outline-2 -outline-offset-2 outline-rust")}>Syllabus</td>
         <td className={cell} />
         <td className={cell} />
@@ -295,7 +295,7 @@ function LibrarySheetRow({
   return (
     <tr data-active-row={active || undefined} onClick={onSelect} className="group cursor-cell">
       <td className={gutter}>{number}</td>
-      <td className={cn(cell, "font-mono text-[10px] uppercase tracking-wide text-muted-foreground")}>
+      <td className={cn(cell, "font-mono text-[11px] uppercase tracking-wide text-muted-foreground")}>
         {kindLabel(m) || " "}
       </td>
       <td

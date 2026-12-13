@@ -137,7 +137,7 @@ export const CalendarEventContent = memo(function CalendarEventContent({
         )}
       </div>
       {location && duration > 1800000 && (
-        <div className="event-location truncate pl-5 text-[10px] leading-snug opacity-80">
+        <div className="event-location truncate pl-5 text-[11px] leading-snug opacity-80">
           {location}
         </div>
       )}
