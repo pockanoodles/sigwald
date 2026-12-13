@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { useModulesStore, useOnModules } from "@/store/modules";
 import { useNavUIStore } from "@/store/navUi";
 import { countDanger, useSigwaldStatusStore } from "@/store/sigwaldStatus";
+import { shortNameOf } from "@/modules";
 
 const CORE_TABS = [
   { href: "/focus", label: "Focus", icon: HiOutlineLightningBolt },
@@ -132,7 +133,7 @@ export function AppBottomBar() {
         >
           <PinnedIcon className="h-4 w-4" aria-hidden />
           <span className="max-w-full truncate px-0.5 font-medium text-[11px] uppercase tracking-[0.06em]">
-            {pinnedModule.name}
+            {shortNameOf(pinnedModule)}
           </span>
         </Link>
       ) : null}

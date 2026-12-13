@@ -25,7 +25,7 @@ import { BarDivider } from "@/components/navigation/top-bar-parts";
 import { brand } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
-import { MODULES } from "@/modules";
+import { MODULES, shortNameOf } from "@/modules";
 import { CLIENT_MODULES } from "@/modules/client";
 
 import { useIsMobile } from "@/hooks/use-media-query";
@@ -89,7 +89,7 @@ function moduleRoutes(onIds: ReadonlySet<string>): RouteChrome[] {
     return [
       {
         match: (p: string) => p === href || p.startsWith(`${href}/`),
-        title: m.name,
+        title: shortNameOf(m),
         Views: on ? chrome.Views : undefined,
         Actions: on ? chrome.Actions : undefined,
         headingInViews: on && chrome.headingInViews,

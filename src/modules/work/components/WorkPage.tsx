@@ -44,6 +44,8 @@ import type {
   PeriodRow,
   ShiftRow,
 } from "@/modules/work/types";
+import work from "@/modules/work/manifest";
+import { shortNameOf } from "@/modules/names";
 
 /**
  * The Work page: the shifts under this week's hours against each job's cap,
@@ -128,7 +130,7 @@ export function WorkPage() {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <SheetLayout
-        label="Work"
+        label={shortNameOf(work)}
         onKeyDown={(e) => void onKeyDown(e)}
         sheet={
           <>

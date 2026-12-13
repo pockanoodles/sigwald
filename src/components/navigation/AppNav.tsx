@@ -13,6 +13,7 @@ import { useModulesStore, useOnModules } from "@/store/modules";
 import { useNavUIStore } from "@/store/navUi";
 
 import { SettingsMenu } from "./SettingsMenu";
+import { shortNameOf } from "@/modules";
 
 interface AppNavProps {
   className?: string;
@@ -141,7 +142,7 @@ export function AppNav({ className }: AppNavProps) {
         </span>
       </Link>
 
-      {modules.map((m) => (m.page ? navLink(m.page.href, m.name) : null))}
+      {modules.map((m) => (m.page ? navLink(m.page.href, shortNameOf(m)) : null))}
     </>
   );
 

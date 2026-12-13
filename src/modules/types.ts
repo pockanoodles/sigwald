@@ -23,7 +23,13 @@ export interface ModuleEgress {
 
 export interface ModuleManifest {
   id: ModuleId;
+  /** Its full name: the catalog, ⌘K and the browser tab. A module made for
+   *  one place says so here ("Northeastern Undergraduate"); its id stays the
+   *  generic kind, so a second school is a second module, not a rename. */
   name: string;
+  /** Where the full name doesn't fit: the rail, the top bar and the phone's
+   *  bottom bar. Defaults to `name`. */
+  shortName?: string;
   /** One sentence for the catalog. */
   summary: string;
   /** Whether it's on for someone who has never turned it on or off. */

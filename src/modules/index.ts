@@ -14,6 +14,8 @@ import work from "@/modules/work/manifest";
  * the server and middleware can all import it. A module someone has never
  * touched takes its place in the rail from this order.
  */
+export { shortNameOf } from "@/modules/names";
+
 export const MODULES: readonly ModuleManifest[] = [ladder, work, courses];
 
 export function isModuleId(id: string): id is ModuleId {

@@ -7,6 +7,8 @@ import {
   type SearchGroup,
   type SearchQuery,
 } from "@/lib/search/types";
+import work from "@/modules/work/manifest";
+import { shortNameOf } from "@/modules/names";
 
 /**
  * A job by name, and a contact by name or role, which opens the job they're
@@ -61,7 +63,7 @@ export async function searchWork(
   return [
     {
       id: "work",
-      label: "Work",
+      label: shortNameOf(work),
       hits: best.map((r) => ({
         id: r.id,
         title: r.title,

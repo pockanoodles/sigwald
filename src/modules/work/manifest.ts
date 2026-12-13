@@ -2,14 +2,21 @@ import type { ModuleManifest } from "@/modules/types";
 
 const work: ModuleManifest = {
   id: "work",
-  name: "Work",
+  name: "Northeastern Intramural Official",
+  shortName: "NEU IM Official",
   summary:
-    "The jobs you work shifts at: every shift on the calendar, the hours and pay they add up to, and a reminder to hand in your timesheet.",
+    "Your shifts officiating Northeastern intramurals: every shift on the calendar, the hours and pay they add up to, and a reminder to hand in your timesheet.",
   defaultOn: false,
   page: {
     href: "/work",
     keywords: [
       "work",
+      "intramural",
+      "intramurals",
+      "official",
+      "referee",
+      "northeastern",
+      "neu",
       "job",
       "shifts",
       "schedule",
@@ -23,7 +30,7 @@ const work: ModuleManifest = {
   adds: [
     "Your shifts on the calendar, so nothing gets planned on top of them",
     'A "Submit hours" task each pay period, with the shifts and hours to enter',
-    "The Work page: each job's shifts, hours against your weekly cap, pay so far and the people to call",
+    "The shifts page: each job's shifts, hours against your weekly cap, pay so far and the people to call",
     "The next shift in the top bar on every page",
   ],
   keeps:
