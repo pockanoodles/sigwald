@@ -1,0 +1,214 @@
+/**
+ * The one place a task becomes done or is reopened. The task list's PUT, the
+ * Focus interaction (and so the SDK and MCP, which call it) all go through
+ * here, so the recurrence rollover, the outbound-sync change record and the
+ * modules' hooks happen whichever surface acted.
+ */
+import { Task } from "@prisma/client";
+import { RRule } from "rrule";
+
+import { newDate } from "@/lib/date-utils";
+import { logger } from "@/lib/logger";
+import { prisma } from "@/lib/prisma";
+import {
+  ChangeType,
+  TaskChangeTracker,
+} from "@/lib/task-sync/task-change-tracker";
+import { normalizeRecurrenceRule } from "@/lib/utils/normalize-recurrence-rules";
+
+import { tasksChanged } from "@/modules/hooks";
+
+import { TaskStatus } from "@/types/task";
+
+const LOG_SOURCE = "task-transition";
+
+type Db = Pick<typeof prisma, "task" | "taskListMapping">;
+
+export type TransitioningTask = Task & {
+  tags: { id: string }[];
+  goalLinks: { goalId: string }[];
+};
+
+/**
+ * Fold a status change into `updates` (the columns about to be written).
+ * Completing stamps completedAt; completing a recurring task also files the
+ * finished occurrence as its own task and moves this one to the next due
+ * date; leaving "completed" clears completedAt. Throws if the rollover fails.
+ */
+export async function applyStatusTransition(
+  db: Pick<typeof prisma, "task">,
+  userId: string,
+  task: TransitioningTask,
+  updates: Record<string, unknown>,
+  now: Date = newDate()
+): Promise<void> {
+  const completing =
+    updates.status === TaskStatus.COMPLETED &&
+    task.status !== TaskStatus.COMPLETED;
+  const reopening =
+    task.status === TaskStatus.COMPLETED &&
+    typeof updates.status === "string" &&
+    updates.status !== TaskStatus.COMPLETED;
+
+  if (reopening) {
+    updates.completedAt = null;
+    return;
+  }
+  if (completing) updates.completedAt = now;
+
+  if (
+    !(
+      task.isRecurring &&
+      updates.status === TaskStatus.COMPLETED &&
+      task.recurrenceRule
+    )
+  ) {
+    return;
+  }
+
+  const rrule = RRule.fromString(normalizeRecurrenceRule(task.recurrenceRule)!);
+
+  // For tasks, we only care about the date part
+  const baseDate = newDate(task.dueDate || newDate());
+  baseDate.setUTCHours(0, 0, 0, 0);
+
+  // One day on, so the search finds the next occurrence and not this one
+  const searchDate = newDate(baseDate);
+  searchDate.setDate(searchDate.getDate() + 1);
+
+  const nextOccurrence = rrule.after(searchDate);
+  if (!nextOccurrence) return;
+  nextOccurrence.setUTCHours(0, 0, 0, 0);
+
+  let nextStartDate: Date | undefined = undefined;
+  if (task.startDate && task.dueDate) {
+    const startToDueDelta = Math.round(
+      (task.dueDate.getTime() - task.startDate.getTime()) /
+        (1000 * 60 * 60 * 24)
+    );
+    nextStartDate = new Date(nextOccurrence);
+    nextStartDate.setDate(nextStartDate.getDate() - startToDueDelta);
+
+    logger.info(
+      "Calculated new start date for recurring task",
+      {
+        taskId: task.id,
+        originalStartDate: task.startDate.toISOString(),
+        originalDueDate: task.dueDate.toISOString(),
+        deltaInDays: startToDueDelta,
+        newDueDate: nextOccurrence.toISOString(),
+        newStartDate: nextStartDate.toISOString(),
+      },
+      LOG_SOURCE
+    );
+  }
+
+  // The finished occurrence, as a separate completed task
+  await db.task.create({
+    data: {
+      title: task.title,
+      description: task.description,
+      status: TaskStatus.COMPLETED,
+      dueDate: baseDate,
+      startDate: task.startDate,
+      duration: task.duration,
+      priority: task.priority,
+      energyLevel: task.energyLevel,
+      preferredTime: task.preferredTime,
+      projectId: task.projectId,
+      goalLinks: {
+        create: task.goalLinks.map((link) => ({ goalId: link.goalId })),
+      },
+      isRecurring: false,
+      completedAt: newDate(),
+      userId,
+      tags: { connect: task.tags.map((tag) => ({ id: tag.id })) },
+    },
+  });
+
+  // This task stays open, due at the next occurrence
+  updates.dueDate = nextOccurrence;
+  updates.startDate = nextStartDate;
+  updates.status = TaskStatus.TODO;
+  updates.lastCompletedDate = now;
+}
+
+/** The mapped list this task syncs through, if its project has one. */
+export async function syncMappingId(
+  db: Pick<typeof prisma, "taskListMapping">,
+  projectId: string | null | undefined
+): Promise<string | null> {
+  if (!projectId) return null;
+  const mapping = await db.taskListMapping.findFirst({ where: { projectId } });
+  return mapping?.id ?? null;
+}
+
+/** Record an UPDATE for the outbound sync, when the task is in a mapped list. */
+export async function trackTaskUpdate(
+  userId: string,
+  oldTask: Partial<Task> & { id: string },
+  updatedTask: Partial<Task>,
+  mappingId: string | null
+): Promise<void> {
+  if (!mappingId) return;
+  const tracker = new TaskChangeTracker();
+  const changes = tracker.compareTaskObjects(oldTask, updatedTask);
+  await tracker.trackChange(
+    oldTask.id,
+    "UPDATE" as ChangeType,
+    userId,
+    changes,
+    undefined, // providerId is set during sync
+    mappingId
+  );
+  logger.info(
+    `Tracked UPDATE change for task ${oldTask.id} in mapping ${mappingId}`,
+    { taskId: oldTask.id, mappingId, changes: Object.keys(changes) },
+    LOG_SOURCE
+  );
+}
+
+export interface Transitioned {
+  userId: string;
+  before: Task;
+  after: Task;
+  mappingId: string | null;
+}
+
+/**
+ * Complete or reopen one task with `db` (a transaction is fine). Writes the
+ * row and any rollover; call `afterTransition` once it has committed.
+ */
+export async function transitionTask(
+  db: Db & Pick<typeof prisma, "task">,
+  userId: string,
+  taskId: string,
+  to: "completed" | "reopened",
+  now: Date = newDate()
+): Promise<Transitioned | null> {
+  const before = await db.task.findUnique({
+    where: { id: taskId, userId },
+    include: { tags: true, goalLinks: true },
+  });
+  if (!before) return null;
+  const updates: Record<string, unknown> = {
+    status: to === "completed" ? TaskStatus.COMPLETED : TaskStatus.TODO,
+  };
+  await applyStatusTransition(db, userId, before, updates, now);
+  const after = await db.task.update({
+    where: { id: taskId, userId },
+    data: updates,
+  });
+  return {
+    userId,
+    before,
+    after,
+    mappingId: await syncMappingId(db, after.projectId),
+  };
+}
+
+/** Outbound-sync tracking and module hooks, after the write has committed. */
+export async function afterTransition(t: Transitioned): Promise<void> {
+  await trackTaskUpdate(t.userId, t.before, t.after, t.mappingId);
+  await tasksChanged(prisma, t.userId, [t.after.id]);
+}
