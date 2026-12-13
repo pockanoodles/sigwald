@@ -1,7 +1,6 @@
 import {
   DEFAULT_VIEW,
   VIEW_KEY,
-  filterByShelf,
   functionCount,
   functionsLabel,
   readView,
@@ -36,20 +35,6 @@ describe("modules view preference", () => {
     const s = memoryStorage();
     s.setItem(VIEW_KEY, "table");
     expect(readView(s)).toBe("grid");
-  });
-});
-
-describe("chips", () => {
-  const mods = [
-    { id: "a", shelf: "money" as const },
-    { id: "b", shelf: "health" as const },
-    { id: "c", shelf: "money" as const },
-  ];
-  it("All keeps every module", () => {
-    expect(filterByShelf(mods, null)).toHaveLength(3);
-  });
-  it("a category keeps only its modules", () => {
-    expect(filterByShelf(mods, "money").map((m) => m.id)).toEqual(["a", "c"]);
   });
 });
 

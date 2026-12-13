@@ -4,8 +4,8 @@ import { authenticateRequest } from "@/lib/auth/api-auth";
 import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { logger } from "@/lib/logger";
 
-import { isModuleId, listingsOf, moduleById } from "@/modules";
-import { ModuleNotOfferedError, updateModule } from "@/modules/state";
+import { isModuleId, listingsOf } from "@/modules";
+import { updateModule } from "@/modules/state";
 
 const LOG_SOURCE = "ModulesAPI";
 
@@ -14,8 +14,7 @@ const LOG_SOURCE = "ModulesAPI";
  *
  * Turns a module on or off for this person, or moves it in the rail. Off
  * hides it and pauses its work; nothing it stored is deleted. Answers with
- * the whole list, the same shape as GET /api/modules. A parked module they've
- * never used is a 409 (`module_parked`).
+ * the whole list, the same shape as GET /api/modules.
  */
 export async function PATCH(
   request: NextRequest,
@@ -68,16 +67,6 @@ export async function PATCH(
     const modules = listingsOf(states);
     return NextResponse.json({ modules });
   } catch (error) {
-    if (error instanceof ModuleNotOfferedError) {
-      return NextResponse.json(
-        {
-          error: "module_parked",
-          module: error.id,
-          message: `${moduleById(error.id).name} is parked: it isn't offered right now.`,
-        },
-        { status: 409 }
-      );
-    }
     logger.error(
       "Failed to change module",
       { error: error instanceof Error ? error.message : String(error) },

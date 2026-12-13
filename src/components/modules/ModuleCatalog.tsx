@@ -10,25 +10,20 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 
-import { ModuleGrid, StageTag } from "./ModuleGrid";
+import { ModuleGrid } from "./ModuleGrid";
 import { type ModulesView, readView, writeView } from "./grid-logic";
 
-import { MODULES, isModuleId, isOffered } from "@/modules";
+import { MODULES, isModuleId } from "@/modules";
 import { CLIENT_MODULES } from "@/modules/client";
-import { SHELVES, shelfName } from "@/modules/shelves";
-import type {
-  ModuleId,
-  ModuleManifest,
-  ModuleShelf,
-} from "@/modules/types";
+import type { ModuleId, ModuleManifest } from "@/modules/types";
 
 import { useModulesStore } from "@/store/modules";
 
 /**
- * The marketplace: every module this build ships, as cards (the default) or
- * as a list, under one header, banner and row of shelf chips. Either way a
- * module opens whole in a dialog. The shelf and the open module live in the
- * URL (`?shelf=money`, `?module=courses`), so other pages can link here.
+ * The Modules page: the three modules this build ships, as cards (the
+ * default) or as a list. Either way a module opens whole in a dialog. The
+ * open module lives in the URL (`?module=courses`), so other pages can link
+ * here.
  */
 export function ModuleCatalog() {
   const router = useRouter();
@@ -52,32 +47,9 @@ export function ModuleCatalog() {
     void load({ force: true });
   }, [load]);
 
-  // What this person is offered: everything but the parked modules they've
-  // never used.
-  const offered = useMemo(
-    () =>
-      MODULES.filter((m) =>
-        isOffered(
-          m,
-          states.find((s) => s.id === m.id)
-        )
-      ),
-    [states]
-  );
-
-  const shelfParam = searchParams.get("shelf");
-  const shelf =
-    SHELVES.some((s) => s.id === shelfParam) &&
-    offered.some((m) => m.shelf === shelfParam)
-      ? (shelfParam as ModuleShelf)
-      : null;
   const moduleParam = searchParams.get("module");
   const openId =
-    moduleParam &&
-    isModuleId(moduleParam) &&
-    offered.some((m) => m.id === moduleParam)
-      ? moduleParam
-      : null;
+    moduleParam && isModuleId(moduleParam) ? moduleParam : null;
 
   const isOn = useCallback(
     (id: ModuleId) => known && states.some((s) => s.id === id && s.on),
@@ -101,30 +73,17 @@ export function ModuleCatalog() {
 
   return (
     <ModuleGrid
-      offered={offered}
+      modules={MODULES}
       isOn={isOn}
       known={known}
       view={view}
       onViewChange={changeView}
-      shelf={shelf}
-      onShelfChange={(next) => setParams({ shelf: next })}
       openId={openId}
       onOpenChange={(id) => setParams({ module: id })}
       renderPane={(m) => <ModulePane module={m} on={isOn(m.id)} known={known} />}
       renderState={(m) => <StateMark module={m} on={isOn(m.id)} />}
     />
   );
-}
-
-function makesText(m: ModuleManifest): string | null {
-  const makes = m.connect?.makes;
-  if (!makes?.length) return null;
-  const words = makes.map((x) =>
-    x === "tasks" ? "tasks" : x === "events" ? "calendar events" : "numbers"
-  );
-  return words.length === 1
-    ? words[0]
-    : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
 }
 
 function ModulePane({
@@ -151,7 +110,6 @@ function ModulePane({
   );
   const railIndex = onIds.indexOf(m.id);
   const inRail = Boolean(m.page);
-  const makes = makesText(m);
 
   const toggle = async (next: boolean) => {
     const ok = await setOn(m.id, next);
@@ -163,44 +121,12 @@ function ModulePane({
   return (
     <div className="space-y-6 p-5">
       <div className="space-y-2">
-        <h2 className="flex items-baseline gap-2.5 text-lg font-semibold text-foreground">
+        <h2 className="text-lg font-semibold text-foreground">
           {m.name}
-          <StageTag stage={m.stage} />
         </h2>
         <p className="text-sm leading-relaxed text-muted-foreground">
           {m.summary}
         </p>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 pt-1 text-[13px]">
-          <dt className="text-muted-foreground">Shelf</dt>
-          <dd className="text-foreground">{shelfName(m.shelf)}</dd>
-          <dt className="text-muted-foreground">Made for</dt>
-          <dd className="text-foreground">{m.madeFor.join(" · ")}</dd>
-          {m.connect ? (
-            <>
-              <dt className="text-muted-foreground">Reads</dt>
-              <dd className="text-foreground">
-                {m.connect.service ? (
-                  <a
-                    href={m.connect.service.homepage}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="underline decoration-border underline-offset-4 hover:text-rust-text"
-                  >
-                    {m.connect.service.name}
-                  </a>
-                ) : (
-                  "Nothing outside Sigwald"
-                )}
-              </dd>
-            </>
-          ) : null}
-          {makes ? (
-            <>
-              <dt className="text-muted-foreground">Makes</dt>
-              <dd className="text-foreground">{makes}</dd>
-            </>
-          ) : null}
-        </dl>
       </div>
 
       {known ? (
@@ -221,14 +147,6 @@ function ModulePane({
           )}
         </div>
       ) : null}
-      {m.stage === "parked" ? (
-        <p className="text-[13px] leading-relaxed text-muted-foreground">
-          Parked: it isn&apos;t offered to anyone new while the modules that are
-          offered get checked against real accounts. It keeps working for you,
-          and stays here for you whether it&apos;s on or off.
-        </p>
-      ) : null}
-
       <PaneSection label="Adds">
         <ul className="space-y-1.5 text-sm text-foreground">
           {m.adds.map((line) => (
@@ -293,29 +211,15 @@ function ModulePane({
       ) : null}
 
       {Settings ? (
-        m.connect ? (
-          // A connector module's pane brings its own sections: account,
-          // settings, reading, numbers, what it holds.
-          on ? (
+        <PaneSection label="Settings">
+          {on ? (
             <Settings />
           ) : (
-            <PaneSection label="Set up">
-              <p className="text-sm text-muted-foreground">
-                Turn {m.name} on to connect it and pick its settings.
-              </p>
-            </PaneSection>
-          )
-        ) : (
-          <PaneSection label="Settings">
-            {on ? (
-              <Settings />
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                Turn {m.name} on to set it up.
-              </p>
-            )}
-          </PaneSection>
-        )
+            <p className="text-sm text-muted-foreground">
+              Turn {m.name} on to set it up.
+            </p>
+          )}
+        </PaneSection>
       ) : null}
     </div>
   );
