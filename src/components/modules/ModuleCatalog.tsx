@@ -296,7 +296,7 @@ function NicknameField({
             // Keeps focus in the field, so its blur save doesn't race the reset.
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
-              editing.current = false;
+              // Focus stays in the field (see onMouseDown), so typing after a reset is still an edit.
               setDraft("");
               void setNickname(m.id, null);
             }}
