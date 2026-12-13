@@ -35,7 +35,12 @@ export async function PATCH(
       );
     }
 
-    const body = (await request.json().catch(() => null)) as {
+    const parsed: unknown = await request.json().catch(() => null);
+    const body = (
+      parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)
+        ? parsed
+        : null
+    ) as {
       on?: unknown;
       position?: unknown;
       nickname?: unknown;

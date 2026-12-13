@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -248,8 +248,11 @@ function NicknameField({
 }) {
   const setNickname = useModulesStore((s) => s.setNickname);
   const [draft, setDraft] = useState(nickname ?? "");
+  const editing = useRef(false);
+  // A saved nickname shows in the field unless they're typing in it: a save
+  // that lands mid-edit mustn't throw away what they've typed since.
   useEffect(() => {
-    setDraft(nickname ?? "");
+    if (!editing.current) setDraft(nickname ?? "");
   }, [nickname]);
 
   const save = async () => {
@@ -270,8 +273,14 @@ function NicknameField({
           value={draft}
           maxLength={NICKNAME_MAX}
           placeholder={shortNameOf(m)}
+          onFocus={() => {
+            editing.current = true;
+          }}
           onChange={(e) => setDraft(e.target.value)}
-          onBlur={() => void save()}
+          onBlur={() => {
+            editing.current = false;
+            void save();
+          }}
           onKeyDown={(event) => {
             if (event.key === "Enter") event.currentTarget.blur();
             if (event.key === "Escape") {
@@ -284,7 +293,10 @@ function NicknameField({
         {nickname ? (
           <Button
             variant="quiet"
+            // Keeps focus in the field, so its blur save doesn't race the reset.
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
+              editing.current = false;
               setDraft("");
               void setNickname(m.id, null);
             }}

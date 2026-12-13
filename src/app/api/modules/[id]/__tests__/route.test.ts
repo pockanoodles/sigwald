@@ -61,9 +61,7 @@ describe("PATCH /api/modules/:id", () => {
     const res = await patch("courses", { nickname: "  School " });
     expect(res.status).toBe(200);
     expect(prisma.userModule.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        update: { enabled: true, position: 2, nickname: "School" },
-      })
+      expect.objectContaining({ update: { nickname: "School" } })
     );
   });
 
@@ -79,16 +77,32 @@ describe("PATCH /api/modules/:id", () => {
     );
   });
 
-  it("keeps a nickname when only the switch changes", async () => {
+  it("writes only the switch when only the switch changes", async () => {
     (prisma.userModule.findMany as jest.Mock).mockResolvedValue([
       { moduleId: "courses", enabled: true, position: 0, nickname: "School" },
     ]);
     await patch("courses", { on: false });
     expect(prisma.userModule.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        update: expect.objectContaining({ enabled: false, nickname: "School" }),
-      })
+      expect.objectContaining({ update: { enabled: false } })
     );
+  });
+
+  it("writes only the nickname on a rename, so a switch in flight survives", async () => {
+    (prisma.userModule.findMany as jest.Mock).mockResolvedValue([
+      { moduleId: "courses", enabled: true, position: 0, nickname: null },
+    ]);
+    await patch("courses", { nickname: "School" });
+    expect(prisma.userModule.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ update: { nickname: "School" } })
+    );
+  });
+
+  it("answers 400 for a body that isn't an object", async () => {
+    for (const body of [false, 1, "School", null]) {
+      const res = await patch("courses", body);
+      expect(res.status).toBe(400);
+    }
+    expect(prisma.userModule.upsert).not.toHaveBeenCalled();
   });
 
   it("refuses a nickname too long for the rail", async () => {

@@ -110,10 +110,17 @@ export async function updateModule(
       ? change.nickname
       : (current?.nickname ?? null);
 
+  // The update names only what this change touches: a rename and a switch
+  // sent together each read the same old row, and writing the unchanged
+  // fields back would let the later one undo the other.
   await prisma.userModule.upsert({
     where: { userId_moduleId: { userId, moduleId: id } },
     create: { userId, moduleId: id, enabled, position, nickname },
-    update: { enabled, position, nickname },
+    update: {
+      ...(change.on !== undefined ? { enabled } : {}),
+      ...(change.position !== undefined || turningOn ? { position } : {}),
+      ...(change.nickname !== undefined ? { nickname } : {}),
+    },
   });
   return loadModuleStates(userId);
 }
