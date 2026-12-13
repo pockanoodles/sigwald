@@ -143,6 +143,11 @@ export async function applyStatusTransition(
   updates.startDate = nextStartDate;
   updates.status = TaskStatus.TODO;
   updates.lastCompletedDate = now;
+  // What the person set for the finished occurrence doesn't carry to the
+  // next one: an aim (after it slipped) or a postpone would rank and hide the
+  // new occurrence against the old one's dates.
+  updates.aimBy = null;
+  updates.postponedUntil = null;
 }
 
 /** The mapped list this task syncs through, if its project has one. */

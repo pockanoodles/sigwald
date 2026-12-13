@@ -153,7 +153,9 @@ export function serve(sigwald: Sigwald): McpServer {
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
-        idempotentHint: true,
+        // Not idempotent: completing a recurring task rolls it to its next
+        // occurrence, so a retry would complete that one too.
+        idempotentHint: false,
         openWorldHint: false,
       },
     },

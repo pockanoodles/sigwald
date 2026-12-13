@@ -135,6 +135,20 @@ describe("transitionTask", () => {
     expect(created[0]).toMatchObject({ status: "completed" });
   });
 
+  it("drops the finished occurrence's aim and postpone on rollover", async () => {
+    const { db, byId } = fakeDb([
+      open("r", {
+        isRecurring: true,
+        recurrenceRule: "FREQ=DAILY",
+        dueDate: new Date("2026-12-13T00:00:00Z"),
+        aimBy: new Date("2026-12-19T00:00:00Z"),
+        postponedUntil: new Date("2026-12-14T13:00:00Z"),
+      }),
+    ]);
+    await transitionTask(asDb(db), "u1", "r", "completed", NOW);
+    expect(byId.get("r")).toMatchObject({ aimBy: null, postponedUntil: null });
+  });
+
   it("returns null for someone else's task", async () => {
     const { db } = fakeDb([open("a", { userId: "u2" })]);
     expect(
