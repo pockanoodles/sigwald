@@ -13,6 +13,7 @@ import { DONE_STATES } from "@/lib/canvas/gradebook-plan";
 import { syncCanvasForUser } from "@/lib/canvas/sync-canvas";
 import { logger } from "@/lib/logger";
 import { type DbTransaction, prisma } from "@/lib/prisma";
+import { afterTransitions, type Transitioned, transitionTasks } from "@/lib/tasks/task-transition";
 
 import { moduleOffResponse } from "@/modules/api";
 
@@ -56,13 +57,14 @@ function resync(userId: string) {
  */
 async function retire(
   tx: DbTransaction,
+  userId: string,
   ids: string[],
   note: string,
   now: Date,
   { reopen = true }: { reopen?: boolean } = {}
-) {
+): Promise<Transitioned[]> {
   if (ids.length === 0) {
-    return;
+    return [];
   }
   const courses = await tx.canvasCorrection.findMany({
     where: { id: { in: ids } },
@@ -74,7 +76,7 @@ async function retire(
     data: { retiredAt: now, retiredNote: note },
   });
   if (!reopen) {
-    return;
+    return [];
   }
   const rows = await tx.courseAssignment.findMany({
     where: {
@@ -93,12 +95,13 @@ async function retire(
         !DONE_STATES.has(a.canvas ?? "")
     )
   );
-  if (handedIn.length > 0) {
-    await tx.task.updateMany({
-      where: { id: { in: handedIn.map((r) => r.taskId!) }, status: "completed" },
-      data: { status: "todo", completedAt: null },
-    });
-  }
+  // Reopened through the task-transition service; the caller runs
+  // `afterTransitions` once the transaction commits.
+  const done = await tx.task.findMany({
+    where: { id: { in: handedIn.map((r) => r.taskId!) }, userId, status: "completed" },
+    select: { id: true },
+  });
+  return transitionTasks(tx, userId, done.map((t) => t.id), "reopened", now);
 }
 
 function failed(what: string, error: unknown) {
@@ -191,12 +194,13 @@ export async function POST(request: NextRequest) {
       const prior = storedCorrections(row.corrections).find((a) => a.field === field);
       const stored = row[field];
       const canvasValue = prior ? prior.canvas : stored instanceof Date ? iso(stored) : stored;
+      let reopened: Transitioned[] = [];
       const correction = await prisma.$transaction(async (tx) => {
         const replaced = await tx.canvasCorrection.findMany({
           where: { courseId: row.courseId, assignmentCanvasId: row.canvasId, field, retiredAt: null },
           select: { id: true },
         });
-        await retire(tx, replaced.map((c) => c.id), "Replaced by a newer correction", new Date(), {
+        reopened = await retire(tx, auth.userId, replaced.map((c) => c.id), "Replaced by a newer correction", new Date(), {
           reopen: field !== "state" || !DONE_STATES.has(body.value),
         });
         return tx.canvasCorrection.create({
@@ -211,6 +215,7 @@ export async function POST(request: NextRequest) {
           },
         });
       });
+      await afterTransitions(reopened);
       resync(auth.userId);
       return NextResponse.json(correction, { status: 201 });
     }
@@ -271,7 +276,8 @@ export async function DELETE(request: NextRequest) {
     if (!found) {
       return NextResponse.json({ error: "No such correction in force" }, { status: 404 });
     }
-    await prisma.$transaction((tx) => retire(tx, [found.id], "Deleted", new Date()));
+    const reopened = await prisma.$transaction((tx) => retire(tx, auth.userId, [found.id], "Deleted", new Date()));
+    await afterTransitions(reopened);
     resync(auth.userId);
     return NextResponse.json({ ok: true });
   } catch (error) {

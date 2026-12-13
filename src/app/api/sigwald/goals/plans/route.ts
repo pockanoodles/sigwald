@@ -5,6 +5,7 @@ import { newDate } from "@/lib/date-utils";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 import { applyGoalPlans, parsePlans } from "@/lib/sigwald/goal-plans";
+import { afterTransitions } from "@/lib/tasks/task-transition";
 
 import { moduleOffResponse } from "@/modules/api";
 import { tasksChanged } from "@/modules/hooks";
@@ -41,7 +42,9 @@ export async function PUT(request: NextRequest) {
       timeout: 60_000,
     });
     await tasksChanged(prisma, auth.userId, result.changed);
-    const { changed, ...counts } = result;
+    await afterTransitions(result.transitions);
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { changed, transitions, ...counts } = result;
     return NextResponse.json({ ...counts, changed: changed.length });
   } catch (error) {
     logger.error(

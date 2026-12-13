@@ -1,8 +1,20 @@
 /**
  * The one place a task becomes done or is reopened. The task list's PUT, the
- * Focus interaction (and so the SDK and MCP, which call it) all go through
- * here, so the recurrence rollover, the outbound-sync change record and the
+ * Focus interaction (and so the SDK and MCP, which call it), the Canvas sync,
+ * goal plans, School's corrections and Work's timesheets all go through here,
+ * so the recurrence rollover, the outbound-sync change record and the
  * modules' hooks happen whichever surface acted.
+ *
+ * The rule: a write that changes an existing task's status calls
+ * `transitionTask` (or `applyStatusTransition` on a row it is about to write).
+ * Creating a task that is already done (a Code day, a finished plan item) is
+ * not a transition and may set the status directly. A Code day re-sent by
+ * its import stays done, so its update isn't one either.
+ *
+ * One exception: the inbound task sync (lib/task-sync/task-sync-manager.ts)
+ * writes the status a provider (Google Tasks, Outlook) reports. The provider
+ * owns that change, and recording it here as an outbound UPDATE would send it
+ * straight back.
  */
 import { Task } from "@prisma/client";
 import { RRule } from "rrule";
@@ -179,12 +191,20 @@ export interface Transitioned {
  * Complete or reopen one task with `db` (a transaction is fine). Writes the
  * row and any rollover; call `afterTransition` once it has committed.
  */
+export interface TransitionOptions {
+  /** When it was really done, if not now (Canvas: when it was handed in). */
+  completedAt?: Date;
+  /** Other columns the same write sets (Work: the timesheet's syncStatus). */
+  extra?: Record<string, unknown>;
+}
+
 export async function transitionTask(
   db: Db & Pick<typeof prisma, "task">,
   userId: string,
   taskId: string,
   to: "completed" | "reopened",
-  now: Date = newDate()
+  now: Date = newDate(),
+  options: TransitionOptions = {}
 ): Promise<Transitioned | null> {
   const before = await db.task.findUnique({
     where: { id: taskId, userId },
@@ -192,9 +212,14 @@ export async function transitionTask(
   });
   if (!before) return null;
   const updates: Record<string, unknown> = {
+    ...options.extra,
     status: to === "completed" ? TaskStatus.COMPLETED : TaskStatus.TODO,
   };
   await applyStatusTransition(db, userId, before, updates, now);
+  // A recurring task rolled over is open again; its stamp stays as set.
+  if (options.completedAt && updates.status === TaskStatus.COMPLETED) {
+    updates.completedAt = options.completedAt;
+  }
   const after = await db.task.update({
     where: { id: taskId, userId },
     data: updates,
@@ -207,8 +232,42 @@ export async function transitionTask(
   };
 }
 
+/** Several tasks one way, in order, with `db` (a transaction is fine). A
+ *  task that isn't there (or isn't the user's) is skipped. */
+export async function transitionTasks(
+  db: Db & Pick<typeof prisma, "task">,
+  userId: string,
+  taskIds: readonly string[],
+  to: "completed" | "reopened",
+  now: Date = newDate(),
+  options: TransitionOptions = {}
+): Promise<Transitioned[]> {
+  const done: Transitioned[] = [];
+  for (const id of taskIds) {
+    const t = await transitionTask(db, userId, id, to, now, options);
+    if (t) done.push(t);
+  }
+  return done;
+}
+
 /** Outbound-sync tracking and module hooks, after the write has committed. */
 export async function afterTransition(t: Transitioned): Promise<void> {
-  await trackTaskUpdate(t.userId, t.before, t.after, t.mappingId);
-  await tasksChanged(prisma, t.userId, [t.after.id]);
+  await afterTransitions([t]);
+}
+
+/** `afterTransition` for a batch: one hooks pass per user, not one per task. */
+export async function afterTransitions(
+  list: readonly Transitioned[]
+): Promise<void> {
+  if (list.length === 0) return;
+  for (const t of list) {
+    await trackTaskUpdate(t.userId, t.before, t.after, t.mappingId);
+  }
+  const byUser = new Map<string, string[]>();
+  for (const t of list) {
+    byUser.set(t.userId, [...(byUser.get(t.userId) ?? []), t.after.id]);
+  }
+  for (const [userId, ids] of byUser) {
+    await tasksChanged(prisma, userId, ids);
+  }
 }
