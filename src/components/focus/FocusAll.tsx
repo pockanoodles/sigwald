@@ -127,7 +127,10 @@ export function FocusAll() {
 
         <UrlAsk names={["task"]} onAsk={({ task }) => setAsked(task)} />
 
-        {loading && (
+        {/* Only a first load with nothing to show yet gets the spinner. The
+            refetch on every visit (and each save) runs under the sheet that's
+            already drawn; covering it flashed the page on every switch to All. */}
+        {loading && tasks.length === 0 && (
           <div className="fixed inset-0 flex items-center justify-center bg-background/80 backdrop-blur-sm">
             <div className="border bg-background p-4">
               <LoadingSpinner size="lg" />
