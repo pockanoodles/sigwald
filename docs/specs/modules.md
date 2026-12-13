@@ -2,6 +2,12 @@
 
 Sigwald's core is Focus (Now and All), Calendar, Settings and the `/modules` page. Everything else is a module that each person turns on or off, and there are exactly three: Stats (`ladder`, which includes Code), Northeastern Intramural Official (`work`) and Northeastern Undergraduate (`courses`). A module made for one place carries the place in its `name` (and a `shortName` for the rail and top bar); its id, tables and API paths keep the generic kind, so a second school would be a second module, not a rename. A removed module's id in a `UserModule` row is ignored when read (`resolveModuleStates`), and its tables stay in the schema untouched.
 
+## Specific names, on purpose
+
+Modules are niche and specific by design (decided 2026-12-13): a module is made for one real situation and is named for it, Northeastern's in this build. That is the point, not a leak: someone elsewhere can use a module built for their situation, or build one for their own school, team or job, the way these were built. Don't make the names generic, and don't raise it again.
+
+A person who'd rather not see the specific name sets a nickname for the module in its dialog (`UserModule.nickname`). The rail, top bar, bottom bar and ⌘K show the nickname; the Modules page and the dialog always show the real name, so the nickname never hides what a module is. Empty goes back to the module's `shortName`.
+
 ## What a module is made of
 
 A module is split three ways so the browser bundle never pulls in server code.
@@ -78,7 +84,7 @@ Two rules keep the bundles apart. `src/modules/index.ts` and the manifests are p
 
 ## The Modules page
 
-`/modules` lists the three modules as a card grid or a list (the choice is remembered), each with an on/off switch. Picking one opens it whole in a dialog, and `?module=<id>` links straight to that dialog. The dialog says what the module adds, what it keeps and what it sends out of Sigwald, and holds its settings.
+`/modules` lists the three modules as a card grid or a list (the choice is remembered), each with an on/off switch. Picking one opens it whole in a dialog, and `?module=<id>` links straight to that dialog. The dialog says what the module adds, what it keeps and what it sends out of Sigwald, takes a nickname, and holds its settings.
 
 ## Code is part of Stats
 
