@@ -38,6 +38,18 @@ export interface SlippedTaskBrief {
   canDrop: boolean;
 }
 
+/** A class from the school schedule, its times already in the person's zone. */
+export interface ClassBrief {
+  title: string;
+  location: string | null;
+  start: string;
+  end: string;
+  /** "10:30–11:35 AM" */
+  time: string;
+  /** "in 40m", "now", or a day and time when it isn't today. */
+  when: string;
+}
+
 export interface BriefingData {
   date: string;
   tasksDueToday: number;
@@ -48,6 +60,10 @@ export interface BriefingData {
   totalPendingTasks: number;
   freeHoursToday: number | null;
   nextEvent: { title: string; startsIn: string } | null;
+  /** Today's classes, soonest first, including ones already over. */
+  classesToday: ClassBrief[];
+  /** The next class that hasn't ended: the one in progress, or the next to start. */
+  nextClass: ClassBrief | null;
   topTasks: RankedTaskBrief[];
   tasksCompletedToday: number;
   tasksCompletedThisWeek: number;

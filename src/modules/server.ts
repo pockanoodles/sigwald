@@ -3,6 +3,7 @@
  * import Prisma). The core reads this list and never imports a module's
  * server code itself.
  */
+import { reconcileClassEvents } from "@/lib/school/schedule";
 import type { Db, DbTransaction } from "@/lib/prisma";
 import type { SearchGroup, SearchQuery } from "@/lib/search/types";
 import type { RankSignals } from "@/lib/sigwald/rank-stage1";
@@ -163,7 +164,10 @@ export interface ServerContributions {
 
 export const SERVER_MODULES: Record<ModuleId, ServerContributions> = {
   courses: {
-    jobs: [{ id: "courses.canvas-sync", run: syncCanvasIfDue }],
+    jobs: [
+      { id: "courses.canvas-sync", run: syncCanvasIfDue },
+      { id: "courses.classes", run: reconcileClassEvents },
+    ],
     taskFacts: courseTaskFacts,
     rankSignals: courseRankSignals,
     claimKeys: courseClaimKeys,

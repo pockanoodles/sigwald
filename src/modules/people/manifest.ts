@@ -4,7 +4,7 @@ const people: ModuleManifest = {
   id: "people",
   name: "People",
   summary:
-    "The people you keep in touch with: a cadence for each, and a nudge in Today when one goes quiet.",
+    "The people you keep in touch with: a cadence for each, and a nudge in Focus when one goes quiet.",
   defaultOn: false,
   shelf: "people",
   madeFor: ["Networkers", "Founders", "Job seekers"],

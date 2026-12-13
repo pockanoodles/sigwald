@@ -16,7 +16,7 @@ const LOG_SOURCE = "SigwaldFocusQueueAPI";
  * Returns Stage 1–ranked open tasks (full rows + tags/project, plus what the
  * modules add to each), briefing strip, and display metadata, twice: `ranked`
  * is what to do next (resting work last, only what fits the free slot) and
- * `inventory` is every open task in its place, for Today.
+ * `inventory` is every open task in its place, for the status counts.
  */
 export async function GET(request: NextRequest) {
   try {
@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
           // The moment it's due by (a date picked without a time runs to the
           // end of that day), for callers that act on deadlines (ops' pings).
           dueAt: t.dueDate ? new Date(t.dueDate).toISOString() : null,
-          // Skipped or put off: Focus passes over it until then, Today marks it.
+          // Skipped or put off: Focus passes over it until then.
           resting: rest
             ? { reason: rest.reason, until: rest.until.toISOString() }
             : null,
@@ -63,7 +63,7 @@ export async function GET(request: NextRequest) {
       };
 
     // `ranked` is what to do next (Focus, ops' top task); `inventory` is
-    // everything open in its place (Today).
+    // everything open in its place (the status counts).
     const ranked = core.ordered.flatMap(toRow(core.meta));
     const inventory = core.inventory.flatMap(toRow(core.inventoryMeta));
 

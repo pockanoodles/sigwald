@@ -5,6 +5,7 @@ import { RRule } from "rrule";
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { findForeignRef, foreignRefMessage } from "@/lib/auth/ownership";
 import { newDate } from "@/lib/date-utils";
+import { liveCourseWhere } from "@/lib/sigwald/open-work";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 import {
@@ -75,6 +76,8 @@ export async function GET(request: NextRequest) {
         AND: [
           // Tasks from a module that's off stay stored but leave the list.
           visibleSourceWhere(modules.hidden),
+          // Open tasks of an ended course leave the list; completed ones stay.
+          { OR: [{ status: "completed" }, liveCourseWhere()] },
           ...(search
             ? [
                 {

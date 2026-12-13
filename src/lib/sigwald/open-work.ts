@@ -18,6 +18,20 @@ export function notClosedWhere(): Prisma.TaskWhereInput {
 }
 
 /**
+ * Drops tasks whose Canvas course has ended (`Course.endedAt`), reached through
+ * the course assignment. A task with no assignment stays. Only a filter: the
+ * task isn't touched, and it comes back when the course is live again.
+ */
+export function liveCourseWhere(): Prisma.TaskWhereInput {
+  return {
+    OR: [
+      { courseAssignment: null },
+      { courseAssignment: { course: { endedAt: null } } },
+    ],
+  };
+}
+
+/**
  * Work someone can act on now: not closed, a top-level task, not deferred,
  * and already unlocked. `hidden` is the task sources of the modules this
  * person has off (`hiddenTaskSources`): that work is still stored, it just
@@ -48,6 +62,7 @@ export function openWorkWhere(
       },
       { OR: [{ unlockAt: null }, { unlockAt: { lte: now } }] },
       visibleSourceWhere(hidden),
+      liveCourseWhere(),
     ],
   };
 }

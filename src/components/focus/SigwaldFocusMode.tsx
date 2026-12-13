@@ -5,7 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { v4 as uuidv4 } from "uuid";
 
-import { FirstRun } from "@/components/today/FirstRun";
+import { FirstRun } from "@/components/focus/FirstRun";
+import { IntakeReview } from "@/components/focus/IntakeReview";
 import { Button } from "@/components/ui/button";
 
 import { formatEventTime } from "@/lib/calendar-event-display";
@@ -45,7 +46,7 @@ function localDayKey(): string {
 
 interface QueueResponse {
   ranked: Record<string, unknown>[];
-  /** Every open task, including ones Focus passes over (Today's list). */
+  /** Every open task, including ones Focus passes over (the status counts' list). */
   inventory?: Record<string, unknown>[];
   briefing?: Record<string, unknown>;
 }
@@ -110,7 +111,7 @@ export function SigwaldFocusMode() {
       const data = (await res.json()) as QueueResponse;
       let list = data.ranked.map((r) => parseTaskFromApi(r));
       if (typeof window !== "undefined") {
-        // Opened from Today (session storage) or from a reminder's link
+        // Opened from the briefing (session storage) or from a reminder's link
         // (?task=), once: the address loses it so a reload is plain Focus.
         const link = new URL(window.location.href);
         const fromLink = link.searchParams.get("task");
@@ -121,7 +122,7 @@ export function SigwaldFocusMode() {
         const boost = sessionStorage.getItem(STORAGE_FOCUS_BOOST) ?? fromLink;
         if (boost) {
           sessionStorage.removeItem(STORAGE_FOCUS_BOOST);
-          // Opened from Today, the task may be one the queue passes over
+          // Opened from the briefing, the task may be one the queue passes over
           // (resting, or longer than the free slot): it's in the full list.
           const raw = (data.inventory ?? []).find((x) => x.id === boost);
           const t =
@@ -248,7 +249,7 @@ export function SigwaldFocusMode() {
   const timeFormat = useSettingsStore((st) => st.user.timeFormat);
 
   /**
-   * Let the task go without doing it. It leaves Focus, Today and the
+   * Let the task go without doing it. It leaves Focus and the
    * scheduler, earns nothing, and Undo brings it back.
    */
   const handleDrop = async () => {
@@ -327,7 +328,7 @@ export function SigwaldFocusMode() {
 
   /**
    * Put the task off until the end of today. Same stamp as TaskRow's
-   * "Later today" preset. One due before then isn't hidden: it stays on Today
+   * "Later today" preset. One due before then isn't hidden: it stays on Tasks
    * and comes back to Focus ahead of its deadline (rank-stage1 `restOf`).
    */
   const handleLater = async () => {
@@ -543,6 +544,15 @@ export function SigwaldFocusMode() {
         </p>
       ) : null}
 
+      {/* Work read from Canvas that waits for a yes: added here, it joins the
+          queue below. Draws nothing when there's nothing to review. */}
+      <IntakeReview
+        onAdded={() => {
+          void loadQueue({ background: true });
+          void loadBriefing();
+        }}
+      />
+
       <div className="flex min-h-0 flex-1 flex-col">
         {!queueLoading && !emptyDay && briefingData?.slippedTasks.length ? (
           <SettleSlipped
@@ -596,6 +606,8 @@ export function SigwaldFocusMode() {
             doneToday={briefingData?.tasksCompletedToday ?? null}
             freeHours={briefingData?.freeHoursToday ?? null}
             nextEvent={briefingData?.nextEvent ?? null}
+            classesToday={briefingData?.classesToday ?? []}
+            nextClass={briefingData?.nextClass ?? null}
             acting={acting}
             onDone={() => void handleDone()}
             onSkip={() => void handleSkip()}

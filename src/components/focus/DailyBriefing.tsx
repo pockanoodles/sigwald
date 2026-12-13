@@ -14,11 +14,9 @@ interface DailyBriefingProps {
 /**
  * Full-screen first-open-of-day briefing (docs/focus-mode.md §1.4).
  */
-export function DailyBriefing({
-  data,
-  onContinue,
-}: DailyBriefingProps) {
-  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+export function DailyBriefing({ data, onContinue }: DailyBriefingProps) {
+  const plural = (n: number, one: string, many: string) =>
+    `${n} ${n === 1 ? one : many}`;
   const readouts = [
     { value: data.tasksDueToday, label: "Due today" },
     { value: data.tasksDueThisWeek, label: "Due this week" },
@@ -34,15 +32,24 @@ export function DailyBriefing({
           <p className="er-label">{data.date}</p>
           <dl className="grid grid-cols-3 border-y border-border">
             {readouts.map((r) => (
-              <div key={r.label} className="border-r border-border py-4 pl-4 last:border-r-0 first:pl-0">
-                <dd className="er-display text-[34px] leading-none tabular">{r.value}</dd>
+              <div
+                key={r.label}
+                className="border-r border-border py-4 pl-4 last:border-r-0 first:pl-0"
+              >
+                <dd className="er-display text-[34px] leading-none tabular">
+                  {r.value}
+                </dd>
                 <dt className="er-label mt-2">{r.label}</dt>
               </div>
             ))}
           </dl>
           {data.dangerZoneTasks.length > 0 ? (
             <p className="er-bracketed font-mono text-xs font-semibold uppercase tracking-[0.1em] text-destructive">
-              {plural(data.dangerZoneTasks.length, "task in danger", "tasks in danger")}
+              {plural(
+                data.dangerZoneTasks.length,
+                "task in danger",
+                "tasks in danger"
+              )}
             </p>
           ) : null}
         </header>
@@ -50,7 +57,10 @@ export function DailyBriefing({
         {data.dangerZoneTasks.map((dt) => {
           const proj = dt.gradeProjection;
           return (
-            <div key={dt.id} className="border border-destructive/40 bg-destructive/10 p-4">
+            <div
+              key={dt.id}
+              className="border border-destructive/40 bg-destructive/10 p-4"
+            >
               <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.1em] text-destructive">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 <span className="er-bracketed">Danger</span>
@@ -61,7 +71,9 @@ export function DailyBriefing({
               </p>
               <p className="mt-1 font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
                 {dt.countdownHuman}
-                {dt.gradeWeightPercent != null ? ` · ${dt.gradeWeightPercent}% of final grade` : ""}
+                {dt.gradeWeightPercent != null
+                  ? ` · ${dt.gradeWeightPercent}% of final grade`
+                  : ""}
               </p>
               {proj ? (
                 <p className="mt-2 font-semibold text-destructive">
@@ -73,9 +85,38 @@ export function DailyBriefing({
           );
         })}
 
+        {data.classesToday.length > 0 ? (
+          <section>
+            <h3 className="er-label mb-2">Classes today</h3>
+            <ul className="border-t border-border">
+              {data.classesToday.map((c) => (
+                <li
+                  key={c.start}
+                  className="grid grid-cols-[9rem_minmax(0,1fr)] gap-3 border-b border-border py-2 text-sm"
+                >
+                  <span className="font-mono text-xs tabular text-muted-foreground">
+                    {c.time}
+                  </span>
+                  <span className="truncate">
+                    {c.title}
+                    {c.location ? (
+                      <span className="text-muted-foreground">
+                        {" "}
+                        · {c.location}
+                      </span>
+                    ) : null}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
         {data.freeHoursToday != null || data.nextEvent ? (
           <section className="space-y-1 font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
-            {data.freeHoursToday != null ? <p>Free time today · about {data.freeHoursToday} h</p> : null}
+            {data.freeHoursToday != null ? (
+              <p>Free time today · about {data.freeHoursToday} h</p>
+            ) : null}
             {data.nextEvent ? (
               <p>
                 Next event · {data.nextEvent.title} {data.nextEvent.startsIn}
@@ -98,14 +139,24 @@ export function DailyBriefing({
                     }
                   }}
                 >
-                  <span className={i === 0 ? "font-mono text-xs text-rust-text" : "font-mono text-xs text-muted-foreground"}>
+                  <span
+                    className={
+                      i === 0
+                        ? "font-mono text-xs text-rust-text"
+                        : "font-mono text-xs text-muted-foreground"
+                    }
+                  >
                     {String(i + 1).padStart(2, "0")}
                   </span>
                   <span className="truncate font-medium">{t.title}</span>
                   <span className="font-mono text-xs uppercase text-muted-foreground tabular">
                     {t.estimatedDuration}m
-                    {t.gradeWeightPercent != null ? ` · ${t.gradeWeightPercent}%` : ""}
-                    {t.courseName == null && t.category === "PERSONAL" ? " · personal" : ""}
+                    {t.gradeWeightPercent != null
+                      ? ` · ${t.gradeWeightPercent}%`
+                      : ""}
+                    {t.courseName == null && t.category === "PERSONAL"
+                      ? " · personal"
+                      : ""}
                   </span>
                 </button>
               </li>
@@ -114,15 +165,23 @@ export function DailyBriefing({
         </section>
 
         <section className="font-mono text-xs uppercase tracking-[0.04em] text-muted-foreground">
-          <p>Done today · {plural(data.tasksCompletedToday, "task", "tasks")}</p>
           <p>
-            This week · {plural(data.tasksCompletedThisWeek, "task", "tasks")}, about {data.avgTasksPerDay} a day
+            Done today · {plural(data.tasksCompletedToday, "task", "tasks")}
+          </p>
+          <p>
+            This week · {plural(data.tasksCompletedThisWeek, "task", "tasks")},
+            about {data.avgTasksPerDay} a day
           </p>
         </section>
       </div>
 
       <div className="mx-auto mt-8 w-full max-w-xl shrink-0 px-1">
-        <Button type="button" size="lg" className="w-full" onClick={() => void onContinue()}>
+        <Button
+          type="button"
+          size="lg"
+          className="w-full"
+          onClick={() => void onContinue()}
+        >
           Let&apos;s go
         </Button>
       </div>

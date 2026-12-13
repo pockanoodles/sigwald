@@ -49,7 +49,7 @@ export function IntakeReview({ onAdded }: { onAdded: () => void }) {
       const json = (await res.json()) as { proposals: Proposal[] };
       setProposals(json.proposals);
     } catch {
-      // Review is a convenience on Today; a failed read leaves it as it was.
+      // Review is a convenience on Focus; a failed read leaves it as it was.
     }
   }, []);
 
@@ -87,7 +87,7 @@ export function IntakeReview({ onAdded }: { onAdded: () => void }) {
         <span className="font-mono text-xs tabular-nums text-muted-foreground">{proposals.length}</span>
         <span className="truncate text-xs text-muted-foreground">read from your courses, not added yet</span>
       </div>
-      <ul>
+      <ul className="max-h-[40vh] overflow-y-auto">
         {proposals.map((p) => (
           <li key={p.id} className="flex items-start gap-3 border-b border-border/60 px-4 py-2.5 last:border-b-0 md:px-6">
             <span className="min-w-0 flex-1">

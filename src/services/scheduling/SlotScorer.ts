@@ -5,6 +5,7 @@ import {
   differenceInHours,
   differenceInMinutes,
   newDate,
+  toZonedTime,
 } from "@/lib/date-utils";
 import { aimedDue } from "@/lib/sigwald/due";
 
@@ -19,8 +20,16 @@ interface ProjectTask {
 export class SlotScorer {
   constructor(
     private settings: AutoScheduleSettings,
-    private scheduledTasks: Map<string, ProjectTask[]> = new Map()
+    private scheduledTasks: Map<string, ProjectTask[]> = new Map(),
+    /** The user's zone: a slot's hour is read there, not on the server. */
+    private timeZone?: string
   ) {}
+
+  private localHour(date: Date): number {
+    return this.timeZone
+      ? toZonedTime(date, this.timeZone).getHours()
+      : date.getHours();
+  }
 
   // Add method to update scheduled tasks
   updateScheduledTasks(tasks: Task[]) {
@@ -82,7 +91,7 @@ export class SlotScorer {
     if (!task.energyLevel) return 0.5; // Neutral score if task has no energy level
 
     const slotEnergy = getEnergyLevelForTime(
-      slot.start.getHours(),
+      this.localHour(slot.start),
       this.settings
     );
     if (!slotEnergy) return 0.5; // Neutral score if time has no energy level
@@ -106,7 +115,7 @@ export class SlotScorer {
   private scoreTimePreference(slot: TimeSlot, task: Task): number {
     // If task has a specific time preference, use that
     if (task.preferredTime) {
-      const hour = slot.start.getHours();
+      const hour = this.localHour(slot.start);
       const preference = task.preferredTime.toLowerCase();
       const ranges = {
         morning: { start: 5, end: 12 },

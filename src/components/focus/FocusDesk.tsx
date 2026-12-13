@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 
 import { useTaskModule } from "@/modules/client";
 
+import type { ClassBrief } from "@/types/focus-briefing";
 import { TaskStatus } from "@/types/task";
 
 interface FocusDeskProps {
@@ -24,6 +25,9 @@ interface FocusDeskProps {
   doneToday: number | null;
   freeHours: number | null;
   nextEvent: { title: string; startsIn: string } | null;
+  /** Today's classes and the next one, from the school schedule. */
+  classesToday: ClassBrief[];
+  nextClass: ClassBrief | null;
   acting: boolean;
   onDone: () => void;
   onSkip: () => void;
@@ -89,6 +93,8 @@ export function FocusDesk({
   doneToday,
   freeHours,
   nextEvent,
+  classesToday,
+  nextClass,
   acting,
   onDone,
   onSkip,
@@ -130,6 +136,16 @@ export function FocusDesk({
           {position.index} of {position.total}
         </span>
         <span className="flex gap-4">
+          {nextClass ? (
+            <span className="truncate" title={nextClass.location ?? undefined}>
+              {nextClass.when === "now" ? "In class · " : "Next class · "}
+              {nextClass.title.split(" · ")[0]}{" "}
+              {nextClass.when === "now"
+                ? `until ${nextClass.time.split("–")[1]}`
+                : nextClass.when}
+              {nextClass.location ? ` · ${nextClass.location}` : ""}
+            </span>
+          ) : null}
           {doneToday != null ? <span>{doneToday} done today</span> : null}
           {freeHours != null ? <span>{freeHours}h free</span> : null}
         </span>
@@ -182,6 +198,29 @@ export function FocusDesk({
                     </p>
                   ) : null}
                 </>
+              ) : null
+            )}
+            {fact(
+              "Classes today",
+              classesToday.length > 0 ? (
+                <ul className="space-y-1">
+                  {classesToday.map((c) => (
+                    <li
+                      key={c.start}
+                      className={
+                        c.when === "done"
+                          ? "text-muted-foreground line-through"
+                          : undefined
+                      }
+                    >
+                      <p className="tabular-nums">{c.time}</p>
+                      <p className="mt-0.5 text-muted-foreground">
+                        {c.title.split(" · ")[0]}
+                        {c.location ? ` · ${c.location}` : ""}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
               ) : null
             )}
             {fact("Fit", fit || null)}

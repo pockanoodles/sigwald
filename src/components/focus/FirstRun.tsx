@@ -14,7 +14,7 @@ import { CLIENT_MODULES } from "@/modules/client";
 import { useModulesStore } from "@/store/modules";
 
 /**
- * The first screen a new install shows (Focus, and Today, before there's
+ * The first screen a new install shows (Focus, before there's
  * anything to rank). It
  * asks what Sigwald should keep track of: each of Sigwald's own modules can be
  * turned on right here, and one that's on offers its own first step (Courses:
