@@ -27,6 +27,11 @@ import { delayUntil } from "@/lib/sigwald/delay";
 import { aimedDue, dueBy } from "@/lib/sigwald/due";
 import { buildFocusInteractionContext } from "@/lib/sigwald/focus-context";
 import { TASK_ACTIONS } from "@/lib/sigwald/task-actions";
+import {
+  type Transitioned,
+  afterTransition,
+  transitionTask,
+} from "@/lib/tasks/task-transition";
 import { userTimeZone } from "@/lib/user-time-zone";
 
 import { canDrop } from "@/modules";
@@ -155,6 +160,7 @@ export async function handleSigwaldFocusInteraction(
   };
 
   let interactionId: string | undefined;
+  let transitioned: Transitioned | null = null;
 
   try {
     await prisma.$transaction(async (tx) => {
@@ -169,13 +175,14 @@ export async function handleSigwaldFocusInteraction(
       interactionId = created.id;
 
       if (action === "COMPLETED") {
-        await tx.task.update({
-          where: { id: taskId, userId },
-          data: {
-            status: "completed",
-            completedAt: now,
-          },
-        });
+        // The one transition service: rollover, sync record and hooks.
+        transitioned = await transitionTask(
+          tx,
+          userId,
+          taskId,
+          "completed",
+          now
+        );
       } else if (action === "DROPPED") {
         // Off the calendar too: a slot held for it would hold nothing.
         await tx.task.update({
@@ -225,6 +232,18 @@ export async function handleSigwaldFocusInteraction(
       { error: "Failed to record interaction" },
       { status: 500 }
     );
+  }
+
+  if (transitioned) {
+    try {
+      await afterTransition(transitioned);
+    } catch (error) {
+      logger.error(
+        "Sigwald focus interaction follow-up failed",
+        { error: error instanceof Error ? error.message : "Unknown error" },
+        logSource
+      );
+    }
   }
 
   return NextResponse.json({ ok: true, interactionId });

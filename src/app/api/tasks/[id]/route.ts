@@ -1,25 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { Task } from "@prisma/client";
-import { RRule } from "rrule";
-
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { findForeignRef, foreignRefMessage } from "@/lib/auth/ownership";
-import { newDate } from "@/lib/date-utils";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 import {
   ChangeType,
   TaskChangeTracker,
 } from "@/lib/task-sync/task-change-tracker";
+import {
+  applyStatusTransition,
+  syncMappingId,
+  trackTaskUpdate,
+} from "@/lib/tasks/task-transition";
 import { normalizeRecurrenceRule } from "@/lib/utils/normalize-recurrence-rules";
 import { taskColumnsOnly } from "@/lib/utils/task-columns";
 
 import { moduleTaskFacts, tasksChanged } from "@/modules/hooks";
 import { moduleView } from "@/modules/state";
-
-import { TaskStatus } from "@/types/task";
 
 const LOG_SOURCE = "task-route";
 
@@ -163,116 +162,19 @@ export async function PUT(
       return new NextResponse(foreignRefMessage(foreign), { status: 404 });
     }
 
-    // Set completedAt when task is marked as completed
-    if (
-      updates.status === TaskStatus.COMPLETED &&
-      task.status !== TaskStatus.COMPLETED
-    ) {
-      updates.completedAt = newDate();
-    }
-
-    // Handle recurring task completion
-    if (
-      task.isRecurring &&
-      updates.status === TaskStatus.COMPLETED &&
-      task.recurrenceRule
-    ) {
-      try {
-        // Normalize the recurrence rule to ensure compatibility with RRule
-        const standardRecurrenceRule = normalizeRecurrenceRule(
-          task.recurrenceRule
-        );
-
-        const rrule = RRule.fromString(standardRecurrenceRule!);
-
-        // For tasks, we only care about the date part
-        const baseDate = newDate(task.dueDate || newDate());
-        // Set to start of day in UTC
-        baseDate.setUTCHours(0, 0, 0, 0);
-
-        // Add one day to the base date to ensure we get the next occurrence
-        const searchDate = newDate(baseDate);
-        searchDate.setDate(searchDate.getDate() + 1);
-
-        // Get next occurrence and ensure it's just a date
-        const nextOccurrence = rrule.after(searchDate);
-        if (nextOccurrence) {
-          nextOccurrence.setUTCHours(0, 0, 0, 0);
-        }
-
-        if (nextOccurrence) {
-          // Calculate the time delta between start date and due date (if both exist)
-          let nextStartDate = undefined;
-          if (task.startDate && task.dueDate) {
-            // Calculate the number of days between the original start and due dates
-            const startToDueDelta = Math.round(
-              (task.dueDate.getTime() - task.startDate.getTime()) /
-                (1000 * 60 * 60 * 24)
-            );
-
-            // Apply the same delta to the new due date to get the new start date
-            const newStartDate = new Date(nextOccurrence);
-            newStartDate.setDate(newStartDate.getDate() - startToDueDelta);
-            nextStartDate = newStartDate;
-
-            logger.info(
-              "Calculated new start date for recurring task",
-              {
-                taskId: task.id,
-                originalStartDate: task.startDate?.toISOString(),
-                originalDueDate: task.dueDate?.toISOString(),
-                deltaInDays: startToDueDelta,
-                newDueDate: nextOccurrence.toISOString(),
-                newStartDate: nextStartDate.toISOString(),
-              },
-              LOG_SOURCE
-            );
-          }
-
-          // Create a completed instance as a separate task
-          await prisma.task.create({
-            data: {
-              title: task.title,
-              description: task.description,
-              status: TaskStatus.COMPLETED,
-              dueDate: baseDate, // Use the original due date for the completed instance
-              startDate: task.startDate, // Use the original start date for the completed instance
-              duration: task.duration,
-              priority: task.priority,
-              energyLevel: task.energyLevel,
-              preferredTime: task.preferredTime,
-              projectId: task.projectId,
-              goalLinks: {
-                create: task.goalLinks.map((link) => ({ goalId: link.goalId })),
-              },
-              isRecurring: false,
-              completedAt: newDate(), // Set completedAt for the completed instance
-              // Associate the task with the current user
-              userId,
-              tags: {
-                connect: task.tags.map((tag) => ({ id: tag.id })),
-              },
-            },
-          });
-
-          // Update the recurring task with new due date and reset status
-          updates.dueDate = nextOccurrence;
-          updates.startDate = nextStartDate; // Update the start date if calculated
-          updates.status = TaskStatus.TODO;
-          updates.lastCompletedDate = newDate();
-        }
-      } catch (error) {
-        logger.error(
-          "Error handling task completion:",
-          {
-            error: error instanceof Error ? error.message : String(error),
-          },
-          LOG_SOURCE
-        );
-        return new NextResponse("Error handling task completion", {
-          status: 500,
-        });
-      }
+    // Done and reopen go through the one transition service (completedAt,
+    // recurrence rollover).
+    try {
+      await applyStatusTransition(prisma, userId, task, updates);
+    } catch (error) {
+      logger.error(
+        "Error handling task completion:",
+        { error: error instanceof Error ? error.message : String(error) },
+        LOG_SOURCE
+      );
+      return new NextResponse("Error handling task completion", {
+        status: 500,
+      });
     }
 
     // Normalize recurrence rule if it exists in updates
@@ -280,20 +182,7 @@ export async function PUT(
       updates.recurrenceRule = normalizeRecurrenceRule(updates.recurrenceRule);
     }
 
-    // Find the project's task mapping if it exists
-    let mappingId = null;
-    const targetProjectId = projectId || task.projectId;
-
-    if (targetProjectId) {
-      const mapping = await prisma.taskListMapping.findFirst({
-        where: {
-          projectId: targetProjectId,
-        },
-      });
-      if (mapping) {
-        mappingId = mapping.id;
-      }
-    }
+    const mappingId = await syncMappingId(prisma, projectId || task.projectId);
 
     // Save the old task for change tracking
     const oldTask = { ...task };
@@ -353,32 +242,10 @@ export async function PUT(
       });
     }
 
-    // Track the update for sync purposes if the task is in a mapped project
-    if (mappingId) {
-      const changeTracker = new TaskChangeTracker();
-      const changes = changeTracker.compareTaskObjects(
-        oldTask,
-        updatedTask as Partial<Task>
-      );
-
-      await changeTracker.trackChange(
-        task.id,
-        "UPDATE" as ChangeType,
-        userId,
-        changes,
-        undefined, // providerId will be set during sync
-        mappingId
-      );
-
-      logger.info(
-        `Tracked UPDATE change for task ${task.id} in mapping ${mappingId}`,
-        {
-          taskId: task.id,
-          mappingId,
-          changes: Object.keys(changes),
-        },
-        LOG_SOURCE
-      );
+    await trackTaskUpdate(userId, oldTask, updatedTask, mappingId);
+    // Done or reopened: the modules keep their data in step, as from Focus.
+    if (updates.completedAt !== undefined) {
+      await tasksChanged(prisma, userId, [id]);
     }
 
     // The store swaps this in for its copy, so it carries the links as they
