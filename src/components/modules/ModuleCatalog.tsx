@@ -324,34 +324,12 @@ function ModulePane({
 }
 
 /**
- * Whether a module is on, in the list's State column. Two candidates for
- * Kaito's look (2026-12-13), replacing the bracketed mono [ ON ]:
- * - "toggle": the switch itself, so a row turns a module on or off in place;
- * - "dot": a dot and the word, as on the grid's cards.
+ * Whether a module is on, in the list's State column: the switch itself, so a
+ * row turns a module on or off in place (Kaito's pick, 2026-12-13, over the
+ * bracketed mono [ ON ] and a dot with the word).
  */
-const STATE_MARK: "toggle" | "dot" = "toggle";
-
 function StateMark({ module: m, on }: { module: ModuleManifest; on: boolean }) {
   const setOn = useModulesStore((s) => s.setOn);
-  if (STATE_MARK === "dot") {
-    return (
-      <span
-        className={cn(
-          "flex items-center gap-1.5 text-xs",
-          on ? "text-foreground" : "text-muted-foreground"
-        )}
-      >
-        <span
-          aria-hidden
-          className={cn(
-            "h-1.5 w-1.5 rounded-full",
-            on ? "bg-ok" : "bg-muted-foreground/50"
-          )}
-        />
-        {on ? "On" : "Off"}
-      </span>
-    );
-  }
   return (
     <Switch
       checked={on}
