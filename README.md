@@ -25,7 +25,7 @@ on, from your Canvas courses and goals to your workouts and meals.
 Your week is spread across calendars, task lists and whatever else you keep track of, and none of them knows how the others compare. Sigwald pulls them into one local database and ranks every task on one scale, so the top row is always the one to start. It runs as a desktop app with its own database, which means a download works offline with no account, or as a server you host to reach the same data from every device.
 
 - **It ranks by what is at stake.** Due dates, what each task is worth and how much its goal matters feed one fixed-weight score (`src/lib/sigwald/rank-stage1.ts`). The order never changes for a reason you cannot read.
-- **It shows one thing at a time.** Focus puts the next task, what you need for it and its deadline on one screen, with done, skip and later on the D, S and L keys.
+- **It shows one thing at a time.** Focus puts the next task, what you need for it and its deadline on one screen, with done and delay on the D and S keys.
 - **It holds your week.** Google, Outlook and CalDAV calendars, and any calendar with an iCal link, sit together in one view, and tasks drag into the open time or schedule themselves.
 - **It holds only what you use.** [Modules](#modules) add your Canvas courses, goals in two-month cycles, the people you keep in touch with, your workouts, what you eat and the shifts you work. Turning one off hides it everywhere and deletes nothing.
 - **It keeps your data with you.** Everything sits in a database on your machine or your server, and Sigwald has no analytics and no AI service ([Privacy](#privacy)).
@@ -36,7 +36,7 @@ Every Sigwald has the same four pages, and they hold their place at the top of t
 
 | Page | What it is for |
 |---|---|
-| **Focus** | Where Sigwald opens. The top task alone on the screen with what you need for it, its deadline and how long it should take. Done, skip and later move you to the next one, and drop lets a task go. Work that slipped past its due is asked about once above it, work read from Canvas waits there for a yes, and today's classes and the next one sit beside the task. |
+| **Focus** | Where Sigwald opens. The top task alone on the screen with what you need for it, its deadline and how long it should take. Done and delay move you to the next one, and drop lets a task go. Work that slipped past its due is asked about once above it, work read from Canvas waits there for a yes, and today's classes and the next one sit beside the task. |
 | **Calendar** | Day, week, month and year views of every calendar you connect, and your classes. Tasks drag into open time, or Auto Schedule places them around your events and classes. |
 | **Tasks** | Everything you have to do as a spreadsheet-style sheet or a board. The bar above the sheet shows the selected cell in full and edits it there. On a phone the sheet shows as rows. |
 
@@ -186,14 +186,14 @@ flowchart LR
 | **Deadline pressure (0.45)** | A sigmoid of the hours left, `1 / (1 + e^(0.15 × (hours - 48)))`, which is 0.5 at 48 hours out, rises toward 1 as the due date nears, and stays at 1 once a task is overdue. A task with no due date scores 0. |
 | **Effort fit (0.20)** | How well the task's estimate (30 minutes when none is set) matches the open slot (240 minutes when no slot is known), as `1 - abs(estimate - slot) / max(estimate, slot)`. |
 | **Visibility boost (+0.15)** | Added to a task due in more than 7 days whose stakes sit above the 80th percentile of its group's open work, so a large far-off assignment is not invisible until it is urgent. For Canvas the stakes are an assignment's share of the grade and the group is its course. |
-| **Skip penalty (up to -0.20)** | 0.05 for each time you skipped the task (capped at 0.20), halving every 48 hours since the last skip, so repeated avoidance costs a task its lead and one skip is forgotten by the weekend. |
+| **Skip penalty (up to -0.20)** | 0.05 for each time you delayed the task (capped at 0.20), halving every 48 hours since the last skip, so repeated avoidance costs a task its lead and one skip is forgotten by the weekend. |
 
 The score alone does not set the order. Tasks are sorted by the keys below in turn, so the base score orders only the tasks that match on every earlier key, and the due date and then the title break exact ties.
 
 ```mermaid
 flowchart TD
     A["Open tasks"] --> B["Drop done, locked and subtasks, and deferred work not due before the deferral ends"]
-    B --> C{"Resting: skipped or put off with Later?"}
+    B --> C{"Resting: delayed?"}
     C -- yes --> Z["Sorted last in Focus"]
     C -- no --> D{"Nothing vouches for it, while work with stakes is in danger or due within a day?"}
     D -- yes --> Y["Waits below that work"]
@@ -202,7 +202,7 @@ flowchart TD
     E -- no --> W["Sorted by base score, then due date, then title"]
 ```
 
-Skip rests a task for four hours and Later until the end of the day, but a rest always ends the task's effort plus an hour before it's due, and a task due sooner than that can't be put off at all. Tasks doesn't sort by rest: it lists every open task, so nothing due drops out of sight.
+Delay rests a task for four hours, or until tomorrow's work-hour start when four hours would run past today's work hours, and counts toward the skip penalty, so work you keep dodging still escalates. A rest always ends the task's effort plus an hour before it's due, and a task due sooner than that can't be put off at all. Tasks doesn't sort by rest: it lists every open task, so nothing due drops out of sight.
 
 A task is in danger when its due has passed today, when less than three times its estimated effort remains before the due date, or when it has been skipped three times, has an impact above 0.5 and is due within five days. A task nothing vouches for has no impact from its module, no goal behind it and no high priority, and it waits while work with stakes is in danger or due within a day. A task linked to a goal always competes in the main pool, which is how a workout or a reach-out that serves a goal holds its place. The ranker itself names no module, since impact, a goal's lift and a task's stakes all reach it from the modules that are on.
 

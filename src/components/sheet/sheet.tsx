@@ -15,12 +15,12 @@ import { cn } from "@/lib/utils";
 export const ROW = "h-9 md:h-[26px]";
 
 export const HEAD =
-  "sticky top-0 z-20 border-b border-r border-border bg-muted px-2 text-left font-mono text-[10px] font-normal uppercase tracking-wide text-muted-foreground";
+  "sticky top-0 z-20 border-b border-r border-border bg-muted px-2 text-left font-mono text-[11px] font-semibold uppercase tracking-wide text-muted-foreground";
 
 export function gutterClass(active: boolean): string {
   return cn(
     ROW,
-    "sticky left-0 z-10 border-b border-r border-border px-2 text-right font-mono text-[10px] tabular-nums",
+    "sticky left-0 z-10 border-b border-r border-border px-2 text-right font-mono text-[11px] font-medium tabular-nums",
     active
       ? "bg-accent text-accent-foreground"
       : "bg-muted text-muted-foreground"
@@ -73,7 +73,7 @@ export function Tag({
   return (
     <span
       className={cn(
-        "font-mono text-[10px] uppercase tracking-wide",
+        "font-mono text-[11px] uppercase tracking-wide",
         tone === "danger"
           ? "text-destructive"
           : tone === "warn"

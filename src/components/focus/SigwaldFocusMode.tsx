@@ -10,7 +10,6 @@ import { IntakeReview } from "@/components/focus/IntakeReview";
 import { Button } from "@/components/ui/button";
 
 import { formatEventTime } from "@/lib/calendar-event-display";
-import { endOfDay, newDate } from "@/lib/date-utils";
 import {
   type FocusQueueTask,
   parseTaskFromApi,
@@ -290,7 +289,12 @@ export function SigwaldFocusMode() {
     }
   };
 
-  const handleSkip = async () => {
+  /**
+   * Delay: not now. The server rests it four hours, or until tomorrow's work
+   * start when that would pass today's work hours, and counts a skip so work
+   * dodged again and again still escalates (lib/sigwald/delay.ts).
+   */
+  const handleDelay = async () => {
     if (!top) {
       return;
     }
@@ -302,10 +306,12 @@ export function SigwaldFocusMode() {
     surfaceLoggedRef.current.delete(top.id);
     try {
       await logInteraction(top.id, "SKIPPED");
-      // No `fetchTasks()` here: skipping touches only `skipCount` /
-      // `lastSkippedAt`, which nothing outside the focus queue reads, and the
-      // extra round-trip only lengthened the gap before the next card.
-      const next = await loadQueue({ background: true });
+      // A delay into tomorrow sets `postponedUntil`, which the task list
+      // reads, so refresh it alongside the queue.
+      const [next] = await Promise.all([
+        loadQueue({ background: true }),
+        fetchTasks(),
+      ]);
       // Resting is a sort key, not a filter, so when it's the only task left
       // — or everything else already rests — the same card comes back. So
       // does one due too soon to rest at all. Say which, otherwise the button
@@ -316,55 +322,22 @@ export function SigwaldFocusMode() {
             ? tooCloseToPutOff(next[0])
             : next.length === 1
               ? "That's the only task in your queue right now."
-              : "Everything else is already skipped — this is still the top one."
+              : "Everything else is already delayed — this is still the top one."
         );
+      } else {
+        // Delay picks the time itself, so say when it's back.
+        const until = next?.find((t) => t.id === top.id)?.sigwald?.resting
+          ?.until;
+        if (until) {
+          const at = new Date(until);
+          const sameDay = at.toDateString() === new Date().toDateString();
+          setNotice(
+            `Delayed until ${sameDay ? "" : "tomorrow "}${formatEventTime(at, timeFormat)}.`
+          );
+        }
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Skip failed");
-    } finally {
-      setActing(false);
-    }
-  };
-
-  /**
-   * Put the task off until the end of today. Same stamp as TaskRow's
-   * "Later today" preset. One due before then isn't hidden: it stays on Tasks
-   * and comes back to Focus ahead of its deadline (rank-stage1 `restOf`).
-   */
-  const handleLater = async () => {
-    if (!top) {
-      return;
-    }
-    setActing(true);
-    setNotice(null);
-    const until = endOfDay(newDate());
-    try {
-      const res = await fetch(`/api/tasks/${top.id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ postponedUntil: until.toISOString() }),
-      });
-      if (!res.ok) {
-        throw new Error("Could not defer task");
-      }
-      await fetchTasks();
-      const next = await loadQueue({ background: true });
-      const after = next?.find((t) => t.id === top.id);
-      if (after && !after.sigwald?.resting) {
-        setNotice(tooCloseToPutOff(after));
-      } else if (
-        after?.sigwald?.resting &&
-        new Date(after.sigwald.resting.until) < until
-      ) {
-        setNotice(
-          `It's due before the day ends, so it's back here at ${formatEventTime(
-            new Date(after.sigwald.resting.until),
-            timeFormat
-          )}.`
-        );
-      }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not defer task");
+      setError(e instanceof Error ? e.message : "Delay failed");
     } finally {
       setActing(false);
     }
@@ -406,14 +379,14 @@ export function SigwaldFocusMode() {
         return;
       }
       const key = e.key.toLowerCase();
+      // s and l both delay: the keys Skip and Later had.
       if (key !== "d" && key !== "s" && key !== "l" && key !== "x") {
         return;
       }
       e.preventDefault();
       if (key === "d") void handleDone();
-      else if (key === "s") void handleSkip();
       else if (key === "x") void handleDrop();
-      else void handleLater();
+      else void handleDelay();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -610,8 +583,7 @@ export function SigwaldFocusMode() {
             nextClass={briefingData?.nextClass ?? null}
             acting={acting}
             onDone={() => void handleDone()}
-            onSkip={() => void handleSkip()}
-            onLater={() => void handleLater()}
+            onDelay={() => void handleDelay()}
             onDrop={canDrop(top.source) ? () => void handleDrop() : undefined}
             onToggleSubtask={(id, completed) =>
               void handleToggleSubtask(id, completed)
@@ -625,7 +597,7 @@ export function SigwaldFocusMode() {
   );
 }
 
-/** Why Skip or Later left a task where it was: it's due too soon to put off. */
+/** Why Delay left a task where it was: it's due too soon to put off. */
 function tooCloseToPutOff(task: FocusQueueTask): string {
   const left = task.sigwald?.countdownHuman;
   return `${left ? `${left}: ` : ""}too close to its deadline to put off. Mark it done if it's handled.`;

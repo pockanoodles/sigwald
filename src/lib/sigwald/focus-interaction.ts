@@ -2,7 +2,9 @@
  * Shared handler for POST /api/sigwald/focus/interaction and /interact (docs/focus-mode.md §2.7).
  *
  * What a person did with a task, logged and applied in one transaction:
- * COMPLETED finishes it; SKIPPED rests it; SURFACED counts a showing;
+ * COMPLETED finishes it; SKIPPED is Focus's Delay: it rests it four hours,
+ * or until tomorrow's work start when that would pass today's work hours
+ * (`delayUntil`); SURFACED counts a showing;
  * DROPPED lets it go without doing it (it leaves every list and earns
  * nothing); RESTORED undoes a drop; KEPT answers a task that slipped past its
  * due with "this week", aiming it at the end of the seventh day from today.
@@ -21,6 +23,8 @@ import {
 } from "@/lib/date-utils";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
+import { delayUntil } from "@/lib/sigwald/delay";
+import { aimedDue, dueBy } from "@/lib/sigwald/due";
 import { buildFocusInteractionContext } from "@/lib/sigwald/focus-context";
 import { TASK_ACTIONS } from "@/lib/sigwald/task-actions";
 import { userTimeZone } from "@/lib/user-time-zone";
@@ -77,7 +81,7 @@ export async function handleSigwaldFocusInteraction(
       {
         error: "not_droppable",
         message:
-          "Its module plans it again on its own schedule, so it can't be dropped. Skip it or put it off instead.",
+          "Its module plans it again on its own schedule, so it can't be dropped. Delay it instead.",
       },
       { status: 409 }
     );
@@ -96,6 +100,36 @@ export async function handleSigwaldFocusInteraction(
       ? await (async () => {
           const timeZone = await userTimeZone(prisma, userId);
           return endOfDayIn(shiftDay(dayIn(now, timeZone), 6), timeZone);
+        })()
+      : null;
+
+  const postponeTo =
+    action === "SKIPPED"
+      ? await (async () => {
+          const [timeZone, hours] = await Promise.all([
+            userTimeZone(prisma, userId),
+            prisma.autoScheduleSettings.findUnique({
+              where: { userId },
+              select: { workHourStart: true, workHourEnd: true },
+            }),
+          ]);
+          return delayUntil(
+            now,
+            timeZone,
+            hours?.workHourStart ?? 9,
+            hours?.workHourEnd ?? 17,
+            {
+              // The due as ranking reads it: a date-only due counts to the
+              // end of its day, and a slipped task's "this week" aim wins.
+              dueDate: aimedDue(
+                task.dueDate
+                  ? dueBy(task.dueDate, task.source, timeZone)
+                  : null,
+                task.aimBy
+              ),
+              duration: task.duration,
+            }
+          );
         })()
       : null;
 
@@ -169,6 +203,7 @@ export async function handleSigwaldFocusInteraction(
           data: {
             skipCount: { increment: 1 },
             lastSkippedAt: now,
+            ...(postponeTo ? { postponedUntil: postponeTo } : {}),
           },
         });
       }

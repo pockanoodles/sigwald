@@ -403,7 +403,7 @@ function CourseGrades({
                   return (
                     <tr key={row.key} data-active-row={isActive || undefined} onClick={() => onSelect(row.key)} className="group cursor-cell">
                       <td className={gutterClass(isActive)}>{i + 1}</td>
-                      <td className={cn(cell, "font-mono text-[10px] uppercase tracking-wide text-muted-foreground")}>All</td>
+                      <td className={cn(cell, "font-mono text-[11px] uppercase tracking-wide text-muted-foreground")}>All</td>
                       <td className={cn(cell, titleCellClass(isActive), "text-foreground")}>Overview</td>
                       <td className={cell} />
                       <td className={cn(cell, "text-right tabular-nums text-foreground")}>{total?.text ?? null}</td>
@@ -420,7 +420,7 @@ function CourseGrades({
                       <td colSpan={7} className={BAND}>
                         <span className="flex items-center gap-3 truncate">
                           <span className="truncate text-[12px] font-medium text-foreground">{row.name}</span>
-                          <span className="font-mono text-[10px] tabular-nums text-muted-foreground">{row.meta}</span>
+                          <span className="font-mono text-[11px] tabular-nums text-muted-foreground">{row.meta}</span>
                         </span>
                       </td>
                     </tr>

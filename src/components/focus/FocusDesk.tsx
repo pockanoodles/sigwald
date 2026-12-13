@@ -30,8 +30,8 @@ interface FocusDeskProps {
   nextClass: ClassBrief | null;
   acting: boolean;
   onDone: () => void;
-  onSkip: () => void;
-  onLater: () => void;
+  /** Not now: rests it (lib/sigwald/delay.ts). */
+  onDelay: () => void;
   /** Let it go without doing it. Absent for a task its module plans again. */
   onDrop?: () => void;
   onToggleSubtask: (id: string, completed: boolean) => void;
@@ -97,8 +97,7 @@ export function FocusDesk({
   nextClass,
   acting,
   onDone,
-  onSkip,
-  onLater,
+  onDelay,
   onDrop,
   onToggleSubtask,
 }: FocusDeskProps) {
@@ -236,9 +235,9 @@ export function FocusDesk({
               onTrigger: onDone,
             }}
             leftAction={{
-              label: "Skip",
+              label: "Delay",
               tone: "rust",
-              onTrigger: onSkip,
+              onTrigger: onDelay,
             }}
           >
             <div className="flex items-center justify-between gap-2">
@@ -394,19 +393,11 @@ export function FocusDesk({
               type="button"
               variant="outline"
               disabled={acting}
-              onClick={onSkip}
+              onClick={onDelay}
               className="h-9 min-w-[88px]"
+              title="Not now: back in four hours, or tomorrow morning after work hours (s)"
             >
-              Skip
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={acting}
-              onClick={onLater}
-              className="h-9 min-w-[88px]"
-            >
-              Later
+              Delay
             </Button>
             {onDrop ? (
               <Button
@@ -529,19 +520,10 @@ export function FocusDesk({
           type="button"
           variant="outline"
           disabled={acting}
-          onClick={onSkip}
+          onClick={onDelay}
           className="h-10 flex-1"
         >
-          Skip
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={acting}
-          onClick={onLater}
-          className="h-10 flex-1"
-        >
-          Later
+          Delay
         </Button>
         {onDrop ? (
           <Button

@@ -606,7 +606,7 @@ function StageTag({
     <span
       title={tag.title}
       className={cn(
-        "font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-ink-faint",
+        "font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-ink-faint",
         className
       )}
     >

@@ -161,7 +161,7 @@ export function GoalSheet({ data }: { data: LadderPayload }) {
                       {goal.parents.length ? <span className="text-muted-foreground">↳ </span> : null}
                       {goal.title}
                       {goal.status !== "active" ? (
-                        <span className="er-bracketed ml-2 font-mono text-[10px] uppercase tracking-wide text-muted-foreground">
+                        <span className="er-bracketed ml-2 font-mono text-[11px] uppercase tracking-wide text-muted-foreground">
                           {goal.status === "done" ? "Done" : "Inactive"}
                         </span>
                       ) : null}

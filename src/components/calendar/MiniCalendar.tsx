@@ -86,7 +86,7 @@ export function MiniCalendar({ currentDate, onDateClick }: MiniCalendarProps) {
         {weekDays.map((day) => (
           <div
             key={day.key}
-            className="flex h-6 items-center justify-center text-[10px] font-medium text-muted-foreground"
+            className="flex h-6 items-center justify-center text-[11px] font-medium text-muted-foreground"
           >
             {day.label}
           </div>

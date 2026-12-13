@@ -113,7 +113,7 @@ export function AppBottomBar() {
                 />
               ) : null}
             </span>
-            <span className="truncate font-mono text-[10px] uppercase tracking-[0.06em]">
+            <span className="truncate font-mono text-[11px] uppercase tracking-[0.06em]">
               {label}
             </span>
           </Link>
@@ -133,7 +133,7 @@ export function AppBottomBar() {
           )}
         >
           <PinnedIcon className="h-4 w-4" aria-hidden />
-          <span className="max-w-full truncate px-0.5 font-mono text-[10px] uppercase tracking-[0.06em]">
+          <span className="max-w-full truncate px-0.5 font-mono text-[11px] uppercase tracking-[0.06em]">
             {pinnedModule.name}
           </span>
         </Link>
@@ -152,7 +152,7 @@ export function AppBottomBar() {
         )}
       >
         <HiOutlineMenuAlt3 className="h-4 w-4" aria-hidden />
-        <span className="truncate font-mono text-[10px] uppercase tracking-[0.06em]">
+        <span className="truncate font-mono text-[11px] uppercase tracking-[0.06em]">
           More
         </span>
       </button>

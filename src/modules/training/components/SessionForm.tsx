@@ -203,7 +203,7 @@ export function SessionForm({
           <div
             className={cn(
               LINE_GRID,
-              "font-mono text-[10px] uppercase tracking-wide text-muted-foreground"
+              "font-mono text-[11px] uppercase tracking-wide text-muted-foreground"
             )}
           >
             <span>Exercise</span>
