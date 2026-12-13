@@ -181,13 +181,18 @@ export const TASK_COLUMNS: readonly TaskColumn[] = [
     id: "status",
     label: "Status",
     sortKey: "status",
-    width: 108,
+    width: 96,
     // Dropped isn't a status: the task keeps its own, and the person let it go.
+    // Todo is the resting state of nearly every row, so it reads as plain
+    // grey text; only a status that says something (in progress, done) gets
+    // a chip. A column of identical chips was noise.
     render: (t) =>
       isDropped(t) ? (
         <span className="font-medium text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
           Dropped
         </span>
+      ) : t.status === TaskStatus.TODO ? (
+        <span className="text-[12px] text-muted-foreground">Todo</span>
       ) : (
         chip(t.status, statusColors)
       ),
@@ -207,7 +212,9 @@ export const TASK_COLUMNS: readonly TaskColumn[] = [
     id: "title",
     label: "Title",
     sortKey: "title",
-    width: 380,
+    // Narrow enough that Due through Goal fit beside the packet pane at a
+    // 1440px window; the value bar shows a long title whole.
+    width: 300,
     render: (t) => (
       <span className="task-title text-foreground">{t.title}</span>
     ),

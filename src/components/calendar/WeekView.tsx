@@ -10,7 +10,6 @@ import interactionPlugin from "@fullcalendar/interaction";
 import FullCalendar from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/timegrid";
 
-
 import { DEFAULT_FEED_COLOR, DEFAULT_TASK_COLOR } from "@/lib/calendar-colors";
 import { resolveEventChipColors } from "@/lib/calendar-event-display";
 import { useEventModalStore } from "@/lib/commands/groups/calendar";
@@ -62,7 +61,8 @@ export function WeekView({ currentDate, onDateClick }: WeekViewProps) {
   const [quickViewItem, setQuickViewItem] = useState<CalendarEvent | Task>();
   const [isTask, setIsTask] = useState(false);
   const eventModalStore = useEventModalStore();
-  const { handleEventDrop, handleEventResize } = useTaskReschedule();
+  const { handleEventDrop, handleEventResize, handleEventReceive } =
+    useTaskReschedule();
   const [clickedElement, setClickedElement] = useState<HTMLElement | null>(
     null
   );
@@ -332,6 +332,9 @@ export function WeekView({ currentDate, onDateClick }: WeekViewProps) {
         editable={true}
         eventDrop={handleEventDrop}
         eventResize={handleEventResize}
+        // Tasks dragged in from the sidebar's Unscheduled tray.
+        droppable={true}
+        eventReceive={handleEventReceive}
         datesSet={handleDatesSet}
         eventContent={renderEventContent}
       />
@@ -354,7 +357,6 @@ export function WeekView({ currentDate, onDateClick }: WeekViewProps) {
         defaultDate={selectedDate || eventModalStore.defaultDate}
         defaultEndDate={selectedEndDate || eventModalStore.defaultEndDate}
       />
-
     </div>
   );
 }

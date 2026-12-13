@@ -28,7 +28,10 @@ export function TaskModalHost() {
 
   const refresh = async () => {
     const { fetchTasks } = useTaskStore.getState();
-    await Promise.all([fetchTasks(), useProjectStore.getState().fetchProjects()]);
+    await Promise.all([
+      fetchTasks(),
+      useProjectStore.getState().fetchProjects(),
+    ]);
   };
 
   const onSave = async (task: NewTask) => {

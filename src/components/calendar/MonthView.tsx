@@ -10,7 +10,6 @@ import dayGridPlugin from "@fullcalendar/daygrid";
 import interactionPlugin from "@fullcalendar/interaction";
 import FullCalendar from "@fullcalendar/react";
 
-
 import { DEFAULT_FEED_COLOR, DEFAULT_TASK_COLOR } from "@/lib/calendar-colors";
 import { resolveEventChipColors } from "@/lib/calendar-event-display";
 import { useEventModalStore } from "@/lib/commands/groups/calendar";
@@ -300,7 +299,6 @@ export function MonthView({ currentDate, onDateClick }: MonthViewProps) {
         defaultDate={selectedDate || eventModalStore.defaultDate}
         defaultEndDate={selectedEndDate || eventModalStore.defaultEndDate}
       />
-
 
       {quickViewItem && (
         <EventQuickView

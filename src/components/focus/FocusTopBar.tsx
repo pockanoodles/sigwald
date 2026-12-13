@@ -4,7 +4,7 @@ import { Suspense } from "react";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
-import { BsListUl, BsLightning } from "react-icons/bs";
+import { BsLightning, BsListUl } from "react-icons/bs";
 import { HiOutlinePlus } from "react-icons/hi";
 
 import {
@@ -12,7 +12,6 @@ import {
   type BarSegment,
   BarSegmented,
 } from "@/components/navigation/top-bar-parts";
-
 import { useTasksLenses } from "@/components/tasks/use-tasks-lenses";
 
 import { useFocusQuickAddStore } from "@/store/focusQuickAdd";

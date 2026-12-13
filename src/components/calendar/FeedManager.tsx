@@ -15,6 +15,7 @@ import { useCalendarStore } from "@/store/calendar";
 import { useViewStore } from "@/store/calendar";
 
 import { MiniCalendar } from "./MiniCalendar";
+import { UnscheduledTray } from "./UnscheduledTray";
 
 export function FeedManager() {
   const [syncingFeeds, setSyncingFeeds] = useState<Set<string>>(new Set());
@@ -151,6 +152,7 @@ export function FeedManager() {
             No calendars added yet
           </p>
         )}
+        <UnscheduledTray />
       </div>
 
       <div className="flex-none border-t border-border py-2">

@@ -127,7 +127,6 @@ export function FocusAll() {
 
         <UrlAsk names={["task"]} onAsk={({ task }) => setAsked(task)} />
 
-
         {loading && (
           <div className="fixed inset-0 flex items-center justify-center bg-background/80 backdrop-blur-sm">
             <div className="border bg-background p-4">

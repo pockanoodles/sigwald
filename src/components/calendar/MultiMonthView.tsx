@@ -10,7 +10,6 @@ import interactionPlugin from "@fullcalendar/interaction";
 import multiMonthPlugin from "@fullcalendar/multimonth";
 import FullCalendar from "@fullcalendar/react";
 
-
 import { DEFAULT_FEED_COLOR, DEFAULT_TASK_COLOR } from "@/lib/calendar-colors";
 import { resolveEventChipColors } from "@/lib/calendar-event-display";
 import { useEventModalStore } from "@/lib/commands/groups/calendar";
@@ -304,7 +303,6 @@ export function MultiMonthView({
         defaultDate={selectedDate || eventModalStore.defaultDate}
         defaultEndDate={selectedEndDate || eventModalStore.defaultEndDate}
       />
-
 
       {quickViewItem && (
         <EventQuickView

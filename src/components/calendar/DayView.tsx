@@ -10,7 +10,6 @@ import interactionPlugin from "@fullcalendar/interaction";
 import FullCalendar from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/timegrid";
 
-
 import { DEFAULT_FEED_COLOR, DEFAULT_TASK_COLOR } from "@/lib/calendar-colors";
 import { resolveEventChipColors } from "@/lib/calendar-event-display";
 import { useEventModalStore } from "@/lib/commands/groups/calendar";
@@ -62,7 +61,8 @@ export function DayView({ currentDate, onDateClick }: DayViewProps) {
   const [quickViewItem, setQuickViewItem] = useState<CalendarEvent | Task>();
   const [isTask, setIsTask] = useState(false);
   const eventModalStore = useEventModalStore();
-  const { handleEventDrop, handleEventResize } = useTaskReschedule();
+  const { handleEventDrop, handleEventResize, handleEventReceive } =
+    useTaskReschedule();
   const [clickedElement, setClickedElement] = useState<HTMLElement | null>(
     null
   );
@@ -325,6 +325,9 @@ export function DayView({ currentDate, onDateClick }: DayViewProps) {
         editable={true}
         eventDrop={handleEventDrop}
         eventResize={handleEventResize}
+        // Tasks dragged in from the sidebar's Unscheduled tray.
+        droppable={true}
+        eventReceive={handleEventReceive}
         datesSet={handleDatesSet}
         eventContent={renderEventContent}
       />
@@ -336,7 +339,6 @@ export function DayView({ currentDate, onDateClick }: DayViewProps) {
         defaultDate={selectedDate || eventModalStore.defaultDate}
         defaultEndDate={selectedEndDate || eventModalStore.defaultEndDate}
       />
-
 
       {quickViewItem && (
         <EventQuickView

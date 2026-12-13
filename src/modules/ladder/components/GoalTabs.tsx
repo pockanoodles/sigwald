@@ -22,7 +22,7 @@ interface TabEntry {
   count?: number;
 }
 
-/** Ladder's tabs on the Tasks page (its Tasks lens, modules/ladder/tasks):
+/** Ladder's tabs on Focus › All (its Tasks lens, modules/ladder/tasks):
  *  one per top goal of the running cycle, covering every task on its path —
  *  laid out as a spreadsheet sheet-tab strip along the bottom of the table.
  *  One shape at every width, so the filter never costs a column of
@@ -36,7 +36,12 @@ export function GoalTabs() {
     void load();
   }, [load]);
 
-  const openTasks = tasks.filter((t) => t.status !== TaskStatus.COMPLETED);
+  // The same open work the sheet's default filter shows: top-level, not done,
+  // not dropped. Counting subtasks and dropped work made "All tasks" read 99
+  // over a sheet of 29.
+  const openTasks = tasks.filter(
+    (t) => !t.parentTaskId && t.status !== TaskStatus.COMPLETED && !t.droppedAt
+  );
   const openCountFor = (goal: TopGoal) => {
     const goalIds = new Set(goal.goalIds);
     return openTasks.filter((t) =>
@@ -53,13 +58,17 @@ export function GoalTabs() {
       onClick: () => setActiveId(null),
       count: openTasks.length,
     },
-    ...topGoals.map((goal) => ({
-      key: goal.id,
-      label: goal.title,
-      selected: activeId === goal.id,
-      onClick: () => setActiveId(goal.id),
-      count: openCountFor(goal),
-    })),
+    // A goal with no open task has nothing to filter to; its tab only ran
+    // the strip off the edge. It stays while it's the open tab.
+    ...topGoals
+      .map((goal) => ({
+        key: goal.id,
+        label: goal.title,
+        selected: activeId === goal.id,
+        onClick: () => setActiveId(goal.id),
+        count: openCountFor(goal),
+      }))
+      .filter((e) => e.count > 0 || e.selected),
     {
       key: NO_GOAL_TAB,
       label: "No goal",
