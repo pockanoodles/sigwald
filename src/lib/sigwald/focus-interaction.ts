@@ -24,6 +24,7 @@ import {
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 import { delayUntil } from "@/lib/sigwald/delay";
+import { aimedDue, dueBy } from "@/lib/sigwald/due";
 import { buildFocusInteractionContext } from "@/lib/sigwald/focus-context";
 import { TASK_ACTIONS } from "@/lib/sigwald/task-actions";
 import { userTimeZone } from "@/lib/user-time-zone";
@@ -117,7 +118,17 @@ export async function handleSigwaldFocusInteraction(
             timeZone,
             hours?.workHourStart ?? 9,
             hours?.workHourEnd ?? 17,
-            task
+            {
+              // The due as ranking reads it: a date-only due counts to the
+              // end of its day, and a slipped task's "this week" aim wins.
+              dueDate: aimedDue(
+                task.dueDate
+                  ? dueBy(task.dueDate, task.source, timeZone)
+                  : null,
+                task.aimBy
+              ),
+              duration: task.duration,
+            }
           );
         })()
       : null;
