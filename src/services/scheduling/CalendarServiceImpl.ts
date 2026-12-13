@@ -1,5 +1,6 @@
 import { CalendarEvent } from "@prisma/client";
 
+import { isBusyEvent } from "@/lib/busy-time";
 import { areIntervalsOverlapping } from "@/lib/date-utils";
 import { prisma } from "@/lib/prisma";
 
@@ -159,25 +160,28 @@ export class CalendarServiceImpl implements CalendarService {
     const endDay = new Date(this.getWeekTimestamp(end, false));
     endDay.setDate(endDay.getDate() + 1); // Add one more day just to be safe
 
-    const events = await prisma.calendarEvent.findMany({
-      where: {
-        feedId: {
-          in: selectedCalendarIds,
+    // Only what blocks time: not all-day, cancelled or marked free.
+    const events = (
+      await prisma.calendarEvent.findMany({
+        where: {
+          feedId: {
+            in: selectedCalendarIds,
+          },
+          AND: [
+            {
+              start: {
+                lte: endDay,
+              },
+            },
+            {
+              end: {
+                gte: startDay,
+              },
+            },
+          ],
         },
-        AND: [
-          {
-            start: {
-              lte: endDay,
-            },
-          },
-          {
-            end: {
-              gte: startDay,
-            },
-          },
-        ],
-      },
-    });
+      })
+    ).filter(isBusyEvent);
 
     // Update cache with new timestamp
     this.cache = {

@@ -596,6 +596,8 @@ export function SigwaldFocusMode() {
             doneToday={briefingData?.tasksCompletedToday ?? null}
             freeHours={briefingData?.freeHoursToday ?? null}
             nextEvent={briefingData?.nextEvent ?? null}
+            classesToday={briefingData?.classesToday ?? []}
+            nextClass={briefingData?.nextClass ?? null}
             acting={acting}
             onDone={() => void handleDone()}
             onSkip={() => void handleSkip()}

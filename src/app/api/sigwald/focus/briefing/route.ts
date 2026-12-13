@@ -11,6 +11,7 @@ import { humanCountdown } from "@/lib/sigwald/human-countdown";
 import { isDangerResolved } from "@/lib/sigwald/rank-stage1";
 import { formatInTimeZone, newDate } from "@/lib/date-utils";
 import { logger } from "@/lib/logger";
+import { classBriefs } from "@/lib/school/focus";
 
 import { canDrop } from "@/modules";
 
@@ -116,6 +117,7 @@ export async function GET(request: NextRequest) {
 
     const calendar = await getBriefingCalendarHints(userId, now, timeZone);
     const progress = await getBriefingProgressStats(userId, now);
+    const classes = await classBriefs(userId, now, timeZone);
 
     const payload = {
       date: formatInTimeZone(now, timeZone, "EEEE, MMMM d"),
@@ -126,6 +128,8 @@ export async function GET(request: NextRequest) {
       totalPendingTasks: core.filtered.length,
       freeHoursToday: calendar.freeHoursToday,
       nextEvent: calendar.nextEvent,
+      classesToday: classes.today,
+      nextClass: classes.next,
       topTasks,
       tasksCompletedToday: progress.tasksCompletedToday,
       tasksCompletedThisWeek: progress.tasksCompletedThisWeek,

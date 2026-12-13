@@ -16,8 +16,8 @@ export const SCOPES = {
   "work:read": "Read your shifts",
   "work:write": "Import shifts and contacts, and edit a shift",
   "code:write": "Send the days you coded",
-  "school:read": "Read your courses, grades, announcements and course files",
-  "school:write": "Correct an assignment where Canvas is wrong",
+  "school:read": "Read your courses, class schedule, grades, announcements and course files",
+  "school:write": "Put in a term's class schedule, and correct an assignment where Canvas is wrong",
   "progress:read": "Read your XP and what you finished",
   "health:read": "Check that Sigwald and its database answer",
 } as const;

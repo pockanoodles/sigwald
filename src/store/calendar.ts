@@ -630,7 +630,7 @@ export const useCalendarStore = create<CalendarStore>()((set, get) => ({
       } else if (isReadOnlyFeedType(feed.type)) {
         // An iCal subscription mirrors someone else's document, and the next
         // sync would bring a deleted event back.
-        throw new Error("iCal subscriptions are read-only");
+        throw new Error("This calendar is read-only");
       } else {
         // For other calendars, use the existing API
         const response = await fetch(`/api/events/${id}`, {

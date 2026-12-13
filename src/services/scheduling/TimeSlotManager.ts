@@ -1,12 +1,14 @@
 import { AutoScheduleSettings } from "@prisma/client";
 import { Task } from "@prisma/client";
 
-import { parseSelectedCalendars, parseWorkDays } from "@/lib/autoSchedule";
+import { parseWorkDays } from "@/lib/autoSchedule";
+import { busyFeedIds } from "@/lib/busy-time";
 import {
   addDays,
   addMinutes,
   areIntervalsOverlapping,
   differenceInHours,
+  fromZonedTime,
   getDay,
   newDate,
   roundDateUp,
@@ -50,6 +52,7 @@ export interface TimeSlotManager {
 export class TimeSlotManagerImpl implements TimeSlotManager {
   private slotScorer: SlotScorer;
   private timeZone: string;
+  private busyFeeds = new Map<string, Promise<string[]>>();
 
   constructor(
     private settings: AutoScheduleSettings,
@@ -243,7 +246,10 @@ export class TimeSlotManagerImpl implements TimeSlotManager {
       if (localCurrentStart.getHours() >= this.settings.workHourEnd) {
         // Past end of work hours → push to next work day
         localCurrentStart = addDays(
-          setMinutes(setHours(localCurrentStart, this.settings.workHourStart), 0),
+          setMinutes(
+            setHours(localCurrentStart, this.settings.workHourStart),
+            0
+          ),
           1
         );
       } else if (localCurrentStart.getHours() < this.settings.workHourStart) {
@@ -266,9 +272,12 @@ export class TimeSlotManagerImpl implements TimeSlotManager {
     // Generate slots advancing by task duration
     while (localCurrentStart < localEndDate) {
       const slotEnd = addMinutes(localCurrentStart, duration);
+      // The walk is on wall-clock fields (toZonedTime's convention); a slot
+      // is an instant, so each end goes back through the user's zone. Without
+      // this a UTC server books 9:00 work hours at 9:00 UTC.
       const slot: TimeSlot = {
-        start: newDate(localCurrentStart),
-        end: newDate(slotEnd),
+        start: fromZonedTime(localCurrentStart, this.timeZone),
+        end: fromZonedTime(slotEnd, this.timeZone),
         score: 0,
         conflicts: [],
         energyLevel: null,
@@ -284,49 +293,37 @@ export class TimeSlotManagerImpl implements TimeSlotManager {
   }
 
   private filterByWorkHours(slots: TimeSlot[]): TimeSlot[] {
-    const filteredSlots = slots.filter((slot) => {
-      // Convert UTC to local time for comparison
-      const localStart = toZonedTime(slot.start, this.timeZone);
-      const localEnd = toZonedTime(slot.end, this.timeZone);
-
-      const startHour = localStart.getHours();
-      const endHour = localEnd.getHours();
-      const dayOfWeek = localStart.getDay();
-
-      const workDays = parseWorkDays(this.settings.workDays);
-      const isWorkDay = workDays.includes(dayOfWeek);
-      const isWithinWorkHours =
-        startHour >= this.settings.workHourStart &&
-        endHour <= this.settings.workHourEnd &&
-        startHour < this.settings.workHourEnd; // Ensure start is before work hours end
-      const result = isWorkDay && isWithinWorkHours;
+    return slots.filter((slot) => {
+      const result = this.isWithinWorkHours(slot);
       if (result) {
         slot.isWithinWorkHours = true;
       }
       return result;
     });
-
-    return filteredSlots;
   }
 
+  /**
+   * On a work day, starting at or after work-hour start and ending by
+   * work-hour end, on the same local day. Compared in minutes: by hours
+   * alone a 16:00–17:15 slot passed a 17:00 end.
+   */
   private isWithinWorkHours(slot: TimeSlot): boolean {
     const localStart = toZonedTime(slot.start, this.timeZone);
     const localEnd = toZonedTime(slot.end, this.timeZone);
 
     const workDays = parseWorkDays(this.settings.workDays);
-    const slotDay = getDay(localStart);
-
-    if (!workDays.includes(slotDay)) {
+    if (!workDays.includes(getDay(localStart))) {
+      return false;
+    }
+    if (localStart.toDateString() !== localEnd.toDateString()) {
       return false;
     }
 
-    const startHour = localStart.getHours();
-    const endHour = localEnd.getHours();
-
+    const startMinutes = localStart.getHours() * 60 + localStart.getMinutes();
+    const endMinutes = localEnd.getHours() * 60 + localEnd.getMinutes();
     return (
-      startHour >= this.settings.workHourStart &&
-      endHour <= this.settings.workHourEnd &&
-      startHour < this.settings.workHourEnd
+      startMinutes >= this.settings.workHourStart * 60 &&
+      endMinutes <= this.settings.workHourEnd * 60
     );
   }
 
@@ -334,15 +331,22 @@ export class TimeSlotManagerImpl implements TimeSlotManager {
     slot: TimeSlot,
     userId: string
   ): Promise<Conflict[]> {
-    const selectedCalendars = parseSelectedCalendars(
-      this.settings.selectedCalendars
-    );
-    // Only check for conflicts if calendars are selected
-    if (selectedCalendars.length === 0) {
+    const calendars = await this.busyCalendars(userId);
+    if (calendars.length === 0) {
       return [];
     }
 
-    return this.calendarService.findConflicts(slot, selectedCalendars, userId);
+    return this.calendarService.findConflicts(slot, calendars, userId);
+  }
+
+  /** The calendars whose events block a slot (lib/busy-time.ts), read once per run. */
+  private busyCalendars(userId: string): Promise<string[]> {
+    let ids = this.busyFeeds.get(userId);
+    if (!ids) {
+      ids = busyFeedIds(userId, this.settings.selectedCalendars);
+      this.busyFeeds.set(userId, ids);
+    }
+    return ids;
   }
 
   private hasInMemoryConflict(slot: TimeSlot): boolean {
@@ -369,9 +373,7 @@ export class TimeSlotManagerImpl implements TimeSlotManager {
     task: Task
   ): Promise<TimeSlot[]> {
     const availableSlots: TimeSlot[] = [];
-    const selectedCalendars = parseSelectedCalendars(
-      this.settings.selectedCalendars
-    );
+    const selectedCalendars = await this.busyCalendars(task.userId || "");
 
     // Prepare slots for batch checking
     const slotsToCheck = slots.map((slot) => ({

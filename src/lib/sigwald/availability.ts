@@ -2,7 +2,8 @@
  * Sigwald availability: merge calendar busy intervals with work hours and derive
  * effective free capacity for Stage 1 ranking (tasks longer than the slot are deferred).
  */
-
+import { parseWorkDays } from "@/lib/autoSchedule";
+import { busyFeedIds, isBusyEvent } from "@/lib/busy-time";
 import {
   addDays,
   formatInTimeZone,
@@ -10,9 +11,7 @@ import {
   newDate,
   toZonedTime,
 } from "@/lib/date-utils";
-import { parseSelectedCalendars, parseWorkDays } from "@/lib/autoSchedule";
 import { prisma } from "@/lib/prisma";
-
 import type { TaskForRanking } from "@/lib/sigwald/rank-stage1";
 
 type Interval = { start: Date; end: Date };
@@ -47,7 +46,10 @@ function mergeIntervals(intervals: Interval[]): Interval[] {
 }
 
 function subtractInterval(r: Interval, b: Interval): Interval[] {
-  if (b.end.getTime() <= r.start.getTime() || b.start.getTime() >= r.end.getTime()) {
+  if (
+    b.end.getTime() <= r.start.getTime() ||
+    b.start.getTime() >= r.end.getTime()
+  ) {
     return [r];
   }
   const out: Interval[] = [];
@@ -67,16 +69,17 @@ function subtractInterval(r: Interval, b: Interval): Interval[] {
 }
 
 function eventToBusyInterval(
-  e: { start: Date; end: Date; status: string | null; transparency: string | null },
+  e: {
+    start: Date;
+    end: Date;
+    status: string | null;
+    transparency: string | null;
+    allDay: boolean;
+  },
   rangeStart: Date,
   rangeEnd: Date
 ): Interval | null {
-  const st = e.status?.toUpperCase() ?? null;
-  if (st === "CANCELLED") {
-    return null;
-  }
-  const tr = e.transparency?.toUpperCase() ?? null;
-  if (tr === "TRANSPARENT") {
+  if (!isBusyEvent(e)) {
     return null;
   }
 
@@ -106,10 +109,7 @@ function buildWorkDayRangesUtc(
     const dow = zWall.getDay();
 
     if (wd.includes(dow)) {
-      const ws = fromZonedTime(
-        `${ymd}T${pad2(workHourStart)}:00:00`,
-        timeZone
-      );
+      const ws = fromZonedTime(`${ymd}T${pad2(workHourStart)}:00:00`, timeZone);
       const we = fromZonedTime(`${ymd}T${pad2(workHourEnd)}:00:00`, timeZone);
       if (we.getTime() > ws.getTime()) {
         ranges.push({ start: ws, end: we });
@@ -160,9 +160,7 @@ export function computeSlotNarrative(
     (f) => f.start.getTime() <= t && t < f.end.getTime()
   );
   if (containingFree) {
-    const mins = Math.floor(
-      (containingFree.end.getTime() - t) / 60_000
-    );
+    const mins = Math.floor((containingFree.end.getTime() - t) / 60_000);
     return `About ${mins} min until your next calendar block`;
   }
   const inBusy = busyMerged.find(
@@ -211,9 +209,7 @@ function isWithinWorkHours(
   const z = toZonedTime(now, timeZone);
   const hour = z.getHours();
   const day = z.getDay();
-  return (
-    wd.includes(day) && hour >= workHourStart && hour < workHourEnd
-  );
+  return wd.includes(day) && hour >= workHourStart && hour < workHourEnd;
 }
 
 export interface SigwaldAvailabilitySummary {
@@ -252,7 +248,6 @@ export async function computeSigwaldAvailabilitySummary(
   const workHourStart = auto.workHourStart;
   const workHourEnd = auto.workHourEnd;
   const workDays = parseWorkDays(auto.workDays);
-  const selectedIds = parseSelectedCalendars(auto.selectedCalendars);
 
   const inWork = isWithinWorkHours(
     now,
@@ -275,23 +270,18 @@ export async function computeSigwaldAvailabilitySummary(
 
   const horizon = addDays(now, 14);
 
-  const feedWhere = {
-    feed: {
-      userId,
-      enabled: true,
-      ...(selectedIds.length > 0 ? { id: { in: selectedIds } } : {}),
-    },
-    start: { lt: horizon },
-    end: { gt: now },
-  };
-
   const events = await prisma.calendarEvent.findMany({
-    where: feedWhere,
+    where: {
+      feedId: { in: await busyFeedIds(userId, auto.selectedCalendars) },
+      start: { lt: horizon },
+      end: { gt: now },
+    },
     select: {
       start: true,
       end: true,
       status: true,
       transparency: true,
+      allDay: true,
     },
   });
 

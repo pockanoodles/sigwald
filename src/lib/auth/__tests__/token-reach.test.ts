@@ -31,6 +31,8 @@ const REACHABLE = [
   "src/app/api/sigwald/materials/files/route.ts GET school:read",
   "src/app/api/sigwald/news/route.ts GET school:read",
   "src/app/api/sigwald/progress/by-source/route.ts GET progress:read",
+  "src/app/api/sigwald/schedule/route.ts GET school:read",
+  "src/app/api/sigwald/schedule/route.ts PUT school:write",
   "src/app/api/sigwald/xp/route.ts GET progress:read",
   "src/app/api/tasks/[id]/route.ts GET tasks:read",
   "src/app/api/tasks/[id]/route.ts PUT tasks:write",

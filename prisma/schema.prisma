@@ -122,6 +122,7 @@ model User {
   goalCycles           GoalCycle[]
   goals                Goal[]
   courses              Course[]
+  schoolTerms          SchoolTerm[]
   modules              UserModule[]
   people               Person[]
   reminderSettings     ReminderSettings?
@@ -628,6 +629,88 @@ model Course {
   updatedAt DateTime @updatedAt
 
   @@unique([userId, canvasId])
+}
+
+/**
+ * Sigwald: a school term as the registrar sets it, the owner of when classes meet.
+ * Canvas carries no meeting times, so this comes from the registration system
+ * (Banner) through the import API. Dates are calendar days (`YYYY-MM-DD`), and a
+ * meeting's times are wall-clock times in `timeZone`: each occurrence is turned
+ * into an instant on its own day, so a term that crosses a DST change keeps its
+ * classes at the same local time.
+ */
+model SchoolTerm {
+  id       String @id @default(cuid())
+  /**
+   * The school's term code ("202730"). Canvas course codes end in it.
+   */
+  code     String
+  name     String
+  timeZone String @default("America/New_York")
+  /**
+   * First and last day of classes.
+   */
+  startsOn String
+  endsOn   String
+  /**
+   * Days with no classes: [{ from, to, label }], inclusive calendar days.
+   */
+  breaks   Json   @default("[]")
+
+  sections ClassSection[]
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, code])
+}
+
+/**
+ * Sigwald: one registered section in a term. Its Canvas course, once Canvas has
+ * it, is the Course whose code holds `.<crn>.<term code>`.
+ */
+model ClassSection {
+  id         String  @id @default(cuid())
+  crn        String
+  subject    String
+  number     String
+  section    String?
+  title      String
+  instructor String?
+
+  meetings ClassMeeting[]
+
+  termId String
+  term   SchoolTerm @relation(fields: [termId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([termId, crn])
+}
+
+/**
+ * Sigwald: when a section meets, every week on `days` (0 = Sunday) from
+ * `startTime` to `endTime` (`HH:mm`, the term's zone), within the term or the
+ * meeting's own dates. Its calendar events are rebuilt from it, never edited.
+ */
+model ClassMeeting {
+  id        String  @id @default(cuid())
+  days      Int[]
+  startTime String
+  endTime   String
+  location  String?
+  /**
+   * Its own first and last day, when not the term's.
+   */
+  startsOn  String?
+  endsOn    String?
+
+  sectionId String
+  section   ClassSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
 }
 
 /**

@@ -83,6 +83,12 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
   Job: { class: "include", owner: byUser },
   Shift: { class: "include", owner: (userId) => ({ job: { userId } }) },
   JobContact: { class: "include", owner: (userId) => ({ job: { userId } }) },
+  SchoolTerm: { class: "include", owner: byUser },
+  ClassSection: { class: "include", owner: (userId) => ({ term: { userId } }) },
+  ClassMeeting: {
+    class: "include",
+    owner: (userId) => ({ section: { term: { userId } } }),
+  },
   AutoScheduleSettings: { class: "include", owner: byUser },
   UserSettings: { class: "include", owner: byUser },
   CalendarSettings: { class: "include", owner: byUser },
