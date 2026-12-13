@@ -32,6 +32,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 
+import { ModuleGrid, ViewToggle } from "./ModuleGrid";
+import { type ModulesView, readView, writeView } from "./grid-logic";
+
 import { cn } from "@/lib/utils";
 
 import { MODULES, isModuleId, isOffered } from "@/modules";
@@ -67,6 +70,16 @@ export function ModuleCatalog() {
   const load = useModulesStore((s) => s.load);
   const [query, setQuery] = useState("");
   const [onlyOn, setOnlyOn] = useState(false);
+  // The grid is the default; a remembered choice is read after mount so the
+  // server and first client render agree.
+  const [view, setView] = useState<ModulesView>("grid");
+  useEffect(() => {
+    setView(readView(window.localStorage));
+  }, []);
+  const changeView = (v: ModulesView) => {
+    setView(v);
+    writeView(window.localStorage, v);
+  };
 
   useEffect(() => {
     void load({ force: true });
@@ -151,6 +164,21 @@ export function ModuleCatalog() {
 
   const onCount = MODULES.filter((m) => isOn(m.id)).length;
 
+  if (view === "grid") {
+    return (
+      <ModuleGrid
+        offered={offered}
+        isOn={isOn}
+        known={known}
+        view={view}
+        onViewChange={changeView}
+        renderPane={(m) => (
+          <ModulePane module={m} on={isOn(m.id)} known={known} />
+        )}
+      />
+    );
+  }
+
   return (
     <div className="flex h-full min-h-0 flex-col">
       <FilterStrip>
@@ -214,6 +242,7 @@ export function ModuleCatalog() {
             : `${rows.length} of ${offered.length}`}
           {known ? ` · ${onCount} on` : ""}
         </StripCount>
+        <ViewToggle view={view} onChange={changeView} />
       </FilterStrip>
       <SheetLayout
         label="Modules"
