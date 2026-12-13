@@ -17,7 +17,7 @@ import { moduleView } from "@/modules/state";
 
 const LOG_SOURCE = "SigwaldLadderAPI";
 
-/** "All Canvas work" → "Canvas", "All workouts (Training)" → "Workouts (Training)". */
+/** "All Canvas work" → "Canvas", "All code work" → "Code". */
 const sourceName = (label: string) => {
   const bare = label.replace(/^All /, "").replace(/ work$/, "");
   return bare.charAt(0).toUpperCase() + bare.slice(1);

@@ -52,9 +52,9 @@ jest.mock("@/modules/server", () => ({
           throw new Error("goals table on fire");
         }),
       },
-      people: {
+      work: {
         search: jest.fn(async () => [
-          { id: "people", label: "People", hits: [] },
+          { id: "work", label: "Work", hits: [] },
         ]),
         rankSignals: jest.fn(
           async () =>
@@ -107,7 +107,7 @@ describe("moduleRankSignals", () => {
       db,
       "u",
       ["a", "b"],
-      on("courses", "ladder", "people")
+      on("courses", "ladder", "work")
     );
     expect(signals.get("a")).toEqual({
       lift: 0.7,
@@ -118,7 +118,7 @@ describe("moduleRankSignals", () => {
   });
 
   it("leaves out a module that's off", async () => {
-    const signals = await moduleRankSignals(db, "u", ["a", "b"], on("people"));
+    const signals = await moduleRankSignals(db, "u", ["a", "b"], on("work"));
     expect(signals.get("a")).toEqual({ lift: 0.7 });
     expect(signals.get("b")).toEqual({ lift: 0.2 });
   });
@@ -141,12 +141,12 @@ describe("moduleSearch", () => {
   };
 
   it("asks only the modules that are on, in catalog order", async () => {
-    const groups = await moduleSearch(db, "u", q, on("people", "courses"));
-    expect(groups.map((g) => g.id)).toEqual(["courses", "materials", "people"]);
+    const groups = await moduleSearch(db, "u", q, on("work", "courses"));
+    expect(groups.map((g) => g.id)).toEqual(["work", "courses", "materials"]);
   });
 
   it("leaves out a module whose search fails instead of failing the rest", async () => {
-    const groups = await moduleSearch(db, "u", q, on("ladder", "people"));
-    expect(groups.map((g) => g.id)).toEqual(["people"]);
+    const groups = await moduleSearch(db, "u", q, on("ladder", "work"));
+    expect(groups.map((g) => g.id)).toEqual(["work"]);
   });
 });

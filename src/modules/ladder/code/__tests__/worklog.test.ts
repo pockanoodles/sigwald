@@ -1,6 +1,6 @@
 import { planLinks, claimKeys } from "@/lib/sigwald/goal-rules";
 
-import { repoClaimKeys } from "@/modules/code/facts";
+import { repoClaimKeys } from "@/modules/ladder/code/facts";
 import {
   CODE_SOURCE,
   importWorkDays,
@@ -8,7 +8,7 @@ import {
   workDayKey,
   workDayText,
   type WorkDay,
-} from "@/modules/code/worklog";
+} from "@/modules/ladder/code/worklog";
 
 const mahoraga = {
   repo: "pockanoodles/Mahoraga",
