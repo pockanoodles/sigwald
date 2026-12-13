@@ -59,6 +59,9 @@ function fakeDb(rows: Row[]) {
   return { db, byId, created };
 }
 
+/** The fake, typed as the service's client. */
+const asDb = (db: unknown) => db as Parameters<typeof transitionTask>[0];
+
 const open = (id: string, extra: Record<string, unknown> = {}): Row => ({
   id,
   userId: "u1",
@@ -81,8 +84,7 @@ beforeEach(() => {
 describe("transitionTask", () => {
   it("stamps completedAt with now by default", async () => {
     const { db, byId } = fakeDb([open("a")]);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await transitionTask(db as any, "u1", "a", "completed", NOW);
+    await transitionTask(asDb(db), "u1", "a", "completed", NOW);
     expect(byId.get("a")).toMatchObject({
       status: "completed",
       completedAt: NOW,
@@ -92,8 +94,7 @@ describe("transitionTask", () => {
   it("keeps the real completion time when one is given (Canvas: handed in)", async () => {
     const handedIn = new Date("2026-12-10T20:00:00Z");
     const { db, byId } = fakeDb([open("a")]);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await transitionTask(db as any, "u1", "a", "completed", NOW, {
+    await transitionTask(asDb(db), "u1", "a", "completed", NOW, {
       completedAt: handedIn,
     });
     expect(byId.get("a")?.completedAt).toEqual(handedIn);
@@ -101,8 +102,7 @@ describe("transitionTask", () => {
 
   it("writes extra columns in the same update (Work: logged)", async () => {
     const { db, byId } = fakeDb([open("a")]);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await transitionTask(db as any, "u1", "a", "completed", NOW, {
+    await transitionTask(asDb(db), "u1", "a", "completed", NOW, {
       extra: { syncStatus: "LOGGED" },
     });
     expect(byId.get("a")).toMatchObject({
@@ -115,8 +115,7 @@ describe("transitionTask", () => {
     const { db, byId } = fakeDb([
       open("a", { status: "completed", completedAt: NOW }),
     ]);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await transitionTask(db as any, "u1", "a", "reopened", NOW);
+    await transitionTask(asDb(db), "u1", "a", "reopened", NOW);
     expect(byId.get("a")).toMatchObject({ status: "todo", completedAt: null });
   });
 
@@ -128,8 +127,7 @@ describe("transitionTask", () => {
         dueDate: new Date("2026-12-13T00:00:00Z"),
       }),
     ]);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await transitionTask(db as any, "u1", "r", "completed", NOW, {
+    await transitionTask(asDb(db), "u1", "r", "completed", NOW, {
       completedAt: new Date("2026-12-01T00:00:00Z"),
     });
     expect(byId.get("r")?.status).toBe("todo");
@@ -139,9 +137,8 @@ describe("transitionTask", () => {
 
   it("returns null for someone else's task", async () => {
     const { db } = fakeDb([open("a", { userId: "u2" })]);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     expect(
-      await transitionTask(db as any, "u1", "a", "completed", NOW)
+      await transitionTask(asDb(db), "u1", "a", "completed", NOW)
     ).toBeNull();
   });
 });
@@ -149,9 +146,8 @@ describe("transitionTask", () => {
 describe("transitionTasks + afterTransitions", () => {
   it("moves each task, skips missing ones, and runs the hooks once per user", async () => {
     const { db, byId } = fakeDb([open("a"), open("b")]);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const list = await transitionTasks(
-      db as any,
+      asDb(db),
       "u1",
       ["a", "missing", "b"],
       "completed",
