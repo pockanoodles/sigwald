@@ -231,10 +231,9 @@ export async function computeSigwaldAvailabilitySummary(
   userId: string,
   now: Date = newDate()
 ): Promise<SigwaldAvailabilitySummary> {
-  const [autoRow, userRow, feedCount] = await Promise.all([
+  const [autoRow, userRow] = await Promise.all([
     prisma.autoScheduleSettings.findUnique({ where: { userId } }),
     prisma.userSettings.findUnique({ where: { userId } }),
-    prisma.calendarFeed.count({ where: { userId, enabled: true } }),
   ]);
 
   const timeZone = userRow?.timeZone ?? "UTC";
@@ -257,6 +256,10 @@ export async function computeSigwaldAvailabilitySummary(
     workHourEnd
   );
 
+  // The calendars that block time, classes included even when hidden.
+  const busyIds = await busyFeedIds(userId, auto.selectedCalendars);
+  const feedCount = busyIds.length;
+
   if (feedCount === 0 || !inWork) {
     return {
       effectiveCapacityMinutes: Number.POSITIVE_INFINITY,
@@ -272,7 +275,7 @@ export async function computeSigwaldAvailabilitySummary(
 
   const events = await prisma.calendarEvent.findMany({
     where: {
-      feedId: { in: await busyFeedIds(userId, auto.selectedCalendars) },
+      feedId: { in: busyIds },
       start: { lt: horizon },
       end: { gt: now },
     },

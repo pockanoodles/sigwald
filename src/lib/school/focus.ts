@@ -14,6 +14,8 @@ import {
   nextClass,
 } from "@/lib/school/schedule";
 
+import { isModuleOn } from "@/modules/state";
+
 import type { ClassBrief } from "@/types/focus-briefing";
 
 function brief(c: ClassToday, now: Date, timeZone: string): ClassBrief {
@@ -45,6 +47,7 @@ export async function classBriefs(
   now: Date,
   timeZone: string
 ): Promise<{ today: ClassBrief[]; next: ClassBrief | null }> {
+  if (!(await isModuleOn(userId, "courses"))) return { today: [], next: null };
   const day = dayIn(now, timeZone);
   const [today, next] = await Promise.all([
     classesBetween(

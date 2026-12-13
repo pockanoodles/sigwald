@@ -546,7 +546,12 @@ export function SigwaldFocusMode() {
 
       {/* Work read from Canvas that waits for a yes: added here, it joins the
           queue below. Draws nothing when there's nothing to review. */}
-      <IntakeReview onAdded={() => void loadQueue({ background: true })} />
+      <IntakeReview
+        onAdded={() => {
+          void loadQueue({ background: true });
+          void loadBriefing();
+        }}
+      />
 
       <div className="flex min-h-0 flex-1 flex-col">
         {!queueLoading && !emptyDay && briefingData?.slippedTasks.length ? (

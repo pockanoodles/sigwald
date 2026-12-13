@@ -3,6 +3,7 @@ import { CalendarEvent } from "@prisma/client";
 import { isBusyEvent } from "@/lib/busy-time";
 import { areIntervalsOverlapping } from "@/lib/date-utils";
 import { prisma } from "@/lib/prisma";
+import { liveCourseWhere } from "@/lib/sigwald/open-work";
 
 import { Conflict, TimeSlot } from "@/types/scheduling";
 
@@ -110,6 +111,8 @@ export class CalendarServiceImpl implements CalendarService {
         scheduledEnd: { not: null },
         id: excludeTaskId ? { not: excludeTaskId } : undefined,
         userId,
+        // A task whose course ended has left scheduling; its old slot frees up.
+        AND: [liveCourseWhere()],
       },
     });
 
@@ -238,6 +241,8 @@ export class CalendarServiceImpl implements CalendarService {
         scheduledEnd: { not: null },
         id: excludeTaskId ? { not: excludeTaskId } : undefined,
         userId,
+        // A task whose course ended has left scheduling; its old slot frees up.
+        AND: [liveCourseWhere()],
       },
     });
 

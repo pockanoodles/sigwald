@@ -17,6 +17,7 @@ import {
   toZonedTime,
 } from "@/lib/date-utils";
 import { prisma } from "@/lib/prisma";
+import { liveCourseWhere } from "@/lib/sigwald/open-work";
 
 import { useSettingsStore } from "@/store/settings";
 
@@ -75,6 +76,7 @@ export class TimeSlotManagerImpl implements TimeSlotManager {
         scheduledEnd: { not: null },
         projectId: { not: null },
         userId,
+        AND: [liveCourseWhere()],
       },
     });
 

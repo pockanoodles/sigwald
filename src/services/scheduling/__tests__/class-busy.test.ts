@@ -80,6 +80,7 @@ jest.mock("@/lib/prisma", () => ({
     },
   },
 }));
+jest.mock("@/modules/state", () => ({ isModuleOn: jest.fn(async () => true) }));
 jest.mock("@/lib/logger", () => ({
   logger: {
     debug: jest.fn(),
