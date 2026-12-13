@@ -1105,6 +1105,12 @@ model UserModule {
    * Order in the rail's module section, lowest first.
    */
   position  Int      @default(0)
+  /**
+   * What this person calls the module in the rail, top bar and ⌘K ("School"
+   * for Northeastern Undergraduate). Null shows the module's own short name.
+   * The Modules page always shows the real name.
+   */
+  nickname  String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

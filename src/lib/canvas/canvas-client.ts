@@ -40,7 +40,7 @@ export class CanvasApiError extends Error {
 }
 
 const MAKE_ONE =
-  "Make one in Canvas (Account → Settings → + New access token) and paste it in School settings.";
+  "Make one in Canvas (Account → Settings → + New access token) and paste it in the Northeastern Undergraduate settings.";
 
 /**
  * Canvas refused the token itself (expired, deleted, mistyped), not one page,

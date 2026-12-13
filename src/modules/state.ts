@@ -10,7 +10,6 @@ import { prisma } from "@/lib/prisma";
 
 import {
   hiddenSourcesOf,
-  isOffered,
   moduleById,
   nextPosition,
   resolveModuleStates,
@@ -20,7 +19,7 @@ import type { ModuleId, ModuleState } from "@/modules/types";
 export async function loadModuleStates(userId: string): Promise<ModuleState[]> {
   const rows = await prisma.userModule.findMany({
     where: { userId },
-    select: { moduleId: true, enabled: true, position: true },
+    select: { moduleId: true, enabled: true, position: true, nickname: true },
   });
   return resolveModuleStates(rows);
 }
@@ -85,31 +84,19 @@ export function visibleSourceWhere(
   return { OR: [{ source: null }, { source: { notIn: [...hidden] } }] };
 }
 
-/** A change to a module the catalog doesn't offer this person (a parked one they've never used). */
-export class ModuleNotOfferedError extends Error {
-  constructor(readonly id: ModuleId) {
-    super(`${moduleById(id).name} is parked`);
-    this.name = "ModuleNotOfferedError";
-  }
-}
-
 /**
- * Turns a module on or off, or moves it in the rail. Turning one on for the
- * first time puts it at the end of the rail. Turning one off never deletes
- * anything it stored. A parked module someone has never used can't be
- * changed at all (`ModuleNotOfferedError`): even a move would save a row and
- * offer it to them.
+ * Turns a module on or off, moves it in the rail, or renames it for this
+ * person (`nickname`: a string sets it, null clears it, absent keeps it).
+ * Turning one on for the first time puts it at the end of the rail. Turning
+ * one off never deletes anything it stored.
  */
 export async function updateModule(
   userId: string,
   id: ModuleId,
-  change: { on?: boolean; position?: number }
+  change: { on?: boolean; position?: number; nickname?: string | null }
 ): Promise<ModuleState[]> {
   const states = await loadModuleStates(userId);
   const current = states.find((s) => s.id === id);
-  if (!isOffered(moduleById(id), current)) {
-    throw new ModuleNotOfferedError(id);
-  }
   const turningOn = change.on === true && !current?.on;
   const position =
     change.position ??
@@ -118,11 +105,22 @@ export async function updateModule(
       : current?.position) ??
     0;
   const enabled = change.on ?? current?.on ?? moduleById(id).defaultOn;
+  const nickname =
+    change.nickname !== undefined
+      ? change.nickname
+      : (current?.nickname ?? null);
 
+  // The update names only what this change touches: a rename and a switch
+  // sent together each read the same old row, and writing the unchanged
+  // fields back would let the later one undo the other.
   await prisma.userModule.upsert({
     where: { userId_moduleId: { userId, moduleId: id } },
-    create: { userId, moduleId: id, enabled, position },
-    update: { enabled, position },
+    create: { userId, moduleId: id, enabled, position, nickname },
+    update: {
+      ...(change.on !== undefined ? { enabled } : {}),
+      ...(change.position !== undefined || turningOn ? { position } : {}),
+      ...(change.nickname !== undefined ? { nickname } : {}),
+    },
   });
   return loadModuleStates(userId);
 }

@@ -39,7 +39,6 @@ const REACHABLE = [
   "src/app/api/tasks/route.ts GET tasks:read",
   "src/app/api/tasks/route.ts POST tasks:write",
   "src/lib/sigwald/focus-interaction.ts handleSigwaldFocusInteraction tasks:write",
-  "src/modules/inbox/routes.ts receiveWithToken inbox:write",
   "src/modules/work/routes.ts getSourceShifts work:read",
   "src/modules/work/routes.ts putContactRoster work:write",
   "src/modules/work/routes.ts putShiftWeek work:write",

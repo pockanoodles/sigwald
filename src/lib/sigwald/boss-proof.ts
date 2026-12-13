@@ -31,8 +31,8 @@ export function itemProof(item: ProofItem | undefined): BossProof {
 
 export function taskProof(task: { status: string }): BossProof {
   return task.status === "completed"
-    ? { source: "task", state: "done", label: "Done in Tasks" }
-    : { source: "task", state: "open", label: "Open in Tasks" };
+    ? { source: "task", state: "done", label: "Done in Focus" }
+    : { source: "task", state: "open", label: "Open in Focus" };
 }
 
 export function selfProof(status: string): BossProof {

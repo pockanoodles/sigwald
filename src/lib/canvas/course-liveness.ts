@@ -60,11 +60,15 @@ export function courseLivenessFromAssignments(
   const cutoff = now.getTime() - RECENT_ASSIGNMENT_WINDOW_MS;
   let dated = 0;
   for (const a of assignments) {
-    const text = a.due_at ?? a.lock_at;
-    const time = text ? new Date(text).getTime() : Number.NaN;
-    if (Number.isNaN(time)) {
+    // The later of due and lock: an old due date with a lock still ahead
+    // (late work accepted until January) is current work, not an ended course.
+    const times = [a.due_at, a.lock_at]
+      .map((text) => (text ? new Date(text).getTime() : Number.NaN))
+      .filter((t) => !Number.isNaN(t));
+    if (times.length === 0) {
       continue;
     }
+    const time = Math.max(...times);
     dated += 1;
     if (time >= cutoff) {
       return "live";

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 
 import { brand } from "@/lib/brand";
 
-import { MODULES, isOffered } from "@/modules";
+import { MODULES } from "@/modules";
 import { CLIENT_MODULES } from "@/modules/client";
 
 import { useModulesStore } from "@/store/modules";
@@ -18,9 +18,7 @@ import { useModulesStore } from "@/store/modules";
  * anything to rank). It
  * asks what Sigwald should keep track of: each of Sigwald's own modules can be
  * turned on right here, and one that's on offers its own first step (Courses:
- * connect Canvas). Services (connector modules) are one link away in Modules,
- * so the first screen stays short. A calendar or a task by hand works without
- * any module.
+ * connect Canvas). A calendar or a task by hand works without any module.
  */
 export function FirstRun({
   onTurnedOn,
@@ -56,14 +54,7 @@ export function FirstRun({
 
       {known ? (
         <ul className="border-t border-border">
-          {MODULES.filter(
-            (m) =>
-              !m.connect &&
-              isOffered(
-                m,
-                states.find((s) => s.id === m.id)
-              )
-          ).map((m) => {
+          {MODULES.map((m) => {
             const on = states.some((s) => s.id === m.id && s.on);
             const Offer = CLIENT_MODULES[m.id].FirstRun;
             return (
@@ -118,7 +109,7 @@ export function FirstRun({
           <Link href="/settings#accounts">Add a calendar</Link>
         </Button>
         <Button asChild variant="quiet">
-          <Link href="/tasks">Add a task</Link>
+          <Link href="/focus?view=all">Add a task</Link>
         </Button>
         <Button asChild variant="quiet">
           <Link href="/modules">All modules</Link>

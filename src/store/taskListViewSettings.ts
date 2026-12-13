@@ -24,7 +24,6 @@ export type TaskColumnId =
 export const DEFAULT_VISIBLE_COLUMNS: TaskColumnId[] = [
   "status",
   "title",
-  "priority",
   "dueDate",
   "materials",
   "duration",
@@ -181,6 +180,14 @@ export function migrateTaskListViewSettings(
   }
   // The text filter stopped being saved (see `search`).
   if (version < 5) delete state.search;
+  // Priority left the default columns when Tasks folded into Focus › All
+  // (2026-12-13): almost nothing carries one, so it was a column of dashes.
+  // It stays in the Columns picker.
+  if (version < 6) {
+    state.visibleColumns = state.visibleColumns?.filter(
+      (c) => c !== "priority"
+    );
+  }
   return state as TaskListViewSettings;
 }
 
@@ -255,7 +262,7 @@ export const useTaskListViewSettings = create<TaskListViewSettings>()(
       // before a key existed simply leaves its initial value in place.
       // `visibleColumns` is different — a saved list replaces the default
       // wholesale, so a new default column has to be added to it explicitly.
-      version: 5,
+      version: 6,
       migrate: migrateTaskListViewSettings,
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       partialize: ({ search, ...saved }) => saved,

@@ -23,6 +23,11 @@ import {
   startOfDayIn,
 } from "@/lib/date-utils";
 import { type Db as Client, type DbTransaction, prisma } from "@/lib/prisma";
+import {
+  type Transitioned,
+  afterTransitions,
+  transitionTasks,
+} from "@/lib/tasks/task-transition";
 
 import { tasksChanged } from "@/modules/hooks";
 import {
@@ -340,20 +345,32 @@ export async function submitPeriod(
   first: string
 ): Promise<boolean> {
   const now = newDate();
+  let completed: Transitioned[] = [];
   const done = await prisma.$transaction(async (tx) => {
     const job = await tx.job.findFirst({ where: { id: jobId, userId } });
     if (!job || !hasPayPeriod(job)) return false;
     const { timeZone } = await workSettings(tx, userId);
     await markLogged(tx, job, first, now, timeZone);
-    await tx.task.updateMany({
+    // The period's task is done through the task-transition service, marked
+    // logged in the same write so reconcile doesn't mark its shifts again.
+    const open = await tx.task.findMany({
       where: {
         ...openTaskWhere(userId),
         externalTaskId: timesheetKey(jobId, first),
       },
-      data: { status: "completed", completedAt: now, syncStatus: LOGGED },
+      select: { id: true },
     });
+    completed = await transitionTasks(
+      tx,
+      userId,
+      open.map((t) => t.id),
+      "completed",
+      now,
+      { extra: { syncStatus: LOGGED } }
+    );
     return true;
   });
+  await afterTransitions(completed);
   if (done) await reconcileTimesheets(userId);
   return done;
 }

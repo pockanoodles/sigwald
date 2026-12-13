@@ -1,8 +1,8 @@
 /**
  * An MCP server, so an AI tool (Claude, Cursor, anything that speaks MCP)
  * can ask your Sigwald what to do next and keep it current: add what you
- * ask it to, finish what you've done, drop what you've let go of, and send
- * work to the Inbox. It reaches only what its token's scopes allow.
+ * ask it to, finish what you've done, and drop what you've let go of. It
+ * reaches only what its token's scopes allow.
  *
  * The tools are told to act only on what you say: the point is help that
  * doesn't invade.
@@ -56,39 +56,6 @@ async function attempt(work: () => Promise<Result>): Promise<Result> {
     return refused(error);
   }
 }
-
-const inboxItem = z.object({
-  title: z.string().min(1).max(300),
-  id: z
-    .string()
-    .regex(/^[A-Za-z0-9:._-]{1,200}$/)
-    .optional()
-    .describe("Your own id for it: send it again to update it."),
-  due: z
-    .string()
-    .optional()
-    .describe("A day (2026-12-05) or a time with its offset."),
-  start: z
-    .string()
-    .optional()
-    .describe("A time with its offset: it goes on the calendar instead."),
-  end: z.string().optional(),
-  busy: z
-    .boolean()
-    .optional()
-    .describe(
-      "For a time: false keeps it off the scheduler (it blocks by default)."
-    ),
-  url: z.string().url().optional(),
-  note: z.string().max(8000).optional(),
-  minutes: z.number().int().min(1).max(1440).optional(),
-  priority: z.enum(["urgent", "high", "medium", "low"]).optional(),
-  list: z.string().max(60).optional(),
-  done: z
-    .boolean()
-    .optional()
-    .describe("true finishes what was sent with this id."),
-});
 
 /** The server and its tools, over a client you made. */
 export function serve(sigwald: Sigwald): McpServer {
@@ -186,7 +153,9 @@ export function serve(sigwald: Sigwald): McpServer {
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
-        idempotentHint: true,
+        // Not idempotent: completing a recurring task rolls it to its next
+        // occurrence, so a retry would complete that one too.
+        idempotentHint: false,
         openWorldHint: false,
       },
     },
@@ -215,33 +184,6 @@ export function serve(sigwald: Sigwald): McpServer {
       attempt(async () => {
         await sigwald.drop(id);
         return say("Dropped. It can be put back in Sigwald.");
-      })
-  );
-
-  server.registerTool(
-    "send_to_inbox",
-    {
-      title: "Send work to the Inbox",
-      description:
-        "Sends tasks or calendar events into Sigwald's Inbox, up to 50 at a time: for work that lives somewhere Sigwald doesn't read. Give each an id to update or finish it later. revision, a number that only grows, keeps a late batch from undoing a newer one.",
-      inputSchema: {
-        items: z.array(inboxItem).min(1).max(50),
-        revision: z.number().int().min(0).optional(),
-      },
-      annotations: {
-        readOnlyHint: false,
-        destructiveHint: false,
-        openWorldHint: false,
-      },
-    },
-    ({ items, revision }) =>
-      attempt(async () => {
-        const sent = await sigwald.send(items, revision);
-        return say(
-          sent.duplicate
-            ? `Already taken (revision ${sent.revision}).`
-            : `Sent ${sent.received}: ${sent.created ?? 0} new, ${sent.finished ?? 0} finished.`
-        );
       })
   );
 

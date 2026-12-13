@@ -34,7 +34,6 @@ describe("the MCP server", () => {
       "drop_task",
       "find_tasks",
       "next_task",
-      "send_to_inbox",
     ]);
     const readOnly = tools
       .filter((t) => t.annotations?.readOnlyHint)
@@ -55,7 +54,7 @@ describe("the MCP server", () => {
               id: "t1",
               title: "Send Mara the deck",
               status: "todo",
-              source: "INBOX",
+              source: "CANVAS",
             },
             { id: "t2", title: "Then this", status: "todo" },
           ],
@@ -65,7 +64,7 @@ describe("the MCP server", () => {
     const text = textOf(
       await client.callTool({ name: "next_task", arguments: {} })
     );
-    assert.match(text, /^Next: Send Mara the deck · from INBOX {2}\[id t1\]/);
+    assert.match(text, /^Next: Send Mara the deck · from CANVAS {2}\[id t1\]/);
     assert.match(text, /After that:\n- Then this/);
   });
 
@@ -88,29 +87,6 @@ describe("the MCP server", () => {
     assert.match(
       textOf(result),
       /make one that has it in Sigwald, Settings, API tokens/
-    );
-  });
-
-  it("passes busy: false through, so a free event stays free", async () => {
-    const { client, calls } = await session([
-      { json: { received: 1, created: 1 } },
-    ]);
-    await client.callTool({
-      name: "send_to_inbox",
-      arguments: {
-        items: [
-          {
-            id: "e1",
-            title: "Gym",
-            start: "2026-12-05T18:00:00-05:00",
-            busy: false,
-          },
-        ],
-      },
-    });
-    assert.equal(
-      (calls[0].body as { items: { busy?: boolean }[] }).items[0].busy,
-      false
     );
   });
 

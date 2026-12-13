@@ -1,11 +1,15 @@
 "use client";
 
-import { brand } from "@/lib/brand";
 import { useCallback } from "react";
 
 import type { EventDropArg } from "@fullcalendar/core";
-import type { EventResizeDoneArg } from "@fullcalendar/interaction";
+import type {
+  EventReceiveArg,
+  EventResizeDoneArg,
+} from "@fullcalendar/interaction";
 import { toast } from "sonner";
+
+import { brand } from "@/lib/brand";
 
 import { useTaskStore } from "@/store/task";
 
@@ -23,6 +27,10 @@ import { useTaskStore } from "@/store/task";
  * Locking is reversible: the Lock Schedule switch in the task modal hands the
  * task back to the auto-scheduler.
  *
+ * A task dragged in from the Unscheduled tray (UnscheduledTray) lands the same
+ * way: `eventReceive` gives it a time, locked, and the drop is a placeholder
+ * that the refreshed task list replaces.
+ *
  * Only tasks move. A calendar event belongs to Google/CalDAV and moving it is a
  * provider write with its own failure modes; dragging one here reverts.
  */
@@ -31,7 +39,7 @@ export function useTaskReschedule() {
 
   const apply = useCallback(
     async (
-      info: EventDropArg | EventResizeDoneArg,
+      info: EventDropArg | EventResizeDoneArg | EventReceiveArg,
       { setDuration }: { setDuration: boolean }
     ) => {
       const taskId = info.event.extendedProps?.taskId ?? info.event.id;
@@ -68,7 +76,9 @@ export function useTaskReschedule() {
         const mins = useTaskStore
           .getState()
           .tasks.find((t) => t.id === taskId)?.duration;
-        end = new Date(start.getTime() + (mins && mins > 0 ? mins : 30) * 60000);
+        end = new Date(
+          start.getTime() + (mins && mins > 0 ? mins : 30) * 60000
+        );
       }
 
       try {
@@ -107,5 +117,16 @@ export function useTaskReschedule() {
     [apply]
   );
 
-  return { handleEventDrop, handleEventResize };
+  const handleEventReceive = useCallback(
+    async (info: EventReceiveArg) => {
+      await apply(info, { setDuration: false });
+      // The store's refetch draws the task as a real event; the dragged
+      // placeholder would sit on top of it as a duplicate. (A failed drop was
+      // already reverted by apply; removing it again is a no-op.)
+      info.event.remove();
+    },
+    [apply]
+  );
+
+  return { handleEventDrop, handleEventResize, handleEventReceive };
 }

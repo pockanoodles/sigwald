@@ -43,6 +43,10 @@ describe("courseLivenessFromAssignments", () => {
   it("keeps a course with future work", () => {
     expect(courseLivenessFromAssignments([work("2027-02-01T00:00:00Z")], now)).toBe("live");
   });
+  it("keeps a course whose old work still has a lock ahead", () => {
+    const late = { id: 1, due_at: "2026-09-01T00:00:00Z", lock_at: "2027-01-15T00:00:00Z" } as CanvasAssignment;
+    expect(courseLivenessFromAssignments([late], now)).toBe("live");
+  });
   it("ends a course whose dated work is all old", () => {
     expect(courseLivenessFromAssignments([work("2026-04-01T00:00:00Z")], now)).toBe("ended");
   });

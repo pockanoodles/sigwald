@@ -1,7 +1,5 @@
 "use client";
 
-import { useMemo } from "react";
-
 import { HiOutlineCube, HiOutlineViewGrid, HiViewList } from "react-icons/hi";
 
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -9,17 +7,10 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 import { CLIENT_MODULES } from "@/modules/client";
-import { SHELVES, shelfName } from "@/modules/shelves";
-import type {
-  ModuleId,
-  ModuleManifest,
-  ModuleShelf,
-  ModuleStage,
-} from "@/modules/types";
+import type { ModuleId, ModuleManifest } from "@/modules/types";
 
 import {
   type ModulesView,
-  filterByShelf,
   functionCount,
   functionsLabel,
 } from "./grid-logic";
@@ -65,42 +56,33 @@ export function ViewToggle({
 }
 
 /**
- * The Modules tab: header, an explainer banner, a chip per shelf, then the
- * modules as cards (the default) or as a list. Both open what a module is in
- * full, its pane, in a dialog. The shelf and the open module are the URL's
- * (ModuleCatalog), so links from other pages land here.
+ * The Modules tab: header, an explainer banner, then the modules as cards
+ * (the default) or as a list. Both open what a module is in full, its pane,
+ * in a dialog. The open module is the URL's (ModuleCatalog), so links from
+ * other pages land here.
  */
 export function ModuleGrid({
-  offered,
+  modules,
   isOn,
   known,
   view,
   onViewChange,
-  shelf,
-  onShelfChange,
   openId,
   onOpenChange,
   renderPane,
   renderState,
 }: {
-  offered: readonly ModuleManifest[];
+  modules: readonly ModuleManifest[];
   isOn: (id: ModuleId) => boolean;
   known: boolean;
   view: ModulesView;
   onViewChange: (v: ModulesView) => void;
-  shelf: ModuleShelf | null;
-  onShelfChange: (shelf: ModuleShelf | null) => void;
   openId: ModuleId | null;
   onOpenChange: (id: ModuleId | null) => void;
   renderPane: (m: ModuleManifest) => React.ReactNode;
   renderState: (m: ModuleManifest) => React.ReactNode;
 }) {
-  const chips = useMemo(
-    () => SHELVES.filter((s) => offered.some((m) => m.shelf === s.id)),
-    [offered]
-  );
-  const shown = filterByShelf(offered, shelf);
-  const open = offered.find((m) => m.id === openId) ?? null;
+  const open = modules.find((m) => m.id === openId) ?? null;
 
   return (
     <div className="h-full min-h-0 overflow-y-auto">
@@ -121,30 +103,15 @@ export function ModuleGrid({
             Make Sigwald yours
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Focus, Calendar and Tasks are always there. Pick a module
+            Focus and Calendar are always there. Pick a module
             below to see what it adds, what it keeps and what it sends out,
             then turn it on.
           </p>
         </section>
 
-        <div role="group" aria-label="Categories" className="flex flex-wrap gap-2">
-          <Chip selected={shelf === null} onClick={() => onShelfChange(null)}>
-            All
-          </Chip>
-          {chips.map((s) => (
-            <Chip
-              key={s.id}
-              selected={shelf === s.id}
-              onClick={() => onShelfChange(s.id)}
-            >
-              {s.name}
-            </Chip>
-          ))}
-        </div>
-
         {view === "grid" ? (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {shown.map((m) => (
+            {modules.map((m) => (
               <ModuleCard
                 key={m.id}
                 module={m}
@@ -156,7 +123,7 @@ export function ModuleGrid({
           </div>
         ) : (
           <ModuleList
-            modules={shown}
+            modules={modules}
             isOn={isOn}
             known={known}
             onOpen={(id) => onOpenChange(id)}
@@ -168,38 +135,12 @@ export function ModuleGrid({
       <Dialog open={open !== null} onOpenChange={(o) => !o && onOpenChange(null)}>
         <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto p-0">
           <DialogTitle className="sr-only">
-            {open ? `${open.name} (${shelfName(open.shelf)})` : "Module"}
+            {open ? open.name : "Module"}
           </DialogTitle>
           {open ? renderPane(open) : null}
         </DialogContent>
       </Dialog>
     </div>
-  );
-}
-
-function Chip({
-  selected,
-  onClick,
-  children,
-}: {
-  selected: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      onClick={onClick}
-      className={cn(
-        "rounded-md border px-3 py-1.5 text-sm transition-colors duration-150",
-        selected
-          ? "border-foreground bg-foreground font-medium text-background"
-          : "border-border text-muted-foreground hover:text-foreground"
-      )}
-    >
-      {children}
-    </button>
   );
 }
 
@@ -264,9 +205,8 @@ function ModuleCard({
     >
       <div className="flex-1 space-y-1 p-5">
         <ModuleIcon module={m} size="lg" />
-        <h3 className="flex items-baseline gap-2 font-semibold text-foreground">
+        <h3 className="font-semibold text-foreground">
           {m.name}
-          <StageTag stage={m.stage} />
         </h3>
         <p className="line-clamp-3 min-h-[3.75rem] text-sm text-muted-foreground">
           {m.summary}
@@ -286,11 +226,11 @@ function ModuleCard({
 
 /** Columns of the list, shared by its head and its rows. */
 const LIST_COLS =
-  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 md:grid-cols-[minmax(0,1fr)_7.5rem_9rem_4.5rem] lg:grid-cols-[minmax(0,1fr)_7.5rem_9rem_minmax(0,12rem)_4.5rem]";
+  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 md:grid-cols-[minmax(0,1fr)_9rem_4.5rem] lg:grid-cols-[minmax(0,1fr)_9rem_minmax(0,12rem)_4.5rem]";
 
 /**
  * The cards as rows: the same icon, name, summary, count and state, one line
- * each, for reading down a long shelf. A row opens the module's dialog; the
+ * each, for reading down a column. A row opens the module's dialog; the
  * state cell is its own control, raised above the row's click.
  */
 function ModuleList({
@@ -313,7 +253,6 @@ function ModuleList({
         className={cn(LIST_COLS, "er-label border-b border-border bg-surface px-4 py-2.5")}
       >
         <span>Module</span>
-        <span className="hidden md:block">Shelf</span>
         <span className="hidden md:block">Adds</span>
         <span className="hidden lg:block">Sends data to</span>
         <span>State</span>
@@ -339,16 +278,12 @@ function ModuleList({
                     className="flex items-baseline gap-2 text-left font-semibold text-foreground after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-[var(--er-accent)]"
                   >
                     {m.name}
-                    <StageTag stage={m.stage} />
                   </button>
                   <p className="truncate text-sm text-muted-foreground">
                     {m.summary}
                   </p>
                 </div>
               </div>
-              <span className="hidden truncate text-sm text-muted-foreground md:block">
-                {shelfName(m.shelf)}
-              </span>
               <span className="hidden truncate text-sm text-muted-foreground md:block">
                 {functionsLabel(functionCount(m)) ?? "\u2014"}
               </span>
@@ -367,44 +302,3 @@ function ModuleList({
     </div>
   );
 }
-
-const STAGE_TAGS = {
-  beta: {
-    label: "Beta",
-    title: "In beta: it works, but what it does may still change",
-  },
-  parked: {
-    label: "Parked",
-    title:
-      "Parked: it keeps working for you, but it isn't offered to anyone new",
-  },
-} as const;
-
-/**
- * A module that's in beta or parked. Faint stencil caps beside the name, not
- * a coloured badge: it's a note about the module, not a status to act on, so
- * it stays out of the rust and out of the State column. Ready modules carry
- * none.
- */
-export function StageTag({
-  stage,
-  className,
-}: {
-  stage: ModuleStage;
-  className?: string;
-}) {
-  if (stage === "ready") return null;
-  const tag = STAGE_TAGS[stage];
-  return (
-    <span
-      title={tag.title}
-      className={cn(
-        "text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint",
-        className
-      )}
-    >
-      {tag.label}
-    </span>
-  );
-}
-

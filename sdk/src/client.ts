@@ -4,8 +4,7 @@
  * point it at, with the API token you made for it (Settings, API tokens).
  *
  * It does what a token can reach and nothing else: the next task, finding
- * tasks, adding one, finishing or dropping one, and sending work to the
- * Inbox. Which of these a token may do is up to the scopes you gave it.
+ * tasks, adding one, and finishing or dropping one. Which of these a token may do is up to the scopes you gave it.
  */
 
 export interface SigwaldOptions {
@@ -23,7 +22,7 @@ export interface Task {
   title: string;
   /** When it's due (ISO), if it is. */
   due: string | null;
-  /** Where it came from: a module (GITHUB, CANVAS, INBOX) or you (null). */
+  /** Where it came from: a module (CANVAS, WORK) or you (null). */
   source: string | null;
   /** A link back to it where it lives, if it has one. */
   url: string | null;
@@ -46,30 +45,6 @@ export interface NewTask {
   minutes?: number;
   priority?: "high" | "medium" | "low";
   note?: string;
-}
-
-/** What the Inbox takes: see Modules, Inbox, in your Sigwald. */
-export interface InboxItem {
-  title: string;
-  id?: string;
-  due?: string;
-  start?: string;
-  end?: string;
-  busy?: boolean;
-  url?: string;
-  note?: string;
-  minutes?: number;
-  priority?: "urgent" | "high" | "medium" | "low";
-  list?: string;
-  done?: boolean;
-}
-
-export interface Sent {
-  received: number;
-  created?: number;
-  finished?: number;
-  duplicate?: boolean;
-  revision?: number;
 }
 
 /** What Sigwald said when it refused, in its own words. */
@@ -272,18 +247,6 @@ export function connect(options: SigwaldOptions) {
     /** Drops a task: it leaves your lists, and Sigwald can put it back (tasks:write). */
     async drop(taskId: string): Promise<void> {
       await interact(taskId, "DROPPED");
-    },
-
-    /**
-     * Sends work to the Inbox (inbox:write). With a revision, a number that
-     * only grows, a batch that arrives late is refused instead of undoing a
-     * newer one.
-     */
-    async send(items: InboxItem[], revision?: number): Promise<Sent> {
-      return (await request("POST", "/api/sigwald/inbox/items", {
-        items,
-        ...(revision === undefined ? {} : { revision }),
-      })) as Sent;
     },
   };
 }

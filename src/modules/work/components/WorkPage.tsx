@@ -37,6 +37,7 @@ import {
   shiftLines,
 } from "@/modules/work/components/WorkSheets";
 import { useTimeFormat } from "@/modules/work/components/parts";
+import work from "@/modules/work/manifest";
 import { type WorkView, periodKey, useWorkStore } from "@/modules/work/store";
 import type {
   ContactRow,
@@ -44,6 +45,8 @@ import type {
   PeriodRow,
   ShiftRow,
 } from "@/modules/work/types";
+
+import { useModuleLabel } from "@/store/modules";
 
 /**
  * The Work page: the shifts under this week's hours against each job's cap,
@@ -54,6 +57,7 @@ import type {
  * open one (the top bar and Focus link here).
  */
 export function WorkPage() {
+  const labelOf = useModuleLabel();
   const view = useWorkStore((s) => s.view);
   const jobs = useWorkStore((s) => s.jobs);
   const archived = useWorkStore((s) => s.archived);
@@ -128,7 +132,7 @@ export function WorkPage() {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <SheetLayout
-        label="Work"
+        label={labelOf(work)}
         onKeyDown={(e) => void onKeyDown(e)}
         sheet={
           <>
@@ -325,9 +329,9 @@ function EmptyState({
     <div className="max-w-xl space-y-5 p-6 md:p-10">
       <p className="er-label">No jobs yet</p>
       <p className="text-lg leading-relaxed text-foreground">
-        Add the jobs you work shifts at. Sigwald puts each shift on the calendar,
-        adds up your hours against your weekly cap, and reminds you to hand in
-        your timesheet each pay period.
+        Add the jobs you work shifts at. Sigwald puts each shift on the
+        calendar, adds up your hours against your weekly cap, and reminds you to
+        hand in your timesheet each pay period.
       </p>
       <Button onClick={onAdd}>Add job</Button>
     </div>

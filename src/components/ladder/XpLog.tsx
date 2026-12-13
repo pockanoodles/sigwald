@@ -50,7 +50,7 @@ export function XpLog({ data }: { data: LadderPayload }) {
           {data.summary.unlinked} finished task{data.summary.unlinked === 1 ? "" : "s"} serve
           {data.summary.unlinked === 1 ? "s" : ""} no goal, so {data.summary.unlinked === 1 ? "it" : "they"} earned no XP.
           Have a goal claim where {data.summary.unlinked === 1 ? "it comes" : "they come"} from, or link{" "}
-          {data.summary.unlinked === 1 ? "it" : "them"} in Tasks.
+          {data.summary.unlinked === 1 ? "it" : "them"} on Focus › All.
         </p>
       ) : null}
 

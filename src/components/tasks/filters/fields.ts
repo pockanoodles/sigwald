@@ -27,6 +27,9 @@ import {
 /** What a task has where it has nothing: no priority, no due date, no tags. */
 export const NO_VALUE = "__none__";
 
+/** The status filter's value for a task the person dropped. */
+export const DROPPED = "dropped";
+
 export interface FilterOption {
   value: string;
   label: string;
@@ -105,7 +108,11 @@ function scheduleValue(task: Task): string {
 
 /** Render order. */
 export const TASK_FILTER_FIELDS: readonly TaskFilterField[] = [
-  enumField("status", "Status", Object.values(TaskStatus), (t) => t.status),
+  // Dropped is a status of its own here: a dropped task is still `todo` in
+  // the database, and the default "open work" filter must not show it.
+  enumField("status", "Status", [...Object.values(TaskStatus), DROPPED], (t) =>
+    t.droppedAt && t.status !== TaskStatus.COMPLETED ? DROPPED : t.status
+  ),
   {
     id: "dueDate",
     label: "Due",

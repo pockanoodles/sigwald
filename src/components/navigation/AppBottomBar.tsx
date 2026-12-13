@@ -11,7 +11,6 @@ import {
   HiOutlineBriefcase,
   HiOutlineCalendar,
   HiOutlineChartBar,
-  HiOutlineCheckCircle,
   HiOutlineCollection,
   HiOutlineLightningBolt,
   HiOutlineMenuAlt3,
@@ -19,14 +18,13 @@ import {
 
 import { cn } from "@/lib/utils";
 
-import { useModulesStore, useOnModules } from "@/store/modules";
+import { useModuleLabel, useModulesStore, useOnModules } from "@/store/modules";
 import { useNavUIStore } from "@/store/navUi";
 import { countDanger, useSigwaldStatusStore } from "@/store/sigwaldStatus";
 
 const CORE_TABS = [
   { href: "/focus", label: "Focus", icon: HiOutlineLightningBolt },
   { href: "/calendar", label: "Calendar", icon: HiOutlineCalendar },
-  { href: "/tasks", label: "Tasks", icon: HiOutlineCheckCircle },
 ] as const;
 
 // The rail is text-only, so the bottom bar keeps its own icons, keyed by
@@ -53,6 +51,7 @@ export function AppBottomBar() {
   const loadStatus = useSigwaldStatusStore((s) => s.load);
   const loadModules = useModulesStore((s) => s.load);
   const onModules = useOnModules();
+  const labelOf = useModuleLabel();
 
   useEffect(() => {
     loadStatus();
@@ -124,7 +123,7 @@ export function AppBottomBar() {
         <Link
           href={pinnedModule.page.href}
           onClick={() => setDrawerOpen(false)}
-          title={`${pinnedModule.name} (first module in rail)`}
+          title={`${labelOf(pinnedModule)} (first module in rail)`}
           className={cn(
             "relative mx-0.5 my-1 flex h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 transition-colors duration-150",
             !isDrawerOpen && onPinnedModule
@@ -134,7 +133,7 @@ export function AppBottomBar() {
         >
           <PinnedIcon className="h-4 w-4" aria-hidden />
           <span className="max-w-full truncate px-0.5 font-medium text-[11px] uppercase tracking-[0.06em]">
-            {pinnedModule.name}
+            {labelOf(pinnedModule)}
           </span>
         </Link>
       ) : null}

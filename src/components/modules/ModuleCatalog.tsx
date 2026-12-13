@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -8,27 +8,24 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 
-import { ModuleGrid, StageTag } from "./ModuleGrid";
-import { type ModulesView, readView, writeView } from "./grid-logic";
-
-import { MODULES, isModuleId, isOffered } from "@/modules";
+import { MODULES, isModuleId, labelOf, shortNameOf } from "@/modules";
 import { CLIENT_MODULES } from "@/modules/client";
-import { SHELVES, shelfName } from "@/modules/shelves";
-import type {
-  ModuleId,
-  ModuleManifest,
-  ModuleShelf,
-} from "@/modules/types";
+import { NICKNAME_MAX } from "@/modules/names";
+import type { ModuleId, ModuleManifest } from "@/modules/types";
 
 import { useModulesStore } from "@/store/modules";
 
+import { ModuleGrid } from "./ModuleGrid";
+import { type ModulesView, readView, writeView } from "./grid-logic";
+
 /**
- * The marketplace: every module this build ships, as cards (the default) or
- * as a list, under one header, banner and row of shelf chips. Either way a
- * module opens whole in a dialog. The shelf and the open module live in the
- * URL (`?shelf=money`, `?module=courses`), so other pages can link here.
+ * The Modules page: the three modules this build ships, as cards (the
+ * default) or as a list. Either way a module opens whole in a dialog. The
+ * open module lives in the URL (`?module=courses`), so other pages can link
+ * here.
  */
 export function ModuleCatalog() {
   const router = useRouter();
@@ -52,32 +49,8 @@ export function ModuleCatalog() {
     void load({ force: true });
   }, [load]);
 
-  // What this person is offered: everything but the parked modules they've
-  // never used.
-  const offered = useMemo(
-    () =>
-      MODULES.filter((m) =>
-        isOffered(
-          m,
-          states.find((s) => s.id === m.id)
-        )
-      ),
-    [states]
-  );
-
-  const shelfParam = searchParams.get("shelf");
-  const shelf =
-    SHELVES.some((s) => s.id === shelfParam) &&
-    offered.some((m) => m.shelf === shelfParam)
-      ? (shelfParam as ModuleShelf)
-      : null;
   const moduleParam = searchParams.get("module");
-  const openId =
-    moduleParam &&
-    isModuleId(moduleParam) &&
-    offered.some((m) => m.id === moduleParam)
-      ? moduleParam
-      : null;
+  const openId = moduleParam && isModuleId(moduleParam) ? moduleParam : null;
 
   const isOn = useCallback(
     (id: ModuleId) => known && states.some((s) => s.id === id && s.on),
@@ -101,30 +74,19 @@ export function ModuleCatalog() {
 
   return (
     <ModuleGrid
-      offered={offered}
+      modules={MODULES}
       isOn={isOn}
       known={known}
       view={view}
       onViewChange={changeView}
-      shelf={shelf}
-      onShelfChange={(next) => setParams({ shelf: next })}
       openId={openId}
       onOpenChange={(id) => setParams({ module: id })}
-      renderPane={(m) => <ModulePane module={m} on={isOn(m.id)} known={known} />}
+      renderPane={(m) => (
+        <ModulePane module={m} on={isOn(m.id)} known={known} />
+      )}
       renderState={(m) => <StateMark module={m} on={isOn(m.id)} />}
     />
   );
-}
-
-function makesText(m: ModuleManifest): string | null {
-  const makes = m.connect?.makes;
-  if (!makes?.length) return null;
-  const words = makes.map((x) =>
-    x === "tasks" ? "tasks" : x === "events" ? "calendar events" : "numbers"
-  );
-  return words.length === 1
-    ? words[0]
-    : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
 }
 
 function ModulePane({
@@ -151,7 +113,7 @@ function ModulePane({
   );
   const railIndex = onIds.indexOf(m.id);
   const inRail = Boolean(m.page);
-  const makes = makesText(m);
+  const nickname = states.find((s) => s.id === m.id)?.nickname ?? null;
 
   const toggle = async (next: boolean) => {
     const ok = await setOn(m.id, next);
@@ -163,44 +125,10 @@ function ModulePane({
   return (
     <div className="space-y-6 p-5">
       <div className="space-y-2">
-        <h2 className="flex items-baseline gap-2.5 text-lg font-semibold text-foreground">
-          {m.name}
-          <StageTag stage={m.stage} />
-        </h2>
+        <h2 className="text-lg font-semibold text-foreground">{m.name}</h2>
         <p className="text-sm leading-relaxed text-muted-foreground">
           {m.summary}
         </p>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 pt-1 text-[13px]">
-          <dt className="text-muted-foreground">Shelf</dt>
-          <dd className="text-foreground">{shelfName(m.shelf)}</dd>
-          <dt className="text-muted-foreground">Made for</dt>
-          <dd className="text-foreground">{m.madeFor.join(" · ")}</dd>
-          {m.connect ? (
-            <>
-              <dt className="text-muted-foreground">Reads</dt>
-              <dd className="text-foreground">
-                {m.connect.service ? (
-                  <a
-                    href={m.connect.service.homepage}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="underline decoration-border underline-offset-4 hover:text-rust-text"
-                  >
-                    {m.connect.service.name}
-                  </a>
-                ) : (
-                  "Nothing outside Sigwald"
-                )}
-              </dd>
-            </>
-          ) : null}
-          {makes ? (
-            <>
-              <dt className="text-muted-foreground">Makes</dt>
-              <dd className="text-foreground">{makes}</dd>
-            </>
-          ) : null}
-        </dl>
       </div>
 
       {known ? (
@@ -209,7 +137,7 @@ function ModulePane({
             <>
               {m.page ? (
                 <Button asChild>
-                  <Link href={m.page.href}>Open {m.name}</Link>
+                  <Link href={m.page.href}>Open {labelOf(m, nickname)}</Link>
                 </Button>
               ) : null}
               <Button variant="outline" onClick={() => void toggle(false)}>
@@ -221,12 +149,10 @@ function ModulePane({
           )}
         </div>
       ) : null}
-      {m.stage === "parked" ? (
-        <p className="text-[13px] leading-relaxed text-muted-foreground">
-          Parked: it isn&apos;t offered to anyone new while the modules that are
-          offered get checked against real accounts. It keeps working for you,
-          and stays here for you whether it&apos;s on or off.
-        </p>
+      {known && inRail ? (
+        <PaneSection label="Nickname">
+          <NicknameField module={m} nickname={nickname} />
+        </PaneSection>
       ) : null}
 
       <PaneSection label="Adds">
@@ -293,30 +219,96 @@ function ModulePane({
       ) : null}
 
       {Settings ? (
-        m.connect ? (
-          // A connector module's pane brings its own sections: account,
-          // settings, reading, numbers, what it holds.
-          on ? (
+        <PaneSection label="Settings">
+          {on ? (
             <Settings />
           ) : (
-            <PaneSection label="Set up">
-              <p className="text-sm text-muted-foreground">
-                Turn {m.name} on to connect it and pick its settings.
-              </p>
-            </PaneSection>
-          )
-        ) : (
-          <PaneSection label="Settings">
-            {on ? (
-              <Settings />
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                Turn {m.name} on to set it up.
-              </p>
-            )}
-          </PaneSection>
-        )
+            <p className="text-sm text-muted-foreground">
+              Turn {m.name} on to set it up.
+            </p>
+          )}
+        </PaneSection>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * What this person calls the module in the rail, top bar and ⌘K. The page
+ * here keeps the real name, so a nickname never hides what a module is.
+ * Saves on Enter or when the field loses focus; empty goes back to the
+ * module's own name.
+ */
+function NicknameField({
+  module: m,
+  nickname,
+}: {
+  module: ModuleManifest;
+  nickname: string | null;
+}) {
+  const setNickname = useModulesStore((s) => s.setNickname);
+  const [draft, setDraft] = useState(nickname ?? "");
+  const editing = useRef(false);
+  // A saved nickname shows in the field unless they're typing in it: a save
+  // that lands mid-edit mustn't throw away what they've typed since.
+  useEffect(() => {
+    if (!editing.current) setDraft(nickname ?? "");
+  }, [nickname]);
+
+  const save = async () => {
+    const next = draft.trim().replace(/\s+/g, " ") || null;
+    if (next === nickname) return;
+    const ok = await setNickname(m.id, next);
+    if (!ok) {
+      toast.error("Couldn't save the nickname. Try again.");
+      setDraft(nickname ?? "");
+    }
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-3">
+        <Input
+          aria-label={`Nickname for ${m.name}`}
+          value={draft}
+          maxLength={NICKNAME_MAX}
+          placeholder={shortNameOf(m)}
+          onFocus={() => {
+            editing.current = true;
+          }}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={() => {
+            editing.current = false;
+            void save();
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") event.currentTarget.blur();
+            if (event.key === "Escape") {
+              setDraft(nickname ?? "");
+              event.stopPropagation();
+            }
+          }}
+          className="max-w-xs"
+        />
+        {nickname ? (
+          <Button
+            variant="quiet"
+            // Keeps focus in the field, so its blur save doesn't race the reset.
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              // Focus stays in the field (see onMouseDown), so typing after a reset is still an edit.
+              setDraft("");
+              void setNickname(m.id, null);
+            }}
+          >
+            Reset
+          </Button>
+        ) : null}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        What the rail, top bar and search call it. This page keeps the name{" "}
+        {m.name}.
+      </p>
     </div>
   );
 }
@@ -336,7 +328,9 @@ function StateMark({ module: m, on }: { module: ModuleManifest; on: boolean }) {
       onCheckedChange={async (next) => {
         const ok = await setOn(m.id, next);
         if (!ok) {
-          toast.error(`Couldn't turn ${m.name} ${next ? "on" : "off"}. Try again.`);
+          toast.error(
+            `Couldn't turn ${m.name} ${next ? "on" : "off"}. Try again.`
+          );
         }
       }}
     />

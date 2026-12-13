@@ -5,12 +5,9 @@ import type { ComponentType } from "react";
 import type { IconType } from "react-icons";
 import {
   HiOutlineBriefcase,
-  HiOutlineChartBar,
   HiOutlineCollection,
   HiOutlineFlag,
-  HiOutlineUserGroup,
 } from "react-icons/hi";
-import { IoBarbellOutline, IoNutritionOutline } from "react-icons/io5";
 
 import { ConnectCanvasOffer } from "@/components/courses/ConnectCanvasOffer";
 import { CourseActivityStatus } from "@/components/courses/CourseActivityStatus";
@@ -33,28 +30,8 @@ import type { TasksLens } from "@/components/tasks/lens";
 import type { FocusQueueTask } from "@/lib/sigwald/parse-task";
 
 import { moduleForSource } from "@/modules";
-import { connectorClient } from "@/modules/connect/client";
 import { useCoursesTasksLens } from "@/modules/courses/tasks";
-import { InboxPane } from "@/modules/inbox/components/InboxPane";
 import { useLadderTasksLens } from "@/modules/ladder/tasks";
-import {
-  NutritionStatus,
-  NutritionTopBarActions,
-  NutritionTopBarViews,
-} from "@/modules/nutrition/components/NutritionTopBar";
-import {
-  PeopleTopBarActions,
-  PeopleTopBarViews,
-} from "@/modules/people/components/PeopleTopBar";
-import { RemindersPane } from "@/modules/reminders/components/RemindersPane";
-import {
-  TrainingTopBarActions,
-  TrainingTopBarViews,
-} from "@/modules/training/components/TrainingTopBar";
-import {
-  WorkoutTaskBody,
-  WorkoutTaskPane,
-} from "@/modules/training/components/WorkoutSlots";
 import type { ModuleId, ModuleManifest } from "@/modules/types";
 import {
   TimesheetTaskBody,
@@ -122,24 +99,6 @@ export const CLIENT_MODULES: Record<ModuleId, ClientContributions> = {
     headingInViews: true,
     useTasksLens: useLadderTasksLens,
   },
-  people: {
-    command: { icon: HiOutlineUserGroup, shortcut: "gp" },
-    Views: PeopleTopBarViews,
-    Actions: PeopleTopBarActions,
-  },
-  training: {
-    command: { icon: IoBarbellOutline, shortcut: "gw" },
-    Views: TrainingTopBarViews,
-    Actions: TrainingTopBarActions,
-    TaskBody: WorkoutTaskBody,
-    TaskPane: WorkoutTaskPane,
-  },
-  nutrition: {
-    command: { icon: IoNutritionOutline, shortcut: "gn" },
-    Views: NutritionTopBarViews,
-    Actions: NutritionTopBarActions,
-    Status: NutritionStatus,
-  },
   work: {
     command: { icon: HiOutlineBriefcase, shortcut: "gj" },
     Views: WorkTopBarViews,
@@ -148,66 +107,6 @@ export const CLIENT_MODULES: Record<ModuleId, ClientContributions> = {
     TaskBody: TimesheetTaskBody,
     TaskPane: TimesheetTaskPane,
   },
-  // No page: Code's days show in Tasks and on Stats as finished work.
-  code: {},
-  // Connector modules (src/modules/connect): their pane in /modules, their
-  // tasks' panes and a count in the top bar, all made from the manifest.
-  github: connectorClient("github"),
-  linear: connectorClient("linear"),
-  stripe: connectorClient("stripe"),
-  daylight: connectorClient("daylight"),
-  // The Inbox's pane adds its private address above the connector pane.
-  inbox: { ...connectorClient("inbox"), Settings: InboxPane },
-  readouts: { command: { icon: HiOutlineChartBar, shortcut: "gr" } },
-  reminders: { Settings: RemindersPane },
-  deadlines: connectorClient("deadlines"),
-  sheet: connectorClient("sheet"),
-  holidays: connectorClient("holidays"),
-  weather: connectorClient("weather"),
-  jobs: connectorClient("jobs"),
-  arxiv: connectorClient("arxiv"),
-  feeds: connectorClient("feeds"),
-  fedreg: connectorClient("fedreg"),
-  scholar: connectorClient("scholar"),
-  codeforces: connectorClient("codeforces"),
-  bluesky: connectorClient("bluesky"),
-  hackernews: connectorClient("hackernews"),
-  gitlab: connectorClient("gitlab"),
-  jira: connectorClient("jira"),
-  sentry: connectorClient("sentry"),
-  pagerduty: connectorClient("pagerduty"),
-  asana: connectorClient("asana"),
-  clickup: connectorClient("clickup"),
-  trello: connectorClient("trello"),
-  todoist: connectorClient("todoist"),
-  notion: connectorClient("notion"),
-  airtable: connectorClient("airtable"),
-  figma: connectorClient("figma"),
-  ghost: connectorClient("ghost"),
-  wordpress: connectorClient("wordpress"),
-  beehiiv: connectorClient("beehiiv"),
-  kit: connectorClient("kit"),
-  harvest: connectorClient("harvest"),
-  toggl: connectorClient("toggl"),
-  clockify: connectorClient("clockify"),
-  ynab: connectorClient("ynab"),
-  lemonsqueezy: connectorClient("lemonsqueezy"),
-  hubspot: connectorClient("hubspot"),
-  pipedrive: connectorClient("pipedrive"),
-  calendly: connectorClient("calendly"),
-  calcom: connectorClient("calcom"),
-  zendesk: connectorClient("zendesk"),
-  youtube: connectorClient("youtube"),
-  transistor: connectorClient("transistor"),
-  patreon: connectorClient("patreon"),
-  unsplash: connectorClient("unsplash"),
-  zotero: connectorClient("zotero"),
-  readwise: connectorClient("readwise"),
-  moodle: connectorClient("moodle"),
-  wanikani: connectorClient("wanikani"),
-  intervals: connectorClient("intervals"),
-  uptimerobot: connectorClient("uptimerobot"),
-  plausible: connectorClient("plausible"),
 };
 
 /**

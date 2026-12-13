@@ -37,8 +37,8 @@ const UP_NEXT = 3;
 
 /**
  * The top bar's search, one place to find anything: pages, tasks, events,
- * and whatever the modules that are on keep (people, courses and their
- * files, goals, jobs, routines), then commands. Picking a hit opens its page
+ * and whatever the modules that are on keep (courses and their
+ * files, goals, jobs), then commands. Picking a hit opens its page
  * on it. With nothing typed it offers where you're most likely headed: the
  * top of the Focus queue and every page.
  *
@@ -58,7 +58,12 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const setTaskText = useTaskListViewSettings((s) => s.setSearch);
 
   const text = query.trim();
-  const onTasks = pathname.startsWith("/tasks");
+  // On Focus › All, typed text can filter the sheet. The palette opens long
+  // after any navigation, so the query string is current by then.
+  const onTasks =
+    pathname.startsWith("/focus") &&
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("view") === "all";
 
   useEffect(() => {
     if (!open) {
@@ -198,7 +203,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                       key={t.id}
                       value={`next:${t.id}`}
                       onSelect={() =>
-                        go(`/tasks?task=${encodeURIComponent(t.id)}`)
+                        go(`/focus?view=all&task=${encodeURIComponent(t.id)}`)
                       }
                       title={t.title}
                       when={t.sigwald?.countdownHuman ?? null}

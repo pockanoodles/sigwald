@@ -4,7 +4,6 @@ import { MODULES } from "@/modules";
 
 const PAGE_NAMES: Record<string, string> = {
   "/calendar": "Calendar",
-  "/tasks": "Tasks",
   "/focus": "Focus",
   "/modules": "Modules",
   "/settings": "Settings",

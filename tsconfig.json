@@ -1,7 +1,11 @@
 {
   "compilerOptions": {
     "target": "ES2017",
-    "lib": ["dom", "dom.iterable", "esnext"],
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
     "allowJs": true,
     "skipLibCheck": true,
     "strict": true,
@@ -19,7 +23,9 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": [
+        "./src/*"
+      ]
     }
   },
   // Enumerated rather than `**/*.ts`, which swept every build directory
@@ -30,11 +36,14 @@
   // types (see next.config.js). Keep the four lists in step.
   "include": [
     "next-env.d.ts",
-    "tailwind.config.ts",
     "playwright.config.ts",
     "src/**/*.ts",
     "src/**/*.tsx",
-    "tests/**/*.ts"
+    "tailwind.config.ts",
+    "tests/**/*.ts",
+    ".next-check/types/**/*.ts"
   ],
-  "exclude": ["node_modules"]
+  "exclude": [
+    "node_modules"
+  ]
 }

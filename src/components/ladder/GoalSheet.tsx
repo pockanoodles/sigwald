@@ -96,7 +96,7 @@ export function GoalSheet({ data }: { data: LadderPayload }) {
           <p className="max-w-md px-4 py-6 text-[13px] leading-relaxed text-muted-foreground">
             {data.hex.state === "past"
               ? "No goal earned XP in this hex."
-              : "No goals yet. A goal names the stats its work develops, and every task you link to it from Tasks earns XP for them."}
+              : "No goals yet. A goal names the stats its work develops, and every task you link to it on Focus › All earns XP for them."}
           </p>
         ) : (
           <table className="w-full min-w-[600px] table-fixed select-none border-separate border-spacing-0 text-[13px]">

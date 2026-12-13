@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 import { useIsMobile } from "@/hooks/use-media-query";
 
-import { useModulesStore, useOnModules } from "@/store/modules";
+import { useModuleLabel, useModulesStore, useOnModules } from "@/store/modules";
 import { useNavUIStore } from "@/store/navUi";
 
 import { SettingsMenu } from "./SettingsMenu";
@@ -22,7 +22,6 @@ interface AppNavProps {
 const CORE_LINKS = [
   { href: "/focus", label: "Focus" },
   { href: "/calendar", label: "Calendar" },
-  { href: "/tasks", label: "Tasks" },
 ];
 
 /** Left nav rail — links only. Collapsing animates the rail's width against a
@@ -52,6 +51,7 @@ export function AppNav({ className }: AppNavProps) {
   const { isNavOpen, isDrawerOpen, isHydrated, setDrawerOpen } =
     useNavUIStore();
   const modules = useOnModules();
+  const labelOf = useModuleLabel();
   const loadModules = useModulesStore((s) => s.load);
 
   // Another tab or device may have changed them: check on navigation (the
@@ -142,7 +142,7 @@ export function AppNav({ className }: AppNavProps) {
         </span>
       </Link>
 
-      {modules.map((m) => (m.page ? navLink(m.page.href, m.name) : null))}
+      {modules.map((m) => (m.page ? navLink(m.page.href, labelOf(m)) : null))}
     </>
   );
 

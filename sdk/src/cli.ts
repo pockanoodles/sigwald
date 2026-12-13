@@ -8,17 +8,15 @@
  *   sigwald add "Title" [--due 2026-12-05] [--minutes 30] [--priority high] [--note "…"]
  *   sigwald done <id>
  *   sigwald drop <id>
- *   sigwald inbox <file.json | ->      send { "items": [...] } to the Inbox
  *   sigwald mcp                        serve MCP over stdio
  *
  * It reads SIGWALD_URL and SIGWALD_TOKEN (an API token from Settings, API
  * tokens). --json prints what Sigwald answered, for scripts.
  */
-import { readFileSync, realpathSync } from "node:fs";
+import { realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 import {
-  type InboxItem,
   type NewTask,
   type Sigwald,
   SigwaldError,
@@ -34,7 +32,6 @@ export const USAGE = `sigwald ${VERSION}: your Sigwald from a terminal, and an M
   sigwald add "Title" [--due 2026-12-05] [--minutes 30] [--priority high|medium|low] [--note "..."]
   sigwald done <id>                 mark it done
   sigwald drop <id>                 drop it (Sigwald can put it back)
-  sigwald inbox <file.json | ->     send { "items": [...] } to the Inbox
   sigwald mcp                       serve MCP over stdio, for an AI tool
 
 Set SIGWALD_URL to your Sigwald's address and SIGWALD_TOKEN to an API token
@@ -106,20 +103,6 @@ function show(task: Task): string {
   return `${bits.join("  ·  ")}\n  ${task.id}${task.url ? `  ${task.url}` : ""}`;
 }
 
-function readItems(from: string): { items: InboxItem[]; revision?: number } {
-  const raw = readFileSync(from === "-" ? 0 : from, "utf8");
-  const body = JSON.parse(raw) as unknown;
-  if (Array.isArray(body)) return { items: body as InboxItem[] };
-  if (
-    body &&
-    typeof body === "object" &&
-    Array.isArray((body as { items?: unknown }).items)
-  ) {
-    return body as { items: InboxItem[]; revision?: number };
-  }
-  return { items: [body as InboxItem] };
-}
-
 /** Runs one command; what it prints goes to `out`. */
 export async function run(
   parsed: Parsed,
@@ -165,20 +148,6 @@ export async function run(
           ? "Done."
           : "Dropped. It can be put back in Sigwald.",
         { ok: true }
-      );
-      return;
-    }
-    case "inbox": {
-      const from = parsed.args[0];
-      if (!from)
-        throw new Error("sigwald inbox <file.json>, or - to read stdin");
-      const { items, revision } = readItems(from);
-      const sent = await sigwald.send(items, revision);
-      print(
-        sent.duplicate
-          ? `Already taken (revision ${sent.revision}).`
-          : `Sent ${sent.received}: ${sent.created ?? 0} new, ${sent.finished ?? 0} finished.`,
-        sent
       );
       return;
     }

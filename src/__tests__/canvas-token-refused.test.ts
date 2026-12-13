@@ -19,7 +19,7 @@ describe("a refused Canvas token", () => {
     expect(refused?.expiredAt?.toISOString()).toBe("2026-12-07T05:00:00.000Z");
     expect(refused?.message).toBe(
       "Canvas needs a new token: this one expired Dec 7, 2026. " +
-        "Make one in Canvas (Account → Settings → + New access token) and paste it in School settings."
+        "Make one in Canvas (Account → Settings → + New access token) and paste it in the Northeastern Undergraduate settings."
     );
     expect(needsNewToken(refused?.message)).toBe(true);
   });

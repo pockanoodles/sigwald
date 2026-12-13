@@ -9,90 +9,7 @@
  * listed in `src/modules/client.tsx`, and its jobs and ranking hooks in
  * `src/modules/server.ts`.
  */
-import type { ConnectSpec } from "@/modules/connect/spec";
-
-export type ModuleId =
-  | "reminders"
-  | "courses"
-  | "ladder"
-  | "people"
-  | "training"
-  | "nutrition"
-  | "work"
-  | "code"
-  | "github"
-  | "linear"
-  | "stripe"
-  | "daylight"
-  | "inbox"
-  | "readouts"
-  | "deadlines"
-  | "sheet"
-  | "holidays"
-  | "weather"
-  | "jobs"
-  | "arxiv"
-  | "feeds"
-  | "fedreg"
-  | "scholar"
-  | "codeforces"
-  | "bluesky"
-  | "hackernews"
-  | "gitlab"
-  | "jira"
-  | "sentry"
-  | "pagerduty"
-  | "asana"
-  | "clickup"
-  | "trello"
-  | "todoist"
-  | "notion"
-  | "airtable"
-  | "figma"
-  | "ghost"
-  | "wordpress"
-  | "beehiiv"
-  | "kit"
-  | "harvest"
-  | "toggl"
-  | "clockify"
-  | "ynab"
-  | "lemonsqueezy"
-  | "hubspot"
-  | "pipedrive"
-  | "calendly"
-  | "calcom"
-  | "zendesk"
-  | "youtube"
-  | "transistor"
-  | "patreon"
-  | "unsplash"
-  | "zotero"
-  | "readwise"
-  | "moodle"
-  | "wanikani"
-  | "intervals"
-  | "uptimerobot"
-  | "plausible";
-
-/**
- * A shelf in the marketplace (/modules). Every module sits on exactly one;
- * the shelves' names and order are in `src/modules/shelves.ts`.
- */
-export type ModuleShelf =
-  | "goals"
-  | "engineering"
-  | "projects"
-  | "creative"
-  | "writing"
-  | "research"
-  | "clients"
-  | "money"
-  | "learning"
-  | "health"
-  | "people"
-  | "calendar"
-  | "anything";
+export type ModuleId = "ladder" | "work" | "courses";
 
 /** One thing a module sends out of Sigwald, written for someone who isn't an engineer. */
 export interface ModuleEgress {
@@ -106,30 +23,23 @@ export interface ModuleEgress {
 
 export interface ModuleManifest {
   id: ModuleId;
+  /** Its full name: the catalog, ⌘K and the browser tab. A module made for
+   *  one place says so here ("Northeastern Undergraduate"); its id stays the
+   *  generic kind, so a second school is a second module, not a rename. */
   name: string;
+  /** Where the full name doesn't fit: the rail, the top bar and the phone's
+   *  bottom bar. Defaults to `name`. */
+  shortName?: string;
   /** One sentence for the catalog. */
   summary: string;
   /** Whether it's on for someone who has never turned it on or off. */
   defaultOn: boolean;
-  /** Where it stands: see `ModuleStage`. */
-  stage: ModuleStage;
-  /** Its shelf in the marketplace. */
-  shelf: ModuleShelf;
-  /** Who it's made for, a few words each ("Engineers", "Podcasters"). The marketplace's search reads these. */
-  madeFor: readonly string[];
-  /**
-   * Set for a connector module: one that reads from a service outside
-   * Sigwald, or works something out from settings alone, through the
-   * framework in src/modules/connect.
-   */
-  connect?: ConnectSpec;
   /** Its one entry in the rail. Other views of it live in the top bar. */
   page?: { href: string; keywords: string[] };
   /** The `Task.source` values it owns. When it's off, those tasks leave every list. */
   sources: string[];
   /**
-   * Its sources whose tasks it plans again on its own cadence (a workout, a
-   * reach-out, a timesheet). Nobody can drop one: the module keeps exactly
+   * Its sources whose tasks it plans again on its own cadence (a timesheet). Nobody can drop one: the module keeps exactly
    * one open task per routine, so a dropped one would stall it. Skip and
    * Later put one off instead.
    */
@@ -149,19 +59,6 @@ export interface ModuleManifest {
   egress: ModuleEgress[];
 }
 
-/**
- * Where a module stands in the catalog.
- *
- * - `ready`: finished, and checked against the real thing.
- * - `beta`: offered and working, but what it does and keeps may still
- *   change, and a connector hasn't been checked against a real account yet.
- * - `parked`: built and tested, but not offered. It stays in the catalog only
- *   for someone who has used it before, so nobody's setup breaks and turning
- *   it off is never one-way; nobody else can turn it on. Unparking is this
- *   one line.
- */
-export type ModuleStage = "ready" | "beta" | "parked";
-
 /** A module as one person has it. */
 export interface ModuleState {
   id: ModuleId;
@@ -170,6 +67,8 @@ export interface ModuleState {
   position: number;
   /** Whether they have their own row for it: they've turned it on or off, or moved it. */
   saved: boolean;
+  /** What they call it in the rail, top bar and ⌘K; null for the module's own short name. */
+  nickname: string | null;
 }
 
 /** What GET /api/modules returns per module. */

@@ -24,6 +24,7 @@
  * which the goal claims, and `plan:<goal>#<subgoal>[#<item>]` as their key.
  */
 import type { Db, DbTransaction } from "@/lib/prisma";
+import { type Transitioned, transitionTask } from "@/lib/tasks/task-transition";
 
 export type SubgoalState = "open" | "achieved" | "parked" | "superseded";
 
@@ -217,6 +218,9 @@ export interface PlansResult {
   items: { created: number; completed: number; updated: number; deleted: number };
   /** Tasks made or changed, for the goal rules to file. */
   changed: string[];
+  /** Plan tasks completed through the task-transition service; the caller
+   *  runs `afterTransitions` on them once the transaction commits. */
+  transitions: Transitioned[];
 }
 
 /** Bring every listed goal's plan tasks in line with the plans sent. */
@@ -236,6 +240,7 @@ export async function applyGoalPlans(
     updated: 0,
     items: { created: 0, completed: 0, updated: 0, deleted: 0 },
     changed: [],
+    transitions: [],
   };
   const known = new Set(
     (
@@ -284,11 +289,12 @@ export async function applyGoalPlans(
           await db.task.update({ where: { id: op.id }, data: { title: op.title, description: op.description } });
           result.updated += 1;
           break;
-        case "completeSubgoal":
-          await db.task.update({ where: { id: op.id }, data: { status: "completed", completedAt: now } });
-          result.changed.push(op.id);
+        case "completeSubgoal": {
+          const t = await transitionTask(db, userId, op.id, "completed", now);
+          if (t) result.transitions.push(t);
           result.completed += 1;
           break;
+        }
         case "closeSubgoal":
           await db.task.update({ where: { id: op.id }, data: { closedAt: now } });
           result.closed += 1;
@@ -317,10 +323,12 @@ export async function applyGoalPlans(
           result.items.created += 1;
           break;
         }
-        case "completeItem":
-          await db.task.update({ where: { id: op.id }, data: { status: "completed", completedAt: now } });
+        case "completeItem": {
+          const t = await transitionTask(db, userId, op.id, "completed", now);
+          if (t) result.transitions.push(t);
           result.items.completed += 1;
           break;
+        }
         case "updateItem":
           await db.task.update({ where: { id: op.id }, data: { title: op.title, order: op.order } });
           result.items.updated += 1;

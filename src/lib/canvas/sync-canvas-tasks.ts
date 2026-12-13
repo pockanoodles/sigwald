@@ -15,6 +15,7 @@ import { CLOSED_STATES, DONE_STATES, isActionable } from "@/lib/canvas/gradebook
 import { gradeShares } from "@/lib/canvas/grade-share";
 import type { GradebookSyncResult } from "@/lib/canvas/sync-canvas-gradebook";
 import { prisma } from "@/lib/prisma";
+import { afterTransitions, type Transitioned, transitionTask } from "@/lib/tasks/task-transition";
 
 function estimateDurationMinutes(types: string[] | undefined): number {
   if (!types?.length) {
@@ -81,6 +82,7 @@ export async function projectCourseTasks(
   });
   const byExternal = new Map(existing.map((t) => [t.externalTaskId, t]));
   const kept = new Set<string>();
+  const transitions: Transitioned[] = [];
   let upserted = 0;
 
   for (const a of assignments) {
@@ -130,9 +132,24 @@ export async function projectCourseTasks(
       urgencyTier: "NONE",
     };
 
-    const task = prev
-      ? await prisma.task.update({ where: { id: prev.id }, data: payload, select: { id: true } })
-      : await prisma.task.create({ data: payload, select: { id: true } });
+    // A status change on a task Sigwald already has goes through the
+    // task-transition service (rollover, outbound record, module hooks); a
+    // new task is simply created as it stands.
+    const flips = prev && (prev.status === "completed") !== done;
+    let task: { id: string };
+    if (prev && flips) {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { status, completedAt, ...rest } = payload;
+      task = await prisma.task.update({ where: { id: prev.id }, data: rest, select: { id: true } });
+      const t = await transitionTask(prisma, userId, prev.id, done ? "completed" : "reopened", now, {
+        completedAt: completedAt ?? undefined,
+      });
+      if (t) transitions.push(t);
+    } else {
+      task = prev
+        ? await prisma.task.update({ where: { id: prev.id }, data: payload, select: { id: true } })
+        : await prisma.task.create({ data: payload, select: { id: true } });
+    }
     kept.add(extId);
     upserted += 1;
 
@@ -154,6 +171,7 @@ export async function projectCourseTasks(
     await prisma.task.deleteMany({ where: { id: { in: stale.map((t) => t.id) } } });
   }
 
+  await afterTransitions(transitions);
   return { upserted, removed: stale.length };
 }
 

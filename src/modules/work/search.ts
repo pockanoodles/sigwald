@@ -8,6 +8,9 @@ import {
   type SearchQuery,
 } from "@/lib/search/types";
 
+import { labelOf } from "@/modules/names";
+import work from "@/modules/work/manifest";
+
 /**
  * A job by name, and a contact by name or role, which opens the job they're
  * listed under: the Work page shows contacts on their job. Archived last.
@@ -18,7 +21,7 @@ export async function searchWork(
   q: SearchQuery
 ): Promise<SearchGroup[]> {
   const has = { contains: q.text, mode: "insensitive" as const };
-  const [jobs, contacts] = await Promise.all([
+  const [jobs, contacts, mine] = await Promise.all([
     db.job.findMany({
       where: { userId, name: has },
       select: { id: true, name: true, archived: true },
@@ -35,6 +38,10 @@ export async function searchWork(
       },
       orderBy: { name: "asc" },
       take: SEARCH_CANDIDATES,
+    }),
+    db.userModule.findUnique({
+      where: { userId_moduleId: { userId, moduleId: work.id } },
+      select: { nickname: true },
     }),
   ]);
   const rows = [
@@ -61,7 +68,7 @@ export async function searchWork(
   return [
     {
       id: "work",
-      label: "Work",
+      label: labelOf(work, mine?.nickname),
       hits: best.map((r) => ({
         id: r.id,
         title: r.title,

@@ -10,8 +10,6 @@ import dayGridPlugin from "@fullcalendar/daygrid";
 import interactionPlugin from "@fullcalendar/interaction";
 import FullCalendar from "@fullcalendar/react";
 
-import { TaskModal } from "@/components/tasks/TaskModal";
-
 import { DEFAULT_FEED_COLOR, DEFAULT_TASK_COLOR } from "@/lib/calendar-colors";
 import { resolveEventChipColors } from "@/lib/calendar-event-display";
 import { useEventModalStore } from "@/lib/commands/groups/calendar";
@@ -20,6 +18,7 @@ import { newDate } from "@/lib/date-utils";
 import { useCalendarStore } from "@/store/calendar";
 import { useSettingsStore } from "@/store/settings";
 import { useTaskStore } from "@/store/task";
+import { useTaskModalStore } from "@/store/taskModal";
 
 import { CalendarEvent, ExtendedEventProps } from "@/types/calendar";
 import { Task, TaskStatus } from "@/types/task";
@@ -40,11 +39,9 @@ export function MonthView({ currentDate, onDateClick }: MonthViewProps) {
   const { user: userSettings } = useSettingsStore();
   const { updateTask } = useTaskStore();
   const [selectedEvent, setSelectedEvent] = useState<Partial<CalendarEvent>>();
-  const [selectedTask, setSelectedTask] = useState<Task>();
   const [selectedDate, setSelectedDate] = useState<Date>();
   const [selectedEndDate, setSelectedEndDate] = useState<Date>();
   const [isEventModalOpen, setIsEventModalOpen] = useState(false);
-  const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [events, setEvents] = useState<
     Array<{
       id: string;
@@ -201,11 +198,6 @@ export function MonthView({ currentDate, onDateClick }: MonthViewProps) {
     eventModalStore.setDefaultEndDate(undefined);
   };
 
-  const handleTaskModalClose = () => {
-    setIsTaskModalOpen(false);
-    setSelectedTask(undefined);
-  };
-
   const handleQuickViewClose = () => {
     setQuickViewItem(undefined);
     setClickedElement(null);
@@ -215,8 +207,7 @@ export function MonthView({ currentDate, onDateClick }: MonthViewProps) {
     if (!quickViewItem) return;
 
     if (isTask) {
-      setSelectedTask(quickViewItem as Task);
-      setIsTaskModalOpen(true);
+      useTaskModalStore.getState().openEdit(quickViewItem as Task);
     } else {
       setSelectedEvent(quickViewItem as CalendarEvent);
       setIsEventModalOpen(true);
@@ -308,22 +299,6 @@ export function MonthView({ currentDate, onDateClick }: MonthViewProps) {
         defaultDate={selectedDate || eventModalStore.defaultDate}
         defaultEndDate={selectedEndDate || eventModalStore.defaultEndDate}
       />
-
-      {selectedTask && (
-        <TaskModal
-          isOpen={isTaskModalOpen}
-          onClose={handleTaskModalClose}
-          task={selectedTask}
-          tags={useTaskStore.getState().tags}
-          onSave={async (updates) => {
-            await useTaskStore.getState().updateTask(selectedTask.id, updates);
-            handleTaskModalClose();
-          }}
-          onCreateTag={async (name: string, color?: string) => {
-            return useTaskStore.getState().createTag({ name, color });
-          }}
-        />
-      )}
 
       {quickViewItem && (
         <EventQuickView
