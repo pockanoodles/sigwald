@@ -11,7 +11,7 @@ import {
 
 import { CLIENT_MODULES } from "@/modules/client";
 
-import { useOnModules } from "@/store/modules";
+import { useModuleLabel, useOnModules } from "@/store/modules";
 import { useNavUIStore } from "@/store/navUi";
 
 import { Command } from "../types";
@@ -19,6 +19,7 @@ import { Command } from "../types";
 export function useNavigationCommands(): Command[] {
   const { isNavOpen, setNavOpen } = useNavUIStore();
   const modules = useOnModules();
+  const labelOf = useModuleLabel();
 
   // A module that's on gets its "Go to" entry; one that's off has none.
   const moduleCommands: Command[] = modules.flatMap((m) => {
@@ -29,8 +30,9 @@ export function useNavigationCommands(): Command[] {
     return [
       {
         id: `navigation.${m.id}`,
-        title: `Go to ${m.name}`,
-        keywords: ["navigation", ...m.page.keywords],
+        title: `Go to ${labelOf(m)}`,
+        // The real name stays findable under a nickname.
+        keywords: ["navigation", m.name, ...m.page.keywords],
         icon,
         section: "navigation" as const,
         shortcut,

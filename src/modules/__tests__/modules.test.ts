@@ -9,6 +9,7 @@ import {
   resolveModuleStates,
   sourceClaims,
 } from "@/modules";
+import { NICKNAME_MAX, cleanNickname, labelOf } from "@/modules/names";
 
 const IDS = ["ladder", "work", "courses"];
 
@@ -30,10 +31,17 @@ describe("resolveModuleStates", () => {
       { moduleId: "courses", enabled: true, position: 5 },
     ]);
     expect(states).toEqual([
-      { id: "ladder", on: false, position: 0, saved: true },
-      { id: "work", on: false, position: 1, saved: false },
-      { id: "courses", on: true, position: 5, saved: true },
+      { id: "ladder", on: false, position: 0, saved: true, nickname: null },
+      { id: "work", on: false, position: 1, saved: false, nickname: null },
+      { id: "courses", on: true, position: 5, saved: true, nickname: null },
     ]);
+  });
+
+  it("carries a nickname from the row", () => {
+    const states = resolveModuleStates([
+      { moduleId: "courses", enabled: true, position: 0, nickname: "School" },
+    ]);
+    expect(states.find((s) => s.id === "courses")?.nickname).toBe("School");
   });
 
   it("ignores rows for modules this build doesn't ship", () => {
@@ -106,8 +114,8 @@ describe("lookups", () => {
     expect(nextPosition([])).toBe(0);
     expect(
       nextPosition([
-        { id: "courses", on: true, position: 0, saved: true },
-        { id: "ladder", on: true, position: 3, saved: true },
+        { id: "courses", on: true, position: 0, saved: true, nickname: null },
+        { id: "ladder", on: true, position: 3, saved: true, nickname: null },
       ])
     ).toBe(4);
   });
@@ -139,6 +147,29 @@ describe("sourceClaims", () => {
     );
     expect(claims.find((c) => c.key === "CANVAS")?.label).toBe(
       "All Canvas work"
+    );
+  });
+});
+
+describe("nicknames", () => {
+  const school = MODULES.find((m) => m.id === "courses")!;
+
+  it("shows the nickname where one is set, else the short name", () => {
+    expect(labelOf(school, "School")).toBe("School");
+    expect(labelOf(school, null)).toBe("NEU Undergrad");
+  });
+
+  it("stores a nickname trimmed, and empty as none", () => {
+    expect(cleanNickname("  My   school ")).toBe("My school");
+    expect(cleanNickname("   ")).toBeNull();
+    expect(cleanNickname(null)).toBeNull();
+  });
+
+  it("refuses a nickname that isn't a string or won't fit the rail", () => {
+    expect(cleanNickname(3)).toBeUndefined();
+    expect(cleanNickname("x".repeat(NICKNAME_MAX + 1))).toBeUndefined();
+    expect(cleanNickname("x".repeat(NICKNAME_MAX))).toBe(
+      "x".repeat(NICKNAME_MAX)
     );
   });
 });

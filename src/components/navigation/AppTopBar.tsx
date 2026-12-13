@@ -25,13 +25,14 @@ import { BarDivider } from "@/components/navigation/top-bar-parts";
 import { brand } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
-import { MODULES, shortNameOf } from "@/modules";
+import { MODULES } from "@/modules";
 import { CLIENT_MODULES } from "@/modules/client";
+import type { ModuleManifest } from "@/modules/types";
 
 import { useIsMobile } from "@/hooks/use-media-query";
 
 import { useCommandPaletteStore } from "@/store/commandPalette";
-import { useOnModules } from "@/store/modules";
+import { useModuleLabel, useOnModules } from "@/store/modules";
 import { useNavUIStore } from "@/store/navUi";
 
 /**
@@ -80,7 +81,10 @@ const CORE_ROUTES: readonly RouteChrome[] = [
 
 /** A module's page keeps its name in the bar while it's off (the page says
  *  so), but its controls only draw while it's on. */
-function moduleRoutes(onIds: ReadonlySet<string>): RouteChrome[] {
+function moduleRoutes(
+  onIds: ReadonlySet<string>,
+  labelOf: (m: ModuleManifest) => string
+): RouteChrome[] {
   return MODULES.flatMap((m) => {
     if (!m.page) return [];
     const href = m.page.href;
@@ -89,7 +93,7 @@ function moduleRoutes(onIds: ReadonlySet<string>): RouteChrome[] {
     return [
       {
         match: (p: string) => p === href || p.startsWith(`${href}/`),
-        title: shortNameOf(m),
+        title: labelOf(m),
         Views: on ? chrome.Views : undefined,
         Actions: on ? chrome.Actions : undefined,
         headingInViews: on && chrome.headingInViews,
@@ -105,10 +109,14 @@ export function AppTopBar() {
     useNavUIStore();
   const openPalette = useCommandPaletteStore((s) => s.setOpen);
   const modules = useOnModules();
+  const labelOf = useModuleLabel();
 
   const routes = useMemo(
-    () => [...CORE_ROUTES, ...moduleRoutes(new Set(modules.map((m) => m.id)))],
-    [modules]
+    () => [
+      ...CORE_ROUTES,
+      ...moduleRoutes(new Set(modules.map((m) => m.id)), labelOf),
+    ],
+    [modules, labelOf]
   );
   const route = routes.find((r) => r.match(pathname));
   const Views = route?.Views;
@@ -170,7 +178,8 @@ export function AppTopBar() {
           data-bar-title=""
           className={cn(
             "er-title flex h-full flex-none items-center whitespace-nowrap text-[12px] tracking-[0.14em] text-foreground transition-opacity duration-ui ease-field",
-            route?.headingInViews && "max-lg:pointer-events-none max-lg:w-0 max-lg:overflow-hidden max-lg:opacity-0 lg:opacity-100"
+            route?.headingInViews &&
+              "max-lg:pointer-events-none max-lg:w-0 max-lg:overflow-hidden max-lg:opacity-0 lg:opacity-100"
           )}
         >
           {route?.title ?? brand.name}
@@ -181,7 +190,8 @@ export function AppTopBar() {
             <span
               className={cn(
                 "flex flex-none transition-opacity duration-ui ease-field",
-                route?.headingInViews && "max-lg:pointer-events-none max-lg:w-0 max-lg:overflow-hidden max-lg:opacity-0 lg:opacity-100"
+                route?.headingInViews &&
+                  "max-lg:pointer-events-none max-lg:w-0 max-lg:overflow-hidden max-lg:opacity-0 lg:opacity-100"
               )}
             >
               <BarDivider />

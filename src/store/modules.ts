@@ -5,7 +5,7 @@ import { persist } from "zustand/middleware";
 
 import { ssrSafeJsonStorage } from "@/lib/storage/ssr-safe-json-storage";
 
-import { moduleById, resolveModuleStates } from "@/modules";
+import { labelOf, moduleById, resolveModuleStates } from "@/modules";
 import type {
   ModuleId,
   ModuleListing,
@@ -34,13 +34,15 @@ interface ModulesStore {
   setOn: (id: ModuleId, on: boolean) => Promise<boolean>;
   /** Moves a module one place up or down the rail. */
   move: (id: ModuleId, direction: -1 | 1) => Promise<void>;
+  /** Sets what they call a module (null for its own name); false if the server refused. */
+  setNickname: (id: ModuleId, nickname: string | null) => Promise<boolean>;
 }
 
 const FRESH_MS = 60_000;
 
 async function patchModule(
   id: ModuleId,
-  change: { on?: boolean; position?: number }
+  change: { on?: boolean; position?: number; nickname?: string | null }
 ): Promise<ModuleState[]> {
   const res = await fetch(`/api/modules/${id}`, {
     method: "PATCH",
@@ -60,6 +62,7 @@ function statesFrom(body: { modules: ModuleListing[] }): ModuleState[] {
         moduleId: m.id,
         enabled: m.on,
         position: m.position,
+        nickname: m.nickname,
       }))
   );
 }
@@ -131,6 +134,16 @@ export const useModulesStore = create<ModulesStore>()(
           void get().load({ force: true });
         }
       },
+
+      setNickname: async (id, nickname) => {
+        try {
+          set({ states: await patchModule(id, { nickname }), known: true });
+          return true;
+        } catch (e) {
+          set({ error: e instanceof Error ? e.message : "Couldn't rename" });
+          return false;
+        }
+      },
     }),
     {
       name: "modules-store",
@@ -155,6 +168,7 @@ export const useModulesStore = create<ModulesStore>()(
                 moduleId: s.id,
                 enabled: s.on,
                 position: s.position,
+                nickname: s.nickname,
               }))
           ),
         };
@@ -181,4 +195,16 @@ export function useModuleOn(id: ModuleId): boolean | null {
     (s) => s.states.find((m) => m.id === id)?.on ?? false
   );
   return known ? on : null;
+}
+
+/**
+ * What this person calls each module (their nickname, else its short name),
+ * for the rail, top bar, bottom bar and ⌘K.
+ */
+export function useModuleLabel(): (m: ModuleManifest) => string {
+  const states = useModulesStore((s) => s.states);
+  return useMemo(() => {
+    const nicknames = new Map(states.map((s) => [s.id, s.nickname]));
+    return (m: ModuleManifest) => labelOf(m, nicknames.get(m.id));
+  }, [states]);
 }

@@ -8,16 +8,18 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 
-import { ModuleGrid } from "./ModuleGrid";
-import { type ModulesView, readView, writeView } from "./grid-logic";
-
-import { MODULES, isModuleId } from "@/modules";
+import { MODULES, isModuleId, labelOf, shortNameOf } from "@/modules";
 import { CLIENT_MODULES } from "@/modules/client";
+import { NICKNAME_MAX } from "@/modules/names";
 import type { ModuleId, ModuleManifest } from "@/modules/types";
 
 import { useModulesStore } from "@/store/modules";
+
+import { ModuleGrid } from "./ModuleGrid";
+import { type ModulesView, readView, writeView } from "./grid-logic";
 
 /**
  * The Modules page: the three modules this build ships, as cards (the
@@ -48,8 +50,7 @@ export function ModuleCatalog() {
   }, [load]);
 
   const moduleParam = searchParams.get("module");
-  const openId =
-    moduleParam && isModuleId(moduleParam) ? moduleParam : null;
+  const openId = moduleParam && isModuleId(moduleParam) ? moduleParam : null;
 
   const isOn = useCallback(
     (id: ModuleId) => known && states.some((s) => s.id === id && s.on),
@@ -80,7 +81,9 @@ export function ModuleCatalog() {
       onViewChange={changeView}
       openId={openId}
       onOpenChange={(id) => setParams({ module: id })}
-      renderPane={(m) => <ModulePane module={m} on={isOn(m.id)} known={known} />}
+      renderPane={(m) => (
+        <ModulePane module={m} on={isOn(m.id)} known={known} />
+      )}
       renderState={(m) => <StateMark module={m} on={isOn(m.id)} />}
     />
   );
@@ -110,6 +113,7 @@ function ModulePane({
   );
   const railIndex = onIds.indexOf(m.id);
   const inRail = Boolean(m.page);
+  const nickname = states.find((s) => s.id === m.id)?.nickname ?? null;
 
   const toggle = async (next: boolean) => {
     const ok = await setOn(m.id, next);
@@ -121,9 +125,7 @@ function ModulePane({
   return (
     <div className="space-y-6 p-5">
       <div className="space-y-2">
-        <h2 className="text-lg font-semibold text-foreground">
-          {m.name}
-        </h2>
+        <h2 className="text-lg font-semibold text-foreground">{m.name}</h2>
         <p className="text-sm leading-relaxed text-muted-foreground">
           {m.summary}
         </p>
@@ -135,7 +137,7 @@ function ModulePane({
             <>
               {m.page ? (
                 <Button asChild>
-                  <Link href={m.page.href}>Open {m.name}</Link>
+                  <Link href={m.page.href}>Open {labelOf(m, nickname)}</Link>
                 </Button>
               ) : null}
               <Button variant="outline" onClick={() => void toggle(false)}>
@@ -147,6 +149,12 @@ function ModulePane({
           )}
         </div>
       ) : null}
+      {known && inRail ? (
+        <PaneSection label="Nickname">
+          <NicknameField module={m} nickname={nickname} />
+        </PaneSection>
+      ) : null}
+
       <PaneSection label="Adds">
         <ul className="space-y-1.5 text-sm text-foreground">
           {m.adds.map((line) => (
@@ -226,6 +234,74 @@ function ModulePane({
 }
 
 /**
+ * What this person calls the module in the rail, top bar and ⌘K. The page
+ * here keeps the real name, so a nickname never hides what a module is.
+ * Saves on Enter or when the field loses focus; empty goes back to the
+ * module's own name.
+ */
+function NicknameField({
+  module: m,
+  nickname,
+}: {
+  module: ModuleManifest;
+  nickname: string | null;
+}) {
+  const setNickname = useModulesStore((s) => s.setNickname);
+  const [draft, setDraft] = useState(nickname ?? "");
+  useEffect(() => {
+    setDraft(nickname ?? "");
+  }, [nickname]);
+
+  const save = async () => {
+    const next = draft.trim().replace(/\s+/g, " ") || null;
+    if (next === nickname) return;
+    const ok = await setNickname(m.id, next);
+    if (!ok) {
+      toast.error("Couldn't save the nickname. Try again.");
+      setDraft(nickname ?? "");
+    }
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-3">
+        <Input
+          aria-label={`Nickname for ${m.name}`}
+          value={draft}
+          maxLength={NICKNAME_MAX}
+          placeholder={shortNameOf(m)}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={() => void save()}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") event.currentTarget.blur();
+            if (event.key === "Escape") {
+              setDraft(nickname ?? "");
+              event.stopPropagation();
+            }
+          }}
+          className="max-w-xs"
+        />
+        {nickname ? (
+          <Button
+            variant="quiet"
+            onClick={() => {
+              setDraft("");
+              void setNickname(m.id, null);
+            }}
+          >
+            Reset
+          </Button>
+        ) : null}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        What the rail, top bar and search call it. This page keeps the name{" "}
+        {m.name}.
+      </p>
+    </div>
+  );
+}
+
+/**
  * Whether a module is on, in the list's State column: the switch itself, so a
  * row turns a module on or off in place (Kaito's pick, 2026-12-13, over the
  * bracketed mono [ ON ] and a dot with the word).
@@ -240,7 +316,9 @@ function StateMark({ module: m, on }: { module: ModuleManifest; on: boolean }) {
       onCheckedChange={async (next) => {
         const ok = await setOn(m.id, next);
         if (!ok) {
-          toast.error(`Couldn't turn ${m.name} ${next ? "on" : "off"}. Try again.`);
+          toast.error(
+            `Couldn't turn ${m.name} ${next ? "on" : "off"}. Try again.`
+          );
         }
       }}
     />

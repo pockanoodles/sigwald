@@ -67,6 +67,8 @@ export interface ModuleState {
   position: number;
   /** Whether they have their own row for it: they've turned it on or off, or moved it. */
   saved: boolean;
+  /** What they call it in the rail, top bar and ⌘K; null for the module's own short name. */
+  nickname: string | null;
 }
 
 /** What GET /api/modules returns per module. */

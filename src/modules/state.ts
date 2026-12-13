@@ -19,7 +19,7 @@ import type { ModuleId, ModuleState } from "@/modules/types";
 export async function loadModuleStates(userId: string): Promise<ModuleState[]> {
   const rows = await prisma.userModule.findMany({
     where: { userId },
-    select: { moduleId: true, enabled: true, position: true },
+    select: { moduleId: true, enabled: true, position: true, nickname: true },
   });
   return resolveModuleStates(rows);
 }
@@ -85,14 +85,15 @@ export function visibleSourceWhere(
 }
 
 /**
- * Turns a module on or off, or moves it in the rail. Turning one on for the
- * first time puts it at the end of the rail. Turning one off never deletes
- * anything it stored.
+ * Turns a module on or off, moves it in the rail, or renames it for this
+ * person (`nickname`: a string sets it, null clears it, absent keeps it).
+ * Turning one on for the first time puts it at the end of the rail. Turning
+ * one off never deletes anything it stored.
  */
 export async function updateModule(
   userId: string,
   id: ModuleId,
-  change: { on?: boolean; position?: number }
+  change: { on?: boolean; position?: number; nickname?: string | null }
 ): Promise<ModuleState[]> {
   const states = await loadModuleStates(userId);
   const current = states.find((s) => s.id === id);
@@ -104,11 +105,15 @@ export async function updateModule(
       : current?.position) ??
     0;
   const enabled = change.on ?? current?.on ?? moduleById(id).defaultOn;
+  const nickname =
+    change.nickname !== undefined
+      ? change.nickname
+      : (current?.nickname ?? null);
 
   await prisma.userModule.upsert({
     where: { userId_moduleId: { userId, moduleId: id } },
-    create: { userId, moduleId: id, enabled, position },
-    update: { enabled, position },
+    create: { userId, moduleId: id, enabled, position, nickname },
+    update: { enabled, position, nickname },
   });
   return loadModuleStates(userId);
 }

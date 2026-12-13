@@ -14,7 +14,7 @@ import work from "@/modules/work/manifest";
  * the server and middleware can all import it. A module someone has never
  * touched takes its place in the rail from this order.
  */
-export { shortNameOf } from "@/modules/names";
+export { cleanNickname, labelOf, shortNameOf } from "@/modules/names";
 
 export const MODULES: readonly ModuleManifest[] = [ladder, work, courses];
 
@@ -60,6 +60,7 @@ interface ModuleRow {
   moduleId: string;
   enabled: boolean;
   position: number;
+  nickname?: string | null;
 }
 
 /**
@@ -71,8 +72,20 @@ export function resolveModuleStates(rows: readonly ModuleRow[]): ModuleState[] {
   return MODULES.map((m, index) => {
     const row = rows.find((r) => r.moduleId === m.id);
     return row
-      ? { id: m.id, on: row.enabled, position: row.position, saved: true }
-      : { id: m.id, on: m.defaultOn, position: index, saved: false };
+      ? {
+          id: m.id,
+          on: row.enabled,
+          position: row.position,
+          saved: true,
+          nickname: row.nickname ?? null,
+        }
+      : {
+          id: m.id,
+          on: m.defaultOn,
+          position: index,
+          saved: false,
+          nickname: null,
+        };
   }).sort(
     (a, b) =>
       a.position - b.position ||
