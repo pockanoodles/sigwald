@@ -59,11 +59,11 @@ export class TimeSlotManagerImpl implements TimeSlotManager {
     private calendarService: CalendarService,
     timeZone?: string
   ) {
-    this.slotScorer = new SlotScorer(settings);
     // Work hours are in the user's own time zone. Server-side the settings
     // store only holds defaults (the host's zone, UTC in Docker), so callers
     // that know the user's real zone must pass it in.
     this.timeZone = timeZone ?? useSettingsStore.getState().user.timeZone;
+    this.slotScorer = new SlotScorer(settings, new Map(), this.timeZone);
   }
 
   async updateScheduledTasks(userId: string): Promise<void> {

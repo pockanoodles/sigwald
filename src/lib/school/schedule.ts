@@ -190,71 +190,74 @@ export async function reconcileClassEvents(userId: string): Promise<number> {
   });
   if (wanted.length === 0 && !existingFeed) return 0;
 
-  return prisma.$transaction(async (tx) => {
-    const feedId = await ensureClassFeed(tx, userId);
-    const have = await tx.calendarEvent.findMany({
-      where: { feedId },
-      select: {
-        id: true,
-        externalEventId: true,
-        title: true,
-        start: true,
-        end: true,
-        location: true,
-        description: true,
-      },
-    });
-    const byKey = new Map(have.map((e) => [e.externalEventId, e]));
-    const wantedKeys = new Set(wanted.map((o) => o.key));
-    let touched = 0;
-
-    const stale = have.filter(
-      (e) => !e.externalEventId || !wantedKeys.has(e.externalEventId)
-    );
-    if (stale.length > 0) {
-      await tx.calendarEvent.deleteMany({
-        where: { id: { in: stale.map((e) => e.id) } },
+  return prisma.$transaction(
+    async (tx) => {
+      const feedId = await ensureClassFeed(tx, userId);
+      const have = await tx.calendarEvent.findMany({
+        where: { feedId },
+        select: {
+          id: true,
+          externalEventId: true,
+          title: true,
+          start: true,
+          end: true,
+          location: true,
+          description: true,
+        },
       });
-      touched += stale.length;
-    }
+      const byKey = new Map(have.map((e) => [e.externalEventId, e]));
+      const wantedKeys = new Set(wanted.map((o) => o.key));
+      let touched = 0;
 
-    const create = [];
-    for (const o of wanted) {
-      const data = {
-        title: o.title,
-        start: o.start,
-        end: o.end,
-        location: o.location,
-        description: o.description,
-      };
-      const e = byKey.get(o.key);
-      if (!e) {
-        create.push({
-          ...data,
-          feedId,
-          externalEventId: o.key,
-          status: "confirmed",
-          transparency: "OPAQUE",
+      const stale = have.filter(
+        (e) => !e.externalEventId || !wantedKeys.has(e.externalEventId)
+      );
+      if (stale.length > 0) {
+        await tx.calendarEvent.deleteMany({
+          where: { id: { in: stale.map((e) => e.id) } },
         });
-        continue;
+        touched += stale.length;
       }
-      const same =
-        e.title === o.title &&
-        e.start.getTime() === o.start.getTime() &&
-        e.end.getTime() === o.end.getTime() &&
-        e.location === o.location &&
-        e.description === o.description;
-      if (!same) {
-        await tx.calendarEvent.update({ where: { id: e.id }, data });
-        touched += 1;
+
+      const create = [];
+      for (const o of wanted) {
+        const data = {
+          title: o.title,
+          start: o.start,
+          end: o.end,
+          location: o.location,
+          description: o.description,
+        };
+        const e = byKey.get(o.key);
+        if (!e) {
+          create.push({
+            ...data,
+            feedId,
+            externalEventId: o.key,
+            status: "confirmed",
+            transparency: "OPAQUE",
+          });
+          continue;
+        }
+        const same =
+          e.title === o.title &&
+          e.start.getTime() === o.start.getTime() &&
+          e.end.getTime() === o.end.getTime() &&
+          e.location === o.location &&
+          e.description === o.description;
+        if (!same) {
+          await tx.calendarEvent.update({ where: { id: e.id }, data });
+          touched += 1;
+        }
       }
-    }
-    if (create.length > 0) {
-      await tx.calendarEvent.createMany({ data: create });
-      touched += create.length;
-    }
-    return touched;
-  });
+      if (create.length > 0) {
+        await tx.calendarEvent.createMany({ data: create });
+        touched += create.length;
+      }
+      return touched;
+    },
+    { timeout: 30_000 }
+  );
 }
 
 export type ClassToday = {
