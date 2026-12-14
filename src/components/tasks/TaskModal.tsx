@@ -29,7 +29,6 @@ import { cn } from "@/lib/utils";
 
 import { useTaskModule } from "@/modules/client";
 
-import { useModuleOn } from "@/store/modules";
 import { useProjectStore } from "@/store/project";
 
 import {
@@ -43,6 +42,7 @@ import {
 } from "@/types/task";
 
 import { formatEnumValue } from "./utils/task-list-utils";
+import { useTasksLenses } from "./use-tasks-lenses";
 
 interface TaskModalProps {
   isOpen: boolean;
@@ -181,9 +181,9 @@ export function TaskModal({
     task?.priority || null
   );
   const [goalId, setGoalId] = useState<string | null>(null);
-  const [goals, setGoals] = useState<{ id: string; title: string }[]>([]);
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const ladderOn = useModuleOn("ladder");
+  // Fields the live modules add (Stats: the Goal field).
+  const formFields = useTasksLenses().flatMap((l) => (l.FormField ? [l.FormField] : []));
   const titleInputRef = useRef<HTMLInputElement>(null);
   // What the date fields held when the dialog opened. A field left as it was
   // isn't sent: the inputs only hold a day (or a minute), so echoing them
@@ -215,22 +215,6 @@ export function TaskModal({
     setGoalId(initialGoalId ?? null);
     setShowAdvanced(false);
   }, [initialProjectId, initialGoalId]);
-
-  // Goals in the active cycle, for the optional goal link (Ladder's, so only
-  // while Ladder is on)
-  useEffect(() => {
-    if (!isOpen || !ladderOn) return;
-    let cancelled = false;
-    fetch("/api/sigwald/goals")
-      .then((res) => (res.ok ? res.json() : []))
-      .then((json: { id: string; title: string }[]) => {
-        if (!cancelled) setGoals(json);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [isOpen, ladderOn]);
 
   // Reset form when modal opens/closes
   useEffect(() => {
@@ -712,37 +696,9 @@ export function TaskModal({
             </Select>
           </div>
 
-          {ladderOn && (goals.length > 0 || goalId) && (
-            <div>
-              <Label htmlFor="goal">Goal</Label>
-              <Select
-                value={goalId || "none"}
-                onValueChange={(value) =>
-                  setGoalId(value === "none" ? null : value)
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="No Goal" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">No Goal</SelectItem>
-                  {goals.map((goal) => (
-                    <SelectItem key={goal.id} value={goal.id}>
-                      {goal.title}
-                    </SelectItem>
-                  ))}
-                  {goalId && !goals.some((g) => g.id === goalId) ? (
-                    <SelectItem value={goalId}>
-                      Linked goal (past season)
-                    </SelectItem>
-                  ) : null}
-                </SelectContent>
-              </Select>
-              <p className="text-xs text-muted-foreground">
-                Goal-linked tasks rank higher this season
-              </p>
-            </div>
-          )}
+          {formFields.map((Field, i) => (
+            <Field key={i} open={isOpen} goalId={goalId} onGoalChange={setGoalId} />
+          ))}
 
           <div className={cn(!showAdvanced && "hidden sm:block")}>
             <Label>Tags</Label>

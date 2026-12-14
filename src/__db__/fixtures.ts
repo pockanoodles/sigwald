@@ -14,17 +14,25 @@ export interface World {
   events: { classes: string; shifts: string; own: string };
 }
 
-export const SOON = new Date("2026-12-15T15:00:00.000Z");
+/** Tomorrow, on the hour: inside every window a surface reads (Focus, iCal). */
+export const SOON = new Date(Math.ceil(Date.now() / 3600_000) * 3600_000 + 24 * 3600_000);
+const HOUR = 3600_000;
+/** A task scheduled into the plan, so the iCal feed carries it. */
+const planned = (offset: number) => ({
+  isAutoScheduled: true,
+  scheduledStart: new Date(SOON.getTime() + offset * HOUR),
+  scheduledEnd: new Date(SOON.getTime() + (offset + 1) * HOUR),
+});
 
 export async function makeWorld(): Promise<World> {
   const userId = await makeUser();
   for (const id of ["courses", "work", "ladder"] as const) await setModule(userId, id, true);
   const job = await prisma.job.create({ data: { userId, name: "Library desk" } });
   const [canvas, work, code, own] = await Promise.all([
-    makeTask(userId, { source: "CANVAS" }),
-    makeTask(userId, { source: "WORK" }),
+    makeTask(userId, { source: "CANVAS", ...planned(6) }),
+    makeTask(userId, { source: "WORK", ...planned(8) }),
     makeTask(userId, { source: "CODE", status: "completed", completedAt: SOON }),
-    makeTask(userId),
+    makeTask(userId, planned(10)),
   ]);
   const [classes, shifts, ownFeed] = await Promise.all([
     makeFeed(userId, { type: "SCHOOL", url: "school:classes", name: "Classes" }),

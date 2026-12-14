@@ -60,7 +60,7 @@ const AROUND_GATE: Record<string, string> = {
  * doesn't.
  */
 const HAND_CHECK =
-  /\bisModuleOn\(|\bmoduleView\(|\bvisibleSourceWhere\b|\bhiddenTaskSources\b|\busersWithModuleOn\b|\bliveCourseWhere\b|\bSCHOOL_FEED_TYPE\b|["'`](?:school|work):(?!(?:read|write)["'`])|\bisOn\(\s*["']|\.isLive\(\s*["']/g;
+  /\bisModuleOn\(|\bmoduleView\(|\bvisibleSourceWhere\b|\bhiddenTaskSources\b|\busersWithModuleOn\b|\bliveCourseWhere\b|\bSCHOOL_FEED_TYPE\b|["'`](?:school|work):(?!(?:read|write)["'`])|\bisOn\(\s*["']|\.isLive\(\s*["']|\buseModuleOn\(\s*["']|\buseContribution\(\s*["']|\bmoduleOffResponse\([^)]*["'](?:courses|work|ladder)["']/g;
 
 /** A read, update or delete of an owned table on the raw client. */
 const RAW_OWNED =

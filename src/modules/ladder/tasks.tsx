@@ -12,6 +12,7 @@ import { useMemo } from "react";
 import { EMPTY, type TaskColumn } from "@/components/tasks/datasheet/columns";
 import type { TasksLens } from "@/components/tasks/lens";
 
+import { GoalField } from "@/modules/ladder/components/GoalField";
 import { GoalPicker } from "@/modules/ladder/components/GoalPicker";
 import { GoalTabs } from "@/modules/ladder/components/GoalTabs";
 import {
@@ -94,6 +95,7 @@ export function useLadderTasksLens(live: boolean): TasksLens | null {
       columns: [goalColumn(topGoals)],
       rowLabel: (task) => topGoalOf(task, topGoals)?.title ?? null,
       Control: GoalPicker,
+      FormField: GoalField,
     } satisfies TasksLens;
   }, [live, topGoals, activeId]);
 }
