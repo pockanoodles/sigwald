@@ -53,6 +53,28 @@ async function patchModule(
   return statesFrom(await res.json());
 }
 
+async function putOrder(ids: ModuleId[]): Promise<ModuleState[]> {
+  const res = await fetch("/api/modules/order", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ids }),
+  });
+  if (!res.ok) throw new Error(`Couldn't reorder (${res.status})`);
+  return statesFrom(await res.json());
+}
+
+/**
+ * Reorders in flight: they go out one at a time (`chain`), only the latest
+ * one's answer is drawn, and `confirmed` is the last state the server gave
+ * back while any are pending.
+ */
+const reorders: {
+  chain: Promise<unknown>;
+  latest: number;
+  pending: number;
+  confirmed: ModuleState[] | null;
+} = { chain: Promise.resolve(), latest: 0, pending: 0, confirmed: null };
+
 /** The server's answer as states. Only the modules it says they've saved become rows, so `saved` survives. */
 function statesFrom(body: { modules: ModuleListing[] }): ModuleState[] {
   return resolveModuleStates(
@@ -104,7 +126,9 @@ export const useModulesStore = create<ModulesStore>()(
           states: before.map((s) => (s.id === id ? { ...s, on } : s)),
         });
         try {
-          set({ states: await patchModule(id, { on }), known: true });
+          const states = await patchModule(id, { on });
+          if (reorders.pending > 0) reorders.confirmed = states;
+          set({ states, known: true });
           return true;
         } catch (e) {
           set({
@@ -116,6 +140,13 @@ export const useModulesStore = create<ModulesStore>()(
       },
 
       reorder: async (ids) => {
+        // Drags can land faster than the server answers. Each order goes out
+        // only after the one before it has settled, so the server ends on the
+        // last one sent, and a failure goes back to the last order the server
+        // confirmed, never to a snapshot holding an earlier unsaved drag.
+        if (reorders.pending === 0) reorders.confirmed = get().states;
+        const mine = ++reorders.latest;
+        reorders.pending++;
         const before = get().states;
         set({
           states: ids.map((id, position) => ({
@@ -123,27 +154,32 @@ export const useModulesStore = create<ModulesStore>()(
             position,
           })),
         });
+        const sent = reorders.chain.then(() => putOrder(ids));
+        reorders.chain = sent.catch(() => undefined);
         try {
-          const res = await fetch("/api/modules/order", {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ ids }),
-          });
-          if (!res.ok) throw new Error(`Couldn't reorder (${res.status})`);
-          set({ states: statesFrom(await res.json()), known: true });
+          const states = await sent;
+          reorders.confirmed = states;
+          if (mine === reorders.latest) set({ states, known: true });
           return true;
         } catch (e) {
-          set({
-            states: before,
-            error: e instanceof Error ? e.message : "Couldn't reorder",
-          });
+          if (mine === reorders.latest && reorders.confirmed) {
+            set({
+              states: reorders.confirmed,
+              error: e instanceof Error ? e.message : "Couldn't reorder",
+            });
+          }
           return false;
+        } finally {
+          reorders.pending--;
+          if (reorders.pending === 0) reorders.confirmed = null;
         }
       },
 
       setNickname: async (id, nickname) => {
         try {
-          set({ states: await patchModule(id, { nickname }), known: true });
+          const states = await patchModule(id, { nickname });
+          if (reorders.pending > 0) reorders.confirmed = states;
+          set({ states, known: true });
           return true;
         } catch (e) {
           set({ error: e instanceof Error ? e.message : "Couldn't rename" });
