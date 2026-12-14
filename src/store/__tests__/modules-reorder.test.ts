@@ -105,3 +105,55 @@ describe("reorder", () => {
     expect(order()).toEqual(["courses", "work", "ladder"]);
   });
 });
+
+describe("reorder after a toggle", () => {
+  it("a late reorder answer doesn't undo a toggle the server already saved", async () => {
+    useModulesStore.setState({
+      states: resolveModuleStates(
+        START.map((moduleId, position) => ({
+          moduleId,
+          enabled: moduleId !== "work",
+          position,
+          nickname: null,
+        }))
+      ),
+      known: true,
+    });
+    const queue: { url: string; body: string; settle: (r: unknown) => void }[] = [];
+    global.fetch = jest.fn(
+      (url: RequestInfo | URL, init?: RequestInit) =>
+        new Promise((resolve) =>
+          queue.push({ url: String(url), body: String(init?.body), settle: (r) => resolve(r as Response) })
+        )
+    ) as typeof fetch;
+    const reply = (ok: boolean, modules: unknown) => ({
+      ok,
+      status: ok ? 200 : 500,
+      json: async () => ({ modules }),
+    });
+    const row = (id: ModuleId, position: number, on: boolean) => ({
+      id, on, saved: true, position, nickname: null,
+    });
+    const tick = () => new Promise((r) => setTimeout(r, 0));
+    const store = useModulesStore.getState();
+
+    const a = store.reorder(["work", "ladder", "courses"]);
+    await tick();
+    const turnOn = store.setOn("work", true);
+    await tick();
+    // The toggle answers first, with Work on and the old order.
+    queue[1].settle(reply(true, [row("ladder", 0, true), row("work", 1, true), row("courses", 2, true)]));
+    await turnOn;
+    const b = store.reorder(["courses", "work", "ladder"]);
+    // A's answer arrives late, taken before the toggle: Work off.
+    queue[0].settle(reply(true, [row("work", 0, false), row("ladder", 1, true), row("courses", 2, true)]));
+    await a;
+    await tick();
+    queue[2].settle(reply(false, []));
+    expect(await b).toBe(false);
+
+    const states = useModulesStore.getState().states;
+    expect(states.map((s) => s.id)).toEqual(["work", "ladder", "courses"]);
+    expect(states.find((s) => s.id === "work")?.on).toBe(true);
+  });
+});

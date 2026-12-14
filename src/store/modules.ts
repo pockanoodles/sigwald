@@ -63,6 +63,17 @@ async function putOrder(ids: ModuleId[]): Promise<ModuleState[]> {
   return statesFrom(await res.json());
 }
 
+/** `fields`' modules with `order`'s positions, sorted by them. */
+function withOrderOf(
+  fields: ModuleState[],
+  order: ModuleState[]
+): ModuleState[] {
+  const at = new Map(order.map((s) => [s.id, s.position]));
+  return fields
+    .map((s) => ({ ...s, position: at.get(s.id) ?? s.position }))
+    .sort((a, b) => a.position - b.position);
+}
+
 /**
  * Reorders in flight: they go out one at a time (`chain`), only the latest
  * one's answer is drawn, and `confirmed` is the last state the server gave
@@ -158,7 +169,9 @@ export const useModulesStore = create<ModulesStore>()(
         reorders.chain = sent.catch(() => undefined);
         try {
           const states = await sent;
-          reorders.confirmed = states;
+          // A reorder speaks only for the order: on/off and nicknames confirmed
+          // by a toggle that answered first stay as they were.
+          reorders.confirmed = withOrderOf(reorders.confirmed ?? states, states);
           if (mine === reorders.latest) set({ states, known: true });
           return true;
         } catch (e) {
