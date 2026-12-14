@@ -241,7 +241,10 @@ export const useModulesStore = create<ModulesStore>()(
         try {
           const states = await patchModule(id, { functions: { [fn]: on } });
           confirm(states, "settings");
-          set({ states, known: true });
+          // Take only this switch from the answer: another flip may still be
+          // in flight, and the answer predates it.
+          const held = states.find((s) => s.id === id)?.functionsOff.includes(fn);
+          set({ states: flip(get().states, held === undefined ? on : !held), known: true });
           return true;
         } catch (e) {
           // Only this switch goes back: nothing else was refused.

@@ -12,7 +12,7 @@ import {
 } from "@/lib/sigwald/boss-proof";
 import { ensureCurrentHex, hexOfDay } from "@/lib/sigwald/hex";
 import { SOURCE_CLAIMS } from "@/lib/sigwald/goal-input";
-import { buildLadder } from "@/lib/sigwald/ladder";
+import { buildLadder, withoutGame } from "@/lib/sigwald/ladder";
 import { openWorkWhere } from "@/lib/sigwald/open-work";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
@@ -21,7 +21,6 @@ import { labelOf, moduleById } from "@/modules";
 import { moduleOffResponse } from "@/modules/api";
 import { loadGate } from "@/modules/gate";
 
-import type { LadderPayload } from "@/types/ladder";
 import {
   moduleClaimOptions,
   moduleProofItems,
@@ -230,16 +229,4 @@ export async function GET(request: NextRequest) {
     );
     return NextResponse.json({ error: "Failed to load the Ladder" }, { status: 500 });
   }
-}
-
-/** The payload with Stats' game layer taken out: no bosses, XP or levels. */
-function withoutGame(payload: Omit<LadderPayload, "game">): LadderPayload {
-  return {
-    ...payload,
-    game: false,
-    bosses: [],
-    nextBoss: null,
-    events: [],
-    goals: payload.goals.map((g) => ({ ...g, xp: 0, nextBoss: null })),
-  };
 }

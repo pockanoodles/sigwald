@@ -68,16 +68,20 @@ export async function updateModule(
       ...(change.nickname !== undefined ? { nickname } : {}),
     },
   });
-  // Each switch is one atomic edit of the list, never a rewrite of it: two
-  // switches flipped at once both land.
-  for (const [fn, on] of Object.entries(change.functions ?? {})) {
-    await prisma.$executeRaw`
-      UPDATE "UserModule"
-      SET "updatedAt" = now(), "functionsOff" = ${
+  // The switches are one atomic edit of the list, never a rewrite of it:
+  // flips sent at once all land, or none do, and a flip racing another
+  // request's keeps both.
+  const flips = Object.entries(change.functions ?? {});
+  if (flips.length > 0) {
+    const list = flips.reduce<Prisma.Sql>(
+      (acc, [fn, on]) =>
         on
-          ? Prisma.sql`array_remove("functionsOff", ${fn})`
-          : Prisma.sql`array_append(array_remove("functionsOff", ${fn}), ${fn})`
-      }
+          ? Prisma.sql`array_remove(${acc}, ${fn})`
+          : Prisma.sql`array_append(array_remove(${acc}, ${fn}), ${fn})`,
+      Prisma.sql`"functionsOff"`
+    );
+    await prisma.$executeRaw`
+      UPDATE "UserModule" SET "updatedAt" = now(), "functionsOff" = ${list}
       WHERE "userId" = ${userId} AND "moduleId" = ${id}`;
   }
   return loadModuleStates(userId);

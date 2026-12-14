@@ -1,4 +1,9 @@
-import { buildLadder, type LadderGoalRow, type LadderInput } from "../sigwald/ladder";
+import {
+  buildLadder,
+  withoutGame,
+  type LadderGoalRow,
+  type LadderInput,
+} from "../sigwald/ladder";
 
 const goal = (row: Partial<LadderGoalRow> & Pick<LadderGoalRow, "id" | "title">): LadderGoalRow => ({
   isBoss: false,
@@ -177,5 +182,27 @@ describe("buildLadder — other hexes", () => {
       goals: [...base.goals, goal({ id: "solo", title: "Marathon", isBoss: true, develops: ["vigor"], day: "2026-10-20" })],
     });
     expect(ladder.goals.find((g) => g.id === "solo")).toMatchObject({ isBoss: true, stats: ["vigor"] });
+  });
+});
+
+describe("withoutGame — bosses off", () => {
+  it("leaves no XP, level, boss or event anywhere in the payload", () => {
+    const off = withoutGame(buildLadder(input({ year: 2026, index: 5 })));
+    expect(off.game).toBe(false);
+    expect(off.bosses).toEqual([]);
+    expect(off.nextBoss).toBeNull();
+    expect(off.events).toEqual([]);
+    const figures: number[] = [];
+    const walk = (v: unknown, key = ""): void => {
+      if (Array.isArray(v)) v.forEach((x) => walk(x));
+      else if (v && typeof v === "object")
+        Object.entries(v).forEach(([k, x]) => walk(x, k));
+      else if (typeof v === "number" && /xp|level|into|span|toNext|gained/i.test(key))
+        figures.push(v);
+    };
+    walk(off);
+    expect(figures.length).toBeGreaterThan(0);
+    expect(figures.every((n) => n === 0)).toBe(true);
+    expect(off.goals.every((g) => g.nextBoss === null)).toBe(true);
   });
 });

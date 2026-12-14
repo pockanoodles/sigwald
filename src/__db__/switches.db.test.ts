@@ -52,6 +52,16 @@ it("lands two switches flipped at once", async () => {
   expect((await row("courses"))?.functionsOff.sort()).toEqual(["courses.classes", "courses.grade-rank"]);
 });
 
+it("lands several switches sent in one request as one edit", async () => {
+  await setModule(userId, "courses", true);
+  await patch("courses", { functions: { "courses.claims": false } });
+  const res = await patch("courses", {
+    functions: { "courses.classes": false, "courses.grade-rank": false, "courses.claims": true },
+  });
+  expect(res.status).toBe(200);
+  expect((await row("courses"))?.functionsOff.sort()).toEqual(["courses.classes", "courses.grade-rank"]);
+});
+
 it("keeps an untouched module's default state and place on its first switch", async () => {
   const index = MODULES.findIndex((m) => m.id === "ladder");
   const res = await patch("ladder", { functions: { "ladder.lift": false } });

@@ -39,7 +39,11 @@ export function HexBand({ data }: { data: LadderPayload }) {
   return (
     <section
       aria-label={hex.label}
-      className="er-layout-soft grid flex-none gap-x-8 gap-y-5 border-b border-border px-4 py-5 md:gap-x-10 md:px-8 md:py-6 lg:grid-cols-[minmax(10rem,13rem)_minmax(0,1fr)] xl:grid-cols-[minmax(10rem,13rem)_minmax(0,1fr)_minmax(12rem,15rem)]"
+      className={cn(
+        "er-layout-soft grid flex-none gap-x-8 gap-y-5 border-b border-border px-4 py-5 md:gap-x-10 md:px-8 md:py-6",
+        data.game &&
+          "lg:grid-cols-[minmax(10rem,13rem)_minmax(0,1fr)] xl:grid-cols-[minmax(10rem,13rem)_minmax(0,1fr)_minmax(12rem,15rem)]"
+      )}
     >
       <Identity data={data} />
       {/* With bosses and XP off, the band is the block itself: no track or readouts. */}

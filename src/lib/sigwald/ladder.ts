@@ -333,3 +333,28 @@ export function buildLadder(input: LadderInput): Omit<LadderPayload, "game"> {
     managedExternally: input.goals.some((goal) => goal.externalId !== null),
   };
 }
+
+/** The payload with Stats' game layer taken out: no bosses, XP or levels. */
+export function withoutGame(payload: Omit<LadderPayload, "game">): LadderPayload {
+  return {
+    ...payload,
+    game: false,
+    bosses: [],
+    nextBoss: null,
+    events: [],
+    goals: payload.goals.map((g) => ({ ...g, xp: 0, nextBoss: null })),
+    stats: payload.stats.map((st) => ({
+      ...st,
+      xp: 0,
+      level: 0,
+      into: 0,
+      span: 0,
+      toNext: 0,
+      gained: 0,
+      flag: null,
+    })),
+    summary: { ...payload.summary, level: 0, xp: 0, gained: 0, buildShare: null },
+    days: payload.days.map((d) => ({ ...d, xp: 0 })),
+    year: payload.year.map((y) => ({ ...y, xp: 0 })),
+  };
+}
