@@ -11,10 +11,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 
-import { MODULES, isModuleId, labelOf, shortNameOf } from "@/modules";
+import { isModuleId, labelOf, moduleById, shortNameOf } from "@/modules";
 import { CLIENT_MODULES } from "@/modules/client";
 import { NICKNAME_MAX } from "@/modules/names";
-import type { ModuleId, ModuleManifest } from "@/modules/types";
+import type {
+  ModuleDescription,
+  ModuleId,
+  ModuleManifest,
+} from "@/modules/types";
 
 import { useModulesStore } from "@/store/modules";
 
@@ -34,6 +38,7 @@ export function ModuleCatalog() {
   const states = useModulesStore((s) => s.states);
   const known = useModulesStore((s) => s.known);
   const load = useModulesStore((s) => s.load);
+  const reorder = useModulesStore((s) => s.reorder);
   // The grid is the default; a remembered choice is read after mount so the
   // server and first client render agree.
   const [view, setView] = useState<ModulesView>("grid");
@@ -48,6 +53,9 @@ export function ModuleCatalog() {
   useEffect(() => {
     void load({ force: true });
   }, [load]);
+
+  // The page lists modules in this person's order, the rail's.
+  const ordered = useMemo(() => states.map((s) => moduleById(s.id)), [states]);
 
   const moduleParam = searchParams.get("module");
   const openId = moduleParam && isModuleId(moduleParam) ? moduleParam : null;
@@ -74,7 +82,12 @@ export function ModuleCatalog() {
 
   return (
     <ModuleGrid
-      modules={MODULES}
+      modules={ordered}
+      onReorder={(ids) => {
+        void reorder(ids).then((ok) => {
+          if (!ok) toast.error("Couldn't move that module. Try again.");
+        });
+      }}
       isOn={isOn}
       known={known}
       view={view}
@@ -99,19 +112,9 @@ function ModulePane({
   known: boolean;
 }) {
   const setOn = useModulesStore((s) => s.setOn);
-  const move = useModulesStore((s) => s.move);
   const states = useModulesStore((s) => s.states);
   const Settings = CLIENT_MODULES[m.id].Settings;
 
-  // The rail lists only modules with a page, so that's what a place counts.
-  const onIds = useMemo(
-    () =>
-      states
-        .filter((s) => s.on && MODULES.find((x) => x.id === s.id)?.page)
-        .map((s) => s.id),
-    [states]
-  );
-  const railIndex = onIds.indexOf(m.id);
   const inRail = Boolean(m.page);
   const nickname = states.find((s) => s.id === m.id)?.nickname ?? null;
 
@@ -127,7 +130,7 @@ function ModulePane({
       <div className="space-y-2">
         <h2 className="text-lg font-semibold text-foreground">{m.name}</h2>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          {m.summary}
+          {m.description.synopsis}
         </p>
       </div>
 
@@ -155,68 +158,7 @@ function ModulePane({
         </PaneSection>
       ) : null}
 
-      <PaneSection label="Adds">
-        <ul className="space-y-1.5 text-sm text-foreground">
-          {m.adds.map((line) => (
-            <li key={line} className="flex gap-2">
-              <span aria-hidden className="text-muted-foreground">
-                ·
-              </span>
-              <span>{line}</span>
-            </li>
-          ))}
-        </ul>
-      </PaneSection>
-
-      <PaneSection label="Keeps">
-        <p className="text-sm text-foreground">{m.keeps}</p>
-      </PaneSection>
-
-      <PaneSection label="Sends out of Sigwald">
-        {m.egress.length === 0 ? (
-          <p className="text-sm text-foreground">
-            Nothing. Everything it does stays in Sigwald.
-          </p>
-        ) : (
-          <ul className="space-y-3">
-            {m.egress.map((e) => (
-              <li key={e.to} className="text-sm">
-                <p className="font-medium text-foreground">{e.to}</p>
-                <p className="text-muted-foreground">
-                  {e.sends}. {e.why}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </PaneSection>
-
-      {on && inRail && railIndex >= 0 && onIds.length > 1 ? (
-        <PaneSection label="Place in the rail">
-          <div className="flex items-center gap-3">
-            <span className="er-num text-xs text-muted-foreground">
-              {railIndex + 1} of {onIds.length}
-            </span>
-            <Button
-              variant="quiet"
-              disabled={railIndex === 0}
-              onClick={() => void move(m.id, -1)}
-            >
-              Up
-            </Button>
-            <Button
-              variant="quiet"
-              disabled={railIndex === onIds.length - 1}
-              onClick={() => void move(m.id, 1)}
-            >
-              Down
-            </Button>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            The #1 module also sits in the bottom bar on a phone.
-          </p>
-        </PaneSection>
-      ) : null}
+      <ModuleSections description={m.description} />
 
       {Settings ? (
         <PaneSection label="Settings">
@@ -310,6 +252,111 @@ function NicknameField({
         {m.name}.
       </p>
     </div>
+  );
+}
+
+/** A module's Function, Data inputs, Data outputs and Retained data, the same for every module. */
+function ModuleSections({ description: d }: { description: ModuleDescription }) {
+  return (
+    <>
+      <PaneSection label="Function">
+        <Rows rows={d.functions.map((f) => [f.where, f.does])} />
+      </PaneSection>
+
+      <PaneSection label="Data inputs">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="er-label text-left">
+              <th className="w-[28%] pb-1.5 pr-3 font-normal">From</th>
+              <th className="pb-1.5 pr-3 font-normal">Brings</th>
+              <th className="w-[26%] pb-1.5 font-normal">When</th>
+            </tr>
+          </thead>
+          <tbody className="align-top">
+            {d.inputs.map((i) => (
+              <tr key={`${i.from}:${i.brings}`} className="border-t border-border">
+                <td className="py-1.5 pr-3 font-medium text-foreground">{i.from}</td>
+                <td className="py-1.5 pr-3 text-foreground">{i.brings}</td>
+                <td className="py-1.5 text-muted-foreground">{i.when}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </PaneSection>
+
+      <PaneSection label="Data outputs">
+        <SubLabel>Inside Sigwald</SubLabel>
+        <Rows rows={d.outputs.inside.map((o) => [o.to, o.what])} />
+        <SubLabel>Out of Sigwald</SubLabel>
+        {d.outputs.outside.length === 0 ? (
+          <p className="text-sm text-foreground">Nothing leaves Sigwald.</p>
+        ) : (
+          <Rows
+            rows={d.outputs.outside.map((e) => [
+              e.to,
+              <>
+                {e.sends}.{" "}
+                <span className="text-muted-foreground">{e.why}</span>
+              </>,
+            ])}
+          />
+        )}
+      </PaneSection>
+
+      <PaneSection label="Retained data">
+        <SubLabel>While on</SubLabel>
+        <Rows
+          rows={[
+            ...d.retained.on.stored.map(
+              (x): [string, React.ReactNode] => [
+                "Stored",
+                <>
+                  {x.what}{" "}
+                  <span className="er-num text-xs text-muted-foreground">
+                    {x.models.join(" · ")}
+                  </span>
+                </>,
+              ]
+            ),
+            ...d.retained.on.derived.map((x): [string, React.ReactNode] => [
+              "Never stored",
+              x,
+            ]),
+          ]}
+        />
+        <SubLabel>While off</SubLabel>
+        <Rows
+          rows={[
+            ...d.retained.off.kept.map((x): [string, React.ReactNode] => ["Kept", x]),
+            ...d.retained.off.stops.map((x): [string, React.ReactNode] => ["Stops", x]),
+            ...d.retained.off.continues.map((x): [string, React.ReactNode] => [
+              "Continues",
+              x,
+            ]),
+          ]}
+        />
+      </PaneSection>
+    </>
+  );
+}
+
+/** Label | text rows: a fixed column of tags, then one line each. */
+function Rows({ rows }: { rows: [string, React.ReactNode][] }) {
+  return (
+    <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-sm">
+      {rows.map(([tag, text], i) => (
+        <div key={i} className="contents">
+          <dt className="er-label pt-0.5 text-muted-foreground">{tag}</dt>
+          <dd className="text-foreground">{text}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function SubLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <h4 className="pt-1 text-xs font-medium text-muted-foreground">{children}</h4>
   );
 }
 

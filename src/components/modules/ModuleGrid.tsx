@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  rectSortingStrategy,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
 import { HiOutlineCube, HiOutlineViewGrid, HiViewList } from "react-icons/hi";
 
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -9,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { CLIENT_MODULES } from "@/modules/client";
 import type { ModuleId, ModuleManifest } from "@/modules/types";
 
+import { DragGrip, ModuleSortable, SortableModule } from "./ModuleSortable";
 import {
   type ModulesView,
   functionCount,
@@ -59,12 +64,15 @@ export function ViewToggle({
  * The Modules tab: header, an explainer banner, then the modules as cards
  * (the default) or as a list. Both open what a module is in full, its pane,
  * in a dialog. The open module is the URL's (ModuleCatalog), so links from
- * other pages land here.
+ * other pages land here. Both list the modules in this person's order, and
+ * dragging one in either sets it: the rail lists the ones that are on in that
+ * order.
  */
 export function ModuleGrid({
   modules,
   isOn,
   known,
+  onReorder,
   view,
   onViewChange,
   openId,
@@ -75,6 +83,8 @@ export function ModuleGrid({
   modules: readonly ModuleManifest[];
   isOn: (id: ModuleId) => boolean;
   known: boolean;
+  /** Puts every module in this order; drag is off until the order is known. */
+  onReorder: (ids: ModuleId[]) => void;
   view: ModulesView;
   onViewChange: (v: ModulesView) => void;
   openId: ModuleId | null;
@@ -104,32 +114,47 @@ export function ModuleGrid({
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             Focus and Calendar are always there. Pick a module
-            below to see what it adds, what it keeps and what it sends out,
-            then turn it on.
+            below to see what it does, what data it takes in and sends out,
+            and what it keeps, then turn it on.
+          </p>
+          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+            Drag a module to move it. The rail lists the ones that are on in
+            this order, and on a phone the first also sits in the bottom bar.
           </p>
         </section>
 
-        {view === "grid" ? (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {modules.map((m) => (
-              <ModuleCard
-                key={m.id}
-                module={m}
-                on={isOn(m.id)}
-                known={known}
-                onOpen={() => onOpenChange(m.id)}
-              />
-            ))}
-          </div>
-        ) : (
-          <ModuleList
-            modules={modules}
-            isOn={isOn}
-            known={known}
-            onOpen={(id) => onOpenChange(id)}
-            renderState={renderState}
-          />
-        )}
+        <ModuleSortable
+          modules={modules}
+          strategy={view === "grid" ? rectSortingStrategy : verticalListSortingStrategy}
+          disabled={!known}
+          onReorder={onReorder}
+        >
+          {view === "grid" ? (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {modules.map((m) => (
+                <SortableModule key={m.id} id={m.id} className="relative flex">
+                  <ModuleCard
+                    module={m}
+                    on={isOn(m.id)}
+                    known={known}
+                    onOpen={() => onOpenChange(m.id)}
+                  />
+                  {known ? (
+                    <DragGrip label={m.name} className="absolute right-3 top-3" />
+                  ) : null}
+                </SortableModule>
+              ))}
+            </div>
+          ) : (
+            <ModuleList
+              modules={modules}
+              isOn={isOn}
+              known={known}
+              onOpen={(id) => onOpenChange(id)}
+              renderState={renderState}
+            />
+          )}
+        </ModuleSortable>
       </div>
 
       <Dialog open={open !== null} onOpenChange={(o) => !o && onOpenChange(null)}>
@@ -199,7 +224,7 @@ function ModuleCard({
       type="button"
       onClick={onOpen}
       className={cn(
-        "flex flex-col overflow-hidden rounded-lg border text-left transition-colors duration-150 hover:border-foreground/30",
+        "flex flex-1 flex-col overflow-hidden rounded-lg border text-left transition-colors duration-150 hover:border-foreground/30",
         on ? "border-ok/40 bg-ok/5" : "border-border bg-background"
       )}
     >
@@ -209,7 +234,7 @@ function ModuleCard({
           {m.name}
         </h3>
         <p className="line-clamp-3 min-h-[3.75rem] text-sm text-muted-foreground">
-          {m.summary}
+          {m.description.synopsis}
         </p>
       </div>
       <div className="flex items-center justify-between gap-2 border-t border-border px-5 py-3">
@@ -226,7 +251,7 @@ function ModuleCard({
 
 /** Columns of the list, shared by its head and its rows. */
 const LIST_COLS =
-  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 md:grid-cols-[minmax(0,1fr)_9rem_4.5rem] lg:grid-cols-[minmax(0,1fr)_9rem_minmax(0,12rem)_4.5rem]";
+  "grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-3 md:grid-cols-[1.5rem_minmax(0,1fr)_9rem_4.5rem] lg:grid-cols-[1.5rem_minmax(0,1fr)_9rem_minmax(0,12rem)_4.5rem]";
 
 /**
  * The cards as rows: the same icon, name, summary, count and state, one line
@@ -252,8 +277,9 @@ function ModuleList({
         aria-hidden
         className={cn(LIST_COLS, "er-label border-b border-border bg-surface px-4 py-2.5")}
       >
+        <span />
         <span>Module</span>
-        <span className="hidden md:block">Adds</span>
+        <span className="hidden md:block">Functions</span>
         <span className="hidden lg:block">Sends data to</span>
         <span>State</span>
       </div>
@@ -261,14 +287,19 @@ function ModuleList({
         {modules.map((m) => {
           const on = isOn(m.id);
           return (
-            <li
+            <SortableModule
+              as="li"
               key={m.id}
+              id={m.id}
               className={cn(
                 LIST_COLS,
                 "relative px-4 py-3 transition-colors duration-150 hover:bg-hover",
                 on ? "bg-ok/5" : "bg-background"
               )}
             >
+              <span className="relative z-10 flex">
+                {known ? <DragGrip label={m.name} /> : null}
+              </span>
               <div className="flex min-w-0 items-center gap-3">
                 <ModuleIcon module={m} size="sm" />
                 <div className="min-w-0">
@@ -280,7 +311,7 @@ function ModuleList({
                     {m.name}
                   </button>
                   <p className="truncate text-sm text-muted-foreground">
-                    {m.summary}
+                    {m.description.synopsis}
                   </p>
                 </div>
               </div>
@@ -288,14 +319,14 @@ function ModuleList({
                 {functionsLabel(functionCount(m)) ?? "\u2014"}
               </span>
               <span className="hidden truncate text-sm text-muted-foreground lg:block">
-                {m.egress.length > 0
-                  ? m.egress.map((e) => e.to).join(", ")
+                {m.description.outputs.outside.length > 0
+                  ? m.description.outputs.outside.map((e) => e.to).join(", ")
                   : "Nothing leaves Sigwald"}
               </span>
               <span className="relative z-10 flex justify-start">
                 {known ? renderState(m) : null}
               </span>
-            </li>
+            </SortableModule>
           );
         })}
       </ul>

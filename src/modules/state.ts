@@ -10,8 +10,8 @@ import { prisma } from "@/lib/prisma";
 
 import {
   hiddenSourcesOf,
+  isModuleOrder,
   moduleById,
-  nextPosition,
   resolveModuleStates,
 } from "@/modules";
 import type { ModuleId, ModuleState } from "@/modules/types";
@@ -85,25 +85,19 @@ export function visibleSourceWhere(
 }
 
 /**
- * Turns a module on or off, moves it in the rail, or renames it for this
- * person (`nickname`: a string sets it, null clears it, absent keeps it).
- * Turning one on for the first time puts it at the end of the rail. Turning
+ * Turns a module on or off or renames it for this person (`nickname`: a
+ * string sets it, null clears it, absent keeps it). A module keeps its place
+ * either way: the modules page shows where it sits before it's on. Turning
  * one off never deletes anything it stored.
  */
 export async function updateModule(
   userId: string,
   id: ModuleId,
-  change: { on?: boolean; position?: number; nickname?: string | null }
+  change: { on?: boolean; nickname?: string | null }
 ): Promise<ModuleState[]> {
   const states = await loadModuleStates(userId);
   const current = states.find((s) => s.id === id);
-  const turningOn = change.on === true && !current?.on;
-  const position =
-    change.position ??
-    (turningOn
-      ? nextPosition(states.filter((s) => s.on && s.id !== id))
-      : current?.position) ??
-    0;
+  const position = current?.position ?? 0;
   const enabled = change.on ?? current?.on ?? moduleById(id).defaultOn;
   const nickname =
     change.nickname !== undefined
@@ -118,9 +112,38 @@ export async function updateModule(
     create: { userId, moduleId: id, enabled, position, nickname },
     update: {
       ...(change.on !== undefined ? { enabled } : {}),
-      ...(change.position !== undefined || turningOn ? { position } : {}),
       ...(change.nickname !== undefined ? { nickname } : {}),
     },
   });
+  return loadModuleStates(userId);
+}
+
+/**
+ * Puts every module in this order, first to last, in one transaction, so a
+ * failed write never leaves the order half-moved. A module without a row of
+ * its own gets one at its default on or off.
+ */
+export async function setModuleOrder(
+  userId: string,
+  ids: readonly ModuleId[]
+): Promise<ModuleState[]> {
+  if (!isModuleOrder(ids)) throw new Error("Not an order of every module");
+  const states = await loadModuleStates(userId);
+  await prisma.$transaction(
+    ids.map((id, position) => {
+      const current = states.find((s) => s.id === id);
+      return prisma.userModule.upsert({
+        where: { userId_moduleId: { userId, moduleId: id } },
+        create: {
+          userId,
+          moduleId: id,
+          enabled: current?.on ?? moduleById(id).defaultOn,
+          position,
+          nickname: current?.nickname ?? null,
+        },
+        update: { position },
+      });
+    })
+  );
   return loadModuleStates(userId);
 }

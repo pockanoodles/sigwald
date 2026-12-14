@@ -112,7 +112,20 @@ export function hiddenSourcesOf(states: readonly ModuleState[]): string[] {
   return states.filter((s) => !s.on).flatMap((s) => moduleById(s.id).sources);
 }
 
-/** Where a module turned on now goes: after everything already in the rail. */
-export function nextPosition(states: readonly ModuleState[]): number {
-  return states.reduce((max, s) => Math.max(max, s.position), -1) + 1;
+/** Whether these ids name every module this build ships, once each. */
+export function isModuleOrder(ids: readonly unknown[]): ids is ModuleId[] {
+  return (
+    ids.length === MODULES.length &&
+    new Set(ids).size === ids.length &&
+    ids.every((id) => typeof id === "string" && isModuleId(id))
+  );
+}
+
+/** The order after dragging the module at `from` to `to`. */
+export function moveInOrder<T>(order: readonly T[], from: number, to: number): T[] {
+  const next = [...order];
+  if (from < 0 || from >= next.length || to < 0 || to >= next.length) return next;
+  const [item] = next.splice(from, 1);
+  next.splice(to, 0, item);
+  return next;
 }

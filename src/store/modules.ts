@@ -32,8 +32,8 @@ interface ModulesStore {
   load: (opts?: { force?: boolean }) => Promise<void>;
   /** Turns a module on or off now, and puts it back if the server refuses. */
   setOn: (id: ModuleId, on: boolean) => Promise<boolean>;
-  /** Moves a module one place up or down the rail. */
-  move: (id: ModuleId, direction: -1 | 1) => Promise<void>;
+  /** Puts every module in this order now, and puts it back if the server refuses. */
+  reorder: (ids: ModuleId[]) => Promise<boolean>;
   /** Sets what they call a module (null for its own name); false if the server refused. */
   setNickname: (id: ModuleId, nickname: string | null) => Promise<boolean>;
 }
@@ -42,7 +42,7 @@ const FRESH_MS = 60_000;
 
 async function patchModule(
   id: ModuleId,
-  change: { on?: boolean; position?: number; nickname?: string | null }
+  change: { on?: boolean; nickname?: string | null }
 ): Promise<ModuleState[]> {
   const res = await fetch(`/api/modules/${id}`, {
     method: "PATCH",
@@ -115,23 +115,29 @@ export const useModulesStore = create<ModulesStore>()(
         }
       },
 
-      move: async (id, direction) => {
-        // Only modules with a page sit in the rail, so only they trade places.
-        const on = get().states.filter((s) => s.on && moduleById(s.id).page);
-        const index = on.findIndex((s) => s.id === id);
-        const other = on[index + direction];
-        if (index < 0 || !other) return;
-        // Swap the two positions; equal positions would leave the order to
-        // the catalog, so the one moving gets a distinct slot.
-        const mine = on[index].position;
-        const theirs =
-          other.position === mine ? mine + direction : other.position;
+      reorder: async (ids) => {
+        const before = get().states;
+        set({
+          states: ids.map((id, position) => ({
+            ...(before.find((s) => s.id === id) as ModuleState),
+            position,
+          })),
+        });
         try {
-          await patchModule(other.id, { position: mine });
-          set({ states: await patchModule(id, { position: theirs }) });
+          const res = await fetch("/api/modules/order", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ids }),
+          });
+          if (!res.ok) throw new Error(`Couldn't reorder (${res.status})`);
+          set({ states: statesFrom(await res.json()), known: true });
+          return true;
         } catch (e) {
-          set({ error: e instanceof Error ? e.message : "Couldn't move" });
-          void get().load({ force: true });
+          set({
+            states: before,
+            error: e instanceof Error ? e.message : "Couldn't reorder",
+          });
+          return false;
         }
       },
 

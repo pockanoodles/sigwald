@@ -30,8 +30,8 @@ export interface ModuleManifest {
   /** Where the full name doesn't fit: the rail, the top bar and the phone's
    *  bottom bar. Defaults to `name`. */
   shortName?: string;
-  /** One sentence for the catalog. */
-  summary: string;
+  /** Exactly what it does, in the same five sections for every module. */
+  description: ModuleDescription;
   /** Whether it's on for someone who has never turned it on or off. */
   defaultOn: boolean;
   /** Its one entry in the rail. Other views of it live in the top bar. */
@@ -51,12 +51,79 @@ export interface ModuleManifest {
    * Canvas work"). A source without one can't be claimed whole.
    */
   claimLabels?: Record<string, string>;
-  /** What it adds to the core, one short line each. */
-  adds: string[];
-  /** What it stores, plainly. */
-  keeps: string;
-  /** Everything it sends out of Sigwald. Empty means nothing leaves. */
-  egress: ModuleEgress[];
+}
+
+/**
+ * Where in Sigwald a function shows or a piece of data lands. "Page" is the
+ * module's own page; "Goals" is the goal system's (claims, boss proof);
+ * "Background" runs with nothing on screen.
+ */
+export type ModuleSurface =
+  | "Page"
+  | "Focus"
+  | "Tasks"
+  | "Calendar"
+  | "Top bar"
+  | "Search"
+  | "Goals"
+  | "Modules"
+  | "Background";
+
+/**
+ * What a function is in code: a slot it fills in the core (src/modules/server.ts,
+ * src/modules/client.tsx) or one of its background jobs by id. The
+ * description test fails when a module fills a slot no function names, or a
+ * function names one it doesn't fill, so the text can't drift from the code.
+ */
+export type ModuleHook = string;
+
+/** One way data comes into a module. */
+export interface ModuleInput {
+  /** Who or what it comes from: "Canvas", "You", "A schedule import". */
+  from: string;
+  /** What it brings. */
+  brings: string;
+  /** How often, or what sets it off. */
+  when: string;
+  /** How it arrives in code, checked by the description test: a background
+   *  job's id, an API route's path, or "you" for a page's own forms. */
+  via: { job: string } | { route: string } | "you";
+}
+
+/**
+ * A module's description as fields, not copy: the dialog draws the same
+ * sections for every module, a test checks the parts that can be checked
+ * against code, and the text can be reused elsewhere.
+ */
+export interface ModuleDescription {
+  /** What it is, in one concrete line. */
+  synopsis: string;
+  /** One line per function, tagged with where it shows. */
+  functions: { where: ModuleSurface; does: string; hooks: ModuleHook[] }[];
+  /** Every way data comes in. */
+  inputs: ModuleInput[];
+  outputs: {
+    /** What it writes into the rest of Sigwald. */
+    inside: { to: ModuleSurface; what: string }[];
+    /** Everything it sends out of Sigwald. Empty means nothing leaves. */
+    outside: ModuleEgress[];
+  };
+  retained: {
+    on: {
+      /** What it stores, each with the tables it lives in (checked against the schema). */
+      stored: { what: string; models: string[] }[];
+      /** What it works out each time and never stores. */
+      derived: string[];
+    };
+    off: {
+      /** What stays stored. Turning a module off deletes nothing. */
+      kept: string[];
+      /** What stops or hides. */
+      stops: string[];
+      /** What keeps going anyway. */
+      continues: string[];
+    };
+  };
 }
 
 /** A module as one person has it. */
