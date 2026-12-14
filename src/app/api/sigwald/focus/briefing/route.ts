@@ -11,9 +11,10 @@ import { humanCountdown } from "@/lib/sigwald/human-countdown";
 import { isDangerResolved } from "@/lib/sigwald/rank-stage1";
 import { formatInTimeZone, newDate } from "@/lib/date-utils";
 import { logger } from "@/lib/logger";
-import { classBriefs } from "@/lib/school/focus";
 
 import { canDrop } from "@/modules";
+import { loadGate } from "@/modules/gate";
+import { moduleBriefing } from "@/modules/hooks";
 
 const LOG_SOURCE = "SigwaldFocusBriefingAPI";
 
@@ -34,7 +35,8 @@ export async function GET(request: NextRequest) {
 
     // Due dates in the core are the moments tasks are due by (lib/sigwald/due.ts),
     // read in the person's zone.
-    const core = await buildFocusQueueCore(userId);
+    const gate = await loadGate(userId);
+    const core = await buildFocusQueueCore(gate);
     const timeZone = core.timeZone;
 
     const tasksDueToday = core.filtered.filter((t) => {
@@ -115,9 +117,8 @@ export async function GET(request: NextRequest) {
       ];
     });
 
-    const calendar = await getBriefingCalendarHints(userId, now, timeZone);
-    const progress = await getBriefingProgressStats(userId, now);
-    const classes = await classBriefs(userId, now, timeZone);
+    const calendar = await getBriefingCalendarHints(gate, now, timeZone);
+    const progress = await getBriefingProgressStats(gate, now);
 
     const payload = {
       date: formatInTimeZone(now, timeZone, "EEEE, MMMM d"),
@@ -128,8 +129,9 @@ export async function GET(request: NextRequest) {
       totalPendingTasks: core.filtered.length,
       freeHoursToday: calendar.freeHoursToday,
       nextEvent: calendar.nextEvent,
-      classesToday: classes.today,
-      nextClass: classes.next,
+      classesToday: [],
+      nextClass: null,
+      ...(await moduleBriefing(gate.db, userId, { now, timeZone }, gate.live)),
       topTasks,
       tasksCompletedToday: progress.tasksCompletedToday,
       tasksCompletedThisWeek: progress.tasksCompletedThisWeek,

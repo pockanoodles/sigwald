@@ -4,7 +4,8 @@ import { GaxiosError } from "gaxios";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { SESSION_ONLY } from "@/lib/auth/scopes";
-import { prisma } from "@/lib/prisma";
+
+import { loadGate } from "@/modules/gate";
 
 const LOG_SOURCE = "GoogleCalendarIdAPI";
 
@@ -25,9 +26,10 @@ export async function PATCH(
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const { id } = await params;
-    const feed = await prisma.calendarFeed.findUnique({
+    const feed = await gate.db.calendarFeed.findUnique({
       where: {
         id,
         userId,
@@ -45,7 +47,7 @@ export async function PATCH(
     const updates = (await request.json()) as UpdateRequest;
 
     // Update only local properties
-    const updatedFeed = await prisma.calendarFeed.update({
+    const updatedFeed = await gate.db.calendarFeed.update({
       where: { id, userId },
       data: {
         enabled: updates.enabled,
@@ -81,9 +83,10 @@ export async function DELETE(
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const { id } = await params;
-    const feed = await prisma.calendarFeed.findUnique({
+    const feed = await gate.db.calendarFeed.findUnique({
       where: {
         id,
         userId,
@@ -95,7 +98,7 @@ export async function DELETE(
     }
 
     // Delete the feed
-    await prisma.calendarFeed.delete({
+    await gate.db.calendarFeed.delete({
       where: { id, userId },
     });
 

@@ -5,7 +5,8 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { CLIENT_MODULES } from "@/modules/client";
+import { useContribution } from "@/modules/client";
+import type { ModuleId } from "@/modules/types";
 
 import {
   countDanger,
@@ -88,11 +89,16 @@ export function SigwaldStatus() {
           time: one that doesn't fit wraps to a second line this one-line strip
           never shows, rather than being cut off mid-word. */}
       <span className="flex h-4 min-w-0 shrink flex-wrap items-center gap-x-1.5 overflow-hidden">
-        {modules.map((m) => {
-          const Status = CLIENT_MODULES[m.id].Status;
-          return Status ? <Status key={m.id} /> : null;
-        })}
+        {modules.map((m) => (
+          <ModuleStatus key={m.id} id={m.id} />
+        ))}
       </span>
     </div>
   );
+}
+
+/** A module's count in the strip, while the function behind it is live. */
+function ModuleStatus({ id }: { id: ModuleId }) {
+  const Status = useContribution(id, "Status");
+  return Status ? <Status /> : null;
 }

@@ -2,9 +2,9 @@ import { newDate } from "@/lib/date-utils";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 import { dueBy } from "@/lib/sigwald/due";
-import { liveCourseWhere } from "@/lib/sigwald/open-work";
 
-import { hiddenTaskSources, visibleSourceWhere } from "@/modules/state";
+import { loadGate } from "@/modules/gate";
+import { moduleOpenTaskWhere } from "@/modules/hooks";
 
 import { ProjectStatus } from "@/types/project";
 import {
@@ -134,12 +134,13 @@ export async function scheduleAllTasksForUser(
       );
     }
 
-    // Get all tasks marked for auto-scheduling that are not locked. Tasks
-    // from a module that's off aren't placed; any slot one already had stays
-    // as it was until the module is back on.
+    // Get all tasks marked for auto-scheduling that are not locked. Every
+    // read and write goes through the gate: tasks an off function owns
+    // aren't placed and block nothing, and any slot one already had stays
+    // as it was until it's back on.
     const now = newDate();
-    const hidden = await hiddenTaskSources(userId);
-    const tasksToSchedule = await prisma.task.findMany({
+    const gate = await loadGate(userId);
+    const tasksToSchedule = await gate.db.task.findMany({
       where: {
         isAutoScheduled: true,
         scheduleLocked: false,
@@ -154,7 +155,7 @@ export async function scheduleAllTasksForUser(
         droppedAt: null,
         userId,
         OR: [{ postponedUntil: null }, { postponedUntil: { lte: now } }],
-        AND: [visibleSourceWhere(hidden), liveCourseWhere()],
+        AND: moduleOpenTaskWhere(gate.live),
       },
       include: {
         project: true,
@@ -163,7 +164,7 @@ export async function scheduleAllTasksForUser(
     });
 
     // Get locked tasks (we'll keep their schedules)
-    const lockedTasks = await prisma.task.findMany({
+    const lockedTasks = await gate.db.task.findMany({
       where: {
         isAutoScheduled: true,
         scheduleLocked: true,
@@ -202,12 +203,13 @@ export async function scheduleAllTasksForUser(
 
     // Initialize scheduling service with settings
     const schedulingService = new SchedulingService(
+      gate,
       userSettings,
       tzSettings?.timeZone
     );
 
     // Clear existing schedules for non-locked tasks
-    await prisma.task.updateMany({
+    await gate.db.task.updateMany({
       where: {
         id: {
           in: tasksToSchedule.map((task) => task.id),
@@ -235,7 +237,7 @@ export async function scheduleAllTasksForUser(
     );
 
     // Update the lastScheduled timestamp for all tasks
-    await prisma.task.updateMany({
+    await gate.db.task.updateMany({
       where: {
         id: {
           in: updatedTasks.map((task) => task.id),
@@ -247,7 +249,7 @@ export async function scheduleAllTasksForUser(
     });
 
     // Fetch the tasks again with their relations to return
-    const dbTasks = (await prisma.task.findMany({
+    const dbTasks = (await gate.db.task.findMany({
       where: {
         id: {
           in: updatedTasks.map((task) => task.id),

@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
     scope: "school:read",
   });
   if ("response" in auth) return auth.response;
-  const off = await moduleOffResponse(auth.userId, "courses");
+  const off = await moduleOffResponse(auth.userId, "courses", "courses.classes");
   if (off) return off;
   return NextResponse.json({ terms: await listTerms(auth.userId) });
 }
@@ -34,7 +34,7 @@ export async function PUT(request: NextRequest) {
     scope: "school:write",
   });
   if ("response" in auth) return auth.response;
-  const off = await moduleOffResponse(auth.userId, "courses");
+  const off = await moduleOffResponse(auth.userId, "courses", "courses.classes");
   if (off) return off;
 
   const parsed = termInput.safeParse(await request.json().catch(() => null));

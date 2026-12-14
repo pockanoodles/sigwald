@@ -8,6 +8,8 @@ import { newDate } from "@/lib/date-utils";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 
+import { loadGate } from "@/modules/gate";
+
 const LOG_SOURCE = "CalDAVEventsAPI";
 
 // Create a new event
@@ -19,6 +21,7 @@ export async function POST(request: NextRequest) {
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const { feedId, ...eventData } = await request.json();
 
@@ -33,7 +36,7 @@ export async function POST(request: NextRequest) {
     );
 
     // Check if the feed belongs to the current user
-    const feed = await prisma.calendarFeed.findUnique({
+    const feed = await gate.db.calendarFeed.findUnique({
       where: {
         id: feedId,
         userId,
@@ -136,6 +139,7 @@ export async function PUT(request: NextRequest) {
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const { eventId, mode, ...updates } = await request.json();
 
@@ -150,7 +154,7 @@ export async function PUT(request: NextRequest) {
     );
 
     // Get the event from the database
-    const event = await getEvent(eventId);
+    const event = await getEvent(gate.db, eventId);
     if (!event) {
       return NextResponse.json({ error: "Event not found" }, { status: 404 });
     }
@@ -252,6 +256,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const { eventId, mode } = await request.json();
 
@@ -265,7 +270,7 @@ export async function DELETE(request: NextRequest) {
     );
 
     // Get the event from the database
-    const event = await getEvent(eventId);
+    const event = await getEvent(gate.db, eventId);
     if (!event) {
       return NextResponse.json({ error: "Event not found" }, { status: 404 });
     }

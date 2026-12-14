@@ -42,7 +42,9 @@ export function moduleForSource(
   source: string | null | undefined
 ): ModuleManifest | undefined {
   if (!source) return undefined;
-  return MODULES.find((m) => m.sources.includes(source));
+  return MODULES.find((m) =>
+    m.description.functions.some((f) => f.owns?.sources?.includes(source))
+  );
 }
 
 /** The whole sources modules let a goal claim ("All Canvas work"), in catalog order. */
@@ -105,11 +107,6 @@ export function listingsOf(states: readonly ModuleState[]): ModuleListing[] {
  */
 export function canDrop(source: string | null | undefined): boolean {
   return !MODULES.some((m) => source != null && m.repeats?.includes(source));
-}
-
-/** Task sources whose module is off: their tasks stay stored but leave every list. */
-export function hiddenSourcesOf(states: readonly ModuleState[]): string[] {
-  return states.filter((s) => !s.on).flatMap((s) => moduleById(s.id).sources);
 }
 
 /** Whether these ids name every module this build ships, once each. */

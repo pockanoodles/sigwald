@@ -3,6 +3,7 @@
  * each task climbs toward, for Focus to show, and how much its most
  * important active goal lifts it in Focus's ranking.
  */
+import type { AttentionGoal } from "@/lib/sigwald/attention";
 import type { RankSignals } from "@/lib/sigwald/rank-stage1";
 import type { Db } from "@/lib/prisma";
 
@@ -62,4 +63,42 @@ export async function goalTaskFacts(
     goals.set(link.taskId, [...(goals.get(link.taskId) ?? []), link.goal]);
   }
   return new Map([...goals].map(([id, ladderGoals]) => [id, { ladderGoals }]));
+}
+
+const ATTENTION_GOAL = {
+  title: true,
+  externalId: true,
+  isBoss: true,
+  targetDate: true,
+} as const;
+
+/**
+ * The active goals each task serves, with their direct children, for the
+ * attention list (lib/sigwald/attention.ts) to name and to find the nearest
+ * horizon a task drifts toward.
+ */
+export async function goalAttention(
+  db: Db,
+  userId: string,
+  taskIds: string[]
+): Promise<Map<string, AttentionGoal[]>> {
+  const links = await db.taskGoalLink.findMany({
+    where: { taskId: { in: taskIds }, goal: { userId, status: "active" } },
+    select: {
+      taskId: true,
+      goal: {
+        select: {
+          ...ATTENTION_GOAL,
+          childLinks: { select: { child: { select: ATTENTION_GOAL } } },
+        },
+      },
+    },
+  });
+  const goals = new Map<string, AttentionGoal[]>();
+  for (const { taskId, goal } of links) {
+    const { childLinks, ...rest } = goal;
+    const children = childLinks.map(({ child }) => ({ ...child, children: [] }));
+    goals.set(taskId, [...(goals.get(taskId) ?? []), { ...rest, children }]);
+  }
+  return goals;
 }

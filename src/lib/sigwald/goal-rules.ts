@@ -1,6 +1,9 @@
 import type { Db, DbTransaction } from "@/lib/prisma";
 
-import { moduleClaimKeys, moduleProofItems } from "@/modules/hooks";
+import { claimPaused, liveFunctionsOf } from "@/modules/functions";
+import { moduleClaimKeys, moduleProofItems, proofPaused } from "@/modules/hooks";
+import { loadModuleStates } from "@/modules/state";
+import type { FunctionId } from "@/modules/types";
 
 /**
  * Files tasks under the goals they serve, and settles bosses from their proof.
@@ -19,6 +22,11 @@ import { moduleClaimKeys, moduleProofItems } from "@/modules/hooks";
  *    under the boss, so its work counts toward the goal above.
  *  - A goal that is done or set aside claims nothing new, but a finished
  *    task keeps its link to it: that link is the goal's history and its XP.
+ *  - A goal that waits on a function that's off (one of its claims belongs to
+ *    it, or it's a boss on proof it keeps) is frozen: nothing is filed under
+ *    it or taken off it, and a boss is neither felled nor moved. It shows
+ *    "Waiting on <module>", and settles from the evidence as it then stands
+ *    once the function is back.
  *
  * Runs after every projection, every Canvas sync and every task or goal
  * edit, so a new assignment is filed the moment it lands. A task whose goals
@@ -80,6 +88,23 @@ export function claimKeys(task: Pick<RuleTask, "source" | "claims" | "projectId"
   ];
 }
 
+/** Goals that wait on a function that isn't live (see the header). */
+export function frozenGoals(
+  goals: (Pick<RuleGoal, "id" | "isBoss" | "taskSources"> & { canvasAssignmentId: string | null })[],
+  live: ReadonlySet<FunctionId>
+): Set<string> {
+  const proofWaits = proofPaused(live);
+  return new Set(
+    goals
+      .filter((g) =>
+        g.isBoss
+          ? proofWaits && !!g.canvasAssignmentId
+          : g.taskSources.some((key) => claimPaused(key, live))
+      )
+      .map((g) => g.id)
+  );
+}
+
 /**
  * The link changes that bring unpinned tasks in line with the rules: links
  * to add, and ids of links no rule produces. Pure, so the rules are testable.
@@ -87,13 +112,15 @@ export function claimKeys(task: Pick<RuleTask, "source" | "claims" | "projectId"
 export function planLinks(
   goals: RuleGoal[],
   bossesByTask: Map<string, string[]>,
-  tasks: RuleTask[]
+  tasks: RuleTask[],
+  /** Goals waiting on a function that's off: their links are left exactly as they are. */
+  frozen: ReadonlySet<string> = new Set()
 ): { create: { taskId: string; goalId: string }[]; stale: string[] } {
   const byId = new Map(goals.map((g) => [g.id, g]));
   const claimants = new Map<string, string[]>();
   const claim = (key: string, goalId: string) => claimants.set(key, [...(claimants.get(key) ?? []), goalId]);
   for (const g of goals) {
-    if (g.isBoss || g.status !== "active") continue;
+    if (g.isBoss || g.status !== "active" || frozen.has(g.id)) continue;
     if (g.externalId) claim(g.externalId, g.id);
     for (const key of g.taskSources) claim(key, g.id);
   }
@@ -107,10 +134,10 @@ export function planLinks(
     ]);
     const have = new Set(task.goalLinks.map((l) => l.goalId));
     for (const goalId of desired) {
-      if (!have.has(goalId)) create.push({ taskId: task.id, goalId });
+      if (!have.has(goalId) && !frozen.has(goalId)) create.push({ taskId: task.id, goalId });
     }
     for (const link of task.goalLinks) {
-      if (desired.has(link.goalId)) continue;
+      if (desired.has(link.goalId) || frozen.has(link.goalId)) continue;
       // Finished work stays with a goal that is done or set aside: its history.
       const goal = byId.get(link.goalId);
       if (task.status === "completed" && goal && goal.status !== "active") continue;
@@ -139,12 +166,17 @@ export async function applyGoalRules(
     },
   });
 
-  // Settle each boss from its proof. A boss set aside is left as it was.
-  const proven = goals.filter((g) => g.isBoss && g.status !== "dropped" && (g.canvasAssignmentId || g.proofTaskId));
+  const live = liveFunctionsOf(await loadModuleStates(userId));
+  const frozen = frozenGoals(goals, live);
+
+  // Settle each boss from its proof. A boss set aside, or one waiting, is left as it was.
+  const proven = goals.filter(
+    (g) => g.isBoss && g.status !== "dropped" && !frozen.has(g.id) && (g.canvasAssignmentId || g.proofTaskId)
+  );
   const canvasIds = proven.flatMap((g) => (g.canvasAssignmentId ? [g.canvasAssignmentId] : []));
   const taskIds = proven.flatMap((g) => (!g.canvasAssignmentId && g.proofTaskId ? [g.proofTaskId] : []));
   const [items, proofTasks] = await Promise.all([
-    moduleProofItems(db, userId, canvasIds),
+    moduleProofItems(db, userId, live, canvasIds),
     taskIds.length
       ? db.task.findMany({
           where: { id: { in: taskIds }, userId },
@@ -213,14 +245,16 @@ export async function applyGoalRules(
   const claims = await moduleClaimKeys(
     db,
     userId,
-    tasks.map((t) => t.id)
+    tasks.map((t) => t.id),
+    live
   );
 
   const { create, stale } = planLinks(
     goals,
     bossesByTask,
     // A task's claims: what its creator declared (intake's CANVAS, course:<id>) and what its modules add.
-    tasks.map((t) => ({ ...t, claims: [...t.claims, ...(claims.get(t.id) ?? [])] }))
+    tasks.map((t) => ({ ...t, claims: [...t.claims, ...(claims.get(t.id) ?? [])] })),
+    frozen
   );
 
   if (create.length) {

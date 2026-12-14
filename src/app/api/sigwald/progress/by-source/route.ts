@@ -3,7 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { newDate } from "@/lib/date-utils";
 import { logger } from "@/lib/logger";
-import { prisma } from "@/lib/prisma";
+
+import { loadGate } from "@/modules/gate";
 
 const LOG_SOURCE = "SigwaldProgressBySourceAPI";
 
@@ -31,6 +32,7 @@ export async function GET(request: NextRequest) {
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
     const daysParam = Number(request.nextUrl.searchParams.get("days") ?? DEFAULT_DAYS);
     const days = Number.isFinite(daysParam)
       ? Math.min(Math.max(Math.trunc(daysParam), 1), MAX_DAYS)
@@ -40,7 +42,7 @@ export async function GET(request: NextRequest) {
     const windowStart = new Date(now);
     windowStart.setUTCDate(windowStart.getUTCDate() - days);
 
-    const groups = await prisma.task.groupBy({
+    const groups = await gate.db.task.groupBy({
       by: ["source"],
       where: {
         userId,

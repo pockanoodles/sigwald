@@ -4,6 +4,8 @@ import { buildPlanCalendar, hashToken } from "@/lib/ical-out";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 
+import { loadGate } from "@/modules/gate";
+
 const LOG_SOURCE = "CalendarPlanFeedAPI";
 
 const WINDOW_BEFORE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -35,8 +37,10 @@ export async function GET(
     const windowStart = new Date(now.getTime() - WINDOW_BEFORE_MS);
     const windowEnd = new Date(now.getTime() + WINDOW_AFTER_MS);
 
+    // Through the gate: what an off function owns leaves the feed too.
+    const gate = await loadGate(sub.userId);
     const [tasks, events] = await Promise.all([
-      prisma.task.findMany({
+      gate.db.task.findMany({
         where: {
           userId: sub.userId,
           scheduledStart: { not: null, lt: windowEnd },
@@ -53,7 +57,7 @@ export async function GET(
           updatedAt: true,
         },
       }),
-      prisma.calendarEvent.findMany({
+      gate.db.calendarEvent.findMany({
         where: {
           isMaster: false,
           start: { lt: windowEnd },

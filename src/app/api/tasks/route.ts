@@ -5,8 +5,8 @@ import { RRule } from "rrule";
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { findForeignRef, foreignRefMessage } from "@/lib/auth/ownership";
 import { newDate } from "@/lib/date-utils";
-import { liveCourseWhere } from "@/lib/sigwald/open-work";
 import { logger } from "@/lib/logger";
+import { ownedSourceRefusal } from "@/lib/owned-writes";
 import { prisma } from "@/lib/prisma";
 import {
   ChangeType,
@@ -15,8 +15,12 @@ import {
 import { normalizeRecurrenceRule } from "@/lib/utils/normalize-recurrence-rules";
 import { taskColumnsOnly } from "@/lib/utils/task-columns";
 
-import { moduleTaskFacts, tasksChanged } from "@/modules/hooks";
-import { moduleView, visibleSourceWhere } from "@/modules/state";
+import { loadGate } from "@/modules/gate";
+import {
+  moduleOpenTaskWhere,
+  moduleTaskFacts,
+  tasksChanged,
+} from "@/modules/hooks";
 
 import { EnergyLevel, TaskStatus, TimePreference } from "@/types/task";
 
@@ -47,8 +51,9 @@ export async function GET(request: NextRequest) {
     const hideUpcomingTasks = searchParams.get("hideUpcomingTasks") === "true";
 
     const now = newDate();
-    const modules = await moduleView(userId);
-    const tasks = await prisma.task.findMany({
+    // Through the gate: tasks an off function owns stay stored but leave the list.
+    const gate = await loadGate(userId);
+    const tasks = await gate.db.task.findMany({
       where: {
         // Filter by the current user's ID
         userId,
@@ -74,10 +79,11 @@ export async function GET(request: NextRequest) {
         // spread `OR` keys would silently overwrite each other, which is how
         // a search used to vanish whenever upcoming tasks were hidden.
         AND: [
-          // Tasks from a module that's off stay stored but leave the list.
-          visibleSourceWhere(modules.hidden),
-          // Open tasks of an ended course leave the list; completed ones stay.
-          { OR: [{ status: "completed" }, liveCourseWhere()] },
+          // Open tasks the modules no longer count as open work (an ended
+          // course's) leave the list; completed ones stay.
+          ...moduleOpenTaskWhere(gate.live).map((open) => ({
+            OR: [{ status: "completed" as const }, open],
+          })),
           ...(search
             ? [
                 {
@@ -106,10 +112,10 @@ export async function GET(request: NextRequest) {
     // What the modules add to their tasks (Courses: courseName and
     // submissionStatus, which ops reads), spread onto each one.
     const facts = await moduleTaskFacts(
-      prisma,
+      gate.db,
       userId,
       tasks.map((t) => ({ id: t.id })),
-      modules.isOn
+      gate.live
     );
     return NextResponse.json(tasks.map((t) => ({ ...t, ...facts.get(t.id) })));
   } catch (error) {
@@ -151,6 +157,11 @@ export async function POST(request: NextRequest) {
     } = json;
     // Only Task's columns: a client copying a task sends its facts too.
     const taskData = taskColumnsOnly(body);
+    // A task's source says which module owns it, so nobody forges one.
+    const refused = ownedSourceRefusal(taskData.source);
+    if (refused) {
+      return new NextResponse(refused, { status: 400 });
+    }
 
     const foreign = await findForeignRef(userId, {
       projectId: taskData.projectId,
@@ -164,7 +175,8 @@ export async function POST(request: NextRequest) {
     // One-level subtasks: inherit the parent's project, never auto-schedule,
     // never sync outward (Canvas/Outlook stay a single assignment).
     if (parentTaskId) {
-      const parent = await prisma.task.findFirst({
+      const gate = await loadGate(userId);
+      const parent = await gate.db.task.findFirst({
         where: { id: parentTaskId, userId },
       });
       if (!parent) {
@@ -175,7 +187,7 @@ export async function POST(request: NextRequest) {
           status: 400,
         });
       }
-      const maxOrder = await prisma.task.aggregate({
+      const maxOrder = await gate.db.task.aggregate({
         where: { parentTaskId, userId },
         _max: { order: true },
       });

@@ -4,7 +4,8 @@ import { authenticateRequest } from "@/lib/auth/api-auth";
 import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { syncIcalFeed } from "@/lib/ical-feed";
 import { logger } from "@/lib/logger";
-import { prisma } from "@/lib/prisma";
+
+import { loadGate } from "@/modules/gate";
 
 const LOG_SOURCE = "ICalFeedSyncAPI";
 
@@ -25,9 +26,10 @@ export async function PUT(
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
     const { id: feedId } = await params;
 
-    const feed = await prisma.calendarFeed.findUnique({
+    const feed = await gate.db.calendarFeed.findUnique({
       where: { id: feedId, userId },
     });
 

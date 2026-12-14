@@ -1,6 +1,5 @@
 import {
   MODULES,
-  hiddenSourcesOf,
   isModuleId,
   listingsOf,
   moduleForPath,
@@ -10,6 +9,7 @@ import {
   resolveModuleStates,
   sourceClaims,
 } from "@/modules";
+import { hiddenSources, liveFunctionsOf } from "@/modules/functions";
 import { NICKNAME_MAX, cleanNickname, labelOf } from "@/modules/names";
 
 const IDS = ["ladder", "work", "courses"];
@@ -71,22 +71,22 @@ describe("resolveModuleStates", () => {
   });
 });
 
-describe("hiddenSourcesOf", () => {
+describe("hiddenSources", () => {
   it("hides each module's tasks only while it's off", () => {
-    expect(hiddenSourcesOf(resolveModuleStates([]))).toEqual([
+    expect(hiddenSources(liveFunctionsOf(resolveModuleStates([])))).toEqual([
       "CODE",
       "WORK",
       "CANVAS",
     ]);
     expect(
-      hiddenSourcesOf(
-        resolveModuleStates(
+      hiddenSources(
+        liveFunctionsOf(resolveModuleStates(
           MODULES.map((m, position) => ({
             moduleId: m.id,
             enabled: true,
             position,
           }))
-        )
+        ))
       )
     ).toEqual([]);
   });

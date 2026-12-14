@@ -6,6 +6,8 @@ import { computeSigwaldAvailabilitySummary } from "@/lib/sigwald/availability";
 import { newDate } from "@/lib/date-utils";
 import { logger } from "@/lib/logger";
 
+import { loadGate } from "@/modules/gate";
+
 const LOG_SOURCE = "SigwaldAvailabilityAPI";
 
 /**
@@ -19,7 +21,10 @@ export async function GET(request: NextRequest) {
       return auth.response;
     }
 
-    const summary = await computeSigwaldAvailabilitySummary(auth.userId, newDate());
+    const summary = await computeSigwaldAvailabilitySummary(
+      await loadGate(auth.userId),
+      newDate()
+    );
 
     return NextResponse.json({
       effectiveCapacityMinutes: Number.isFinite(summary.effectiveCapacityMinutes)

@@ -4,6 +4,7 @@ import { authenticateRequest } from "@/lib/auth/api-auth";
 import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { findForeignRef, foreignRefMessage } from "@/lib/auth/ownership";
 import { logger } from "@/lib/logger";
+import { ownedSourceRefusal } from "@/lib/owned-writes";
 import { prisma } from "@/lib/prisma";
 import {
   ChangeType,
@@ -17,19 +18,18 @@ import {
 import { normalizeRecurrenceRule } from "@/lib/utils/normalize-recurrence-rules";
 import { taskColumnsOnly } from "@/lib/utils/task-columns";
 
+import { type Gate, loadGate } from "@/modules/gate";
 import { moduleTaskFacts, tasksChanged } from "@/modules/hooks";
-import { moduleView } from "@/modules/state";
 
 const LOG_SOURCE = "task-route";
 
 /** What the modules this person has on add to one task (see GET /api/tasks). */
-async function factsOf(userId: string, taskId: string) {
-  const modules = await moduleView(userId);
+async function factsOf(gate: Gate, taskId: string) {
   const facts = await moduleTaskFacts(
-    prisma,
-    userId,
+    gate.db,
+    gate.userId,
     [{ id: taskId }],
-    modules.isOn
+    gate.live
   );
   return facts.get(taskId);
 }
@@ -46,9 +46,11 @@ export async function GET(
     }
 
     const userId = auth.userId;
+    // Through the gate: a task an off function owns answers 404.
+    const gate = await loadGate(userId);
 
     const { id } = await params;
-    const task = await prisma.task.findUnique({
+    const task = await gate.db.task.findUnique({
       where: {
         id,
         // Ensure the task belongs to the current user
@@ -64,7 +66,7 @@ export async function GET(
       return new NextResponse("Task not found", { status: 404 });
     }
 
-    return NextResponse.json({ ...task, ...(await factsOf(userId, id)) });
+    return NextResponse.json({ ...task, ...(await factsOf(gate, id)) });
   } catch (error) {
     logger.error(
       "Error fetching task:",
@@ -90,11 +92,13 @@ export async function PUT(
     }
 
     const userId = auth.userId;
+    // Through the gate: a task an off function owns answers 404.
+    const gate = await loadGate(userId);
 
     const { id } = await params;
     logger.info(`Updating task ${id}`, { userId }, LOG_SOURCE);
 
-    const task = await prisma.task.findUnique({
+    const task = await gate.db.task.findUnique({
       where: {
         id,
         // Ensure the task belongs to the current user
@@ -144,6 +148,12 @@ export async function PUT(
       ...body
     } = json;
     const updates = taskColumnsOnly(body);
+    // A task's source says which module owns it, so nobody moves one into
+    // or out of a module. Echoing the source it has is no change.
+    const refused = ownedSourceRefusal(updates.source, task.source);
+    if (refused) {
+      return new NextResponse(refused, { status: 400 });
+    }
     // Dropping and aiming go through the interaction log
     // (lib/sigwald/focus-interaction.ts), so a whole-task echo never changes
     // them. A new due date replaces an aim set after the old one slipped.
@@ -165,7 +175,7 @@ export async function PUT(
     // Done and reopen go through the one transition service (completedAt,
     // recurrence rollover).
     try {
-      await applyStatusTransition(prisma, userId, task, updates);
+      await applyStatusTransition(gate.db, userId, task, updates);
     } catch (error) {
       logger.error(
         "Error handling task completion:",
@@ -187,7 +197,7 @@ export async function PUT(
     // Save the old task for change tracking
     const oldTask = { ...task };
 
-    const updatedTask = await prisma.task.update({
+    const updatedTask = await gate.db.task.update({
       where: {
         id: id,
         // Ensure the task belongs to the current user
@@ -228,12 +238,12 @@ export async function PUT(
           : !task.goalLinks.some((link) => link.goalId === goalId)));
     if (goalsPinned === false && task.goalsPinned) {
       // Back to automatic: the rules decide the links again.
-      await prisma.$transaction(async (tx) => {
+      await gate.db.$transaction(async (tx) => {
         await tx.task.update({ where: { id }, data: { goalsPinned: false } });
         await tasksChanged(tx, userId, [id]);
       });
     } else if (goalChosen) {
-      await prisma.$transaction(async (tx) => {
+      await gate.db.$transaction(async (tx) => {
         await tx.taskGoalLink.deleteMany({ where: { taskId: id } });
         if (goalId !== null) {
           await tx.taskGoalLink.create({ data: { taskId: id, goalId } });
@@ -257,7 +267,7 @@ export async function PUT(
     const goalsPinnedNow = goalChosen || (task.goalsPinned && goalsPinned !== false);
     return NextResponse.json({
       ...updatedTask,
-      ...(await factsOf(userId, id)),
+      ...(await factsOf(gate, id)),
       goalLinks: goalLinksNow,
       goalsPinned: goalsPinnedNow,
     });
@@ -284,9 +294,11 @@ export async function DELETE(
     }
 
     const userId = auth.userId;
+    // Through the gate: a task an off function owns answers 404.
+    const gate = await loadGate(userId);
 
     const { id } = await params;
-    const task = await prisma.task.findUnique({
+    const task = await gate.db.task.findUnique({
       where: {
         id,
         // Ensure the task belongs to the current user
@@ -346,7 +358,7 @@ export async function DELETE(
     }
 
     // Now delete the task AFTER tracking the change
-    await prisma.task.delete({
+    await gate.db.task.delete({
       where: {
         id,
         // Ensure the task belongs to the current user

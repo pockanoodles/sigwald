@@ -7,6 +7,8 @@ import { syncOutlookFeed } from "@/lib/outlook-sync";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_FEED_COLOR } from "@/lib/calendar-colors";
 
+import { loadGate } from "@/modules/gate";
+
 const LOG_SOURCE = "OutlookCalendarSyncAPI";
 
 export async function GET() {
@@ -26,6 +28,7 @@ export async function POST(req: NextRequest) {
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const body = await req.json();
     const { accountId, calendarId, name, color } = body;
@@ -53,7 +56,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Check if calendar already exists
-    const existingFeed = await prisma.calendarFeed.findFirst({
+    const existingFeed = await gate.db.calendarFeed.findFirst({
       where: {
         type: "OUTLOOK",
         url: calendarId,
@@ -115,6 +118,7 @@ export async function PUT(req: NextRequest) {
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const body = await req.json();
     const { feedId } = body;
@@ -127,7 +131,7 @@ export async function PUT(req: NextRequest) {
     }
 
     // Get the feed and ensure it belongs to the current user
-    const feed = await prisma.calendarFeed.findUnique({
+    const feed = await gate.db.calendarFeed.findUnique({
       where: {
         id: feedId,
         userId,

@@ -4,7 +4,6 @@ import { authenticateRequest } from "@/lib/auth/api-auth";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 
-import { moduleOffResponse } from "@/modules/api";
 import { importWorkDays, parseWorkDays } from "@/modules/ladder/code/worklog";
 import { tasksChanged } from "@/modules/hooks";
 
@@ -17,7 +16,11 @@ const LOG_SOURCE = "CodeDaysAPI";
  * Each repo's day of commits as one finished task (src/modules/ladder/code/worklog.ts),
  * then filed under the goals that claim the repo. Safe to send the same days
  * again: a day is written over, never duplicated. Returns
- * { created, updated, unchanged }. 409 while Stats is off.
+ * { created, updated, unchanged }.
+ *
+ * Kept even while code days are off (the input's `whileOff: "stored"`): the
+ * script sends each day once, and a code day is a fact, so it waits hidden
+ * and shows up when they're back on. Filing skips it while off by itself.
  */
 export async function PUT(request: NextRequest) {
   try {
@@ -25,8 +28,6 @@ export async function PUT(request: NextRequest) {
       scope: "code:write",
     });
     if ("response" in auth) return auth.response;
-    const off = await moduleOffResponse(auth.userId, "ladder");
-    if (off) return off;
 
     let raw: unknown;
     try {

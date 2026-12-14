@@ -9,7 +9,9 @@ import { logger } from "@/lib/logger";
 import { prisma, type DbTransaction } from "@/lib/prisma";
 
 import { moduleOffResponse } from "@/modules/api";
+import { loadGate } from "@/modules/gate";
 import { moduleProofItems } from "@/modules/hooks";
+import type { FunctionId } from "@/modules/types";
 
 const LOG_SOURCE = "SigwaldGoalsProjectAPI";
 
@@ -72,13 +74,18 @@ function bindingReport(goals: ProjectedGoal[], bindings: BossBinding[]) {
  * exam a boss stands for, once Canvas publishes it, is one `canvas:` line
  * away from settling itself. Suggestions only; the vault decides.
  */
-async function suggestBindings(db: DbTransaction, userId: string, goals: ProjectedGoal[]) {
+async function suggestBindings(
+  db: DbTransaction,
+  userId: string,
+  goals: ProjectedGoal[],
+  live: ReadonlySet<FunctionId>
+) {
   const unbound = goals.filter(
     (g) => g.isBoss && !g.canvasAssignmentId && g.status !== "done" && g.targetDate
   );
   if (unbound.length === 0) return [];
   const taken = new Set(goals.flatMap((g) => (g.canvasAssignmentId ? [String(g.canvasAssignmentId)] : [])));
-  const items = await moduleProofItems(db, userId);
+  const items = await moduleProofItems(db, userId, live);
   const candidates = items
     .filter((item) => !taken.has(item.ref))
     .map((item) => ({
@@ -114,7 +121,8 @@ export async function POST(request: NextRequest) {
     if ("response" in auth) {
       return auth.response;
     }
-    const off = await moduleOffResponse(auth.userId, "ladder");
+    const gate = await loadGate(auth.userId);
+    const off = await moduleOffResponse(gate, "ladder");
     if (off) return off;
     const userId = auth.userId;
 
@@ -296,7 +304,7 @@ export async function POST(request: NextRequest) {
         linkedTasks: rules.linked,
         unlinkedTasks: rules.unlinked,
         ...bindingReport(goals, rules.bindings),
-        suggestedBindings: await suggestBindings(tx, userId, goals),
+        suggestedBindings: await suggestBindings(tx, userId, goals, gate.live),
       };
     });
 

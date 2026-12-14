@@ -1,7 +1,7 @@
 /**
  * One tick of background sync (`sync-loop.ts`): CalDAV feeds, iCal
  * subscriptions, Google and Outlook calendars, then each module's jobs for
- * everyone who has that module on.
+ * everyone the job's function is live for.
  */
 
 import { CalDAVCalendarService } from "@/lib/caldav-calendar";
@@ -14,8 +14,9 @@ import { syncOutlookFeed } from "@/lib/outlook-sync";
 import { prisma } from "@/lib/prisma";
 
 import { MODULES } from "@/modules";
+import { functionOfHook } from "@/modules/functions";
+import { usersWithLive } from "@/modules/gate";
 import { SERVER_MODULES } from "@/modules/server";
-import { usersWithModuleOn } from "@/modules/state";
 
 const LOG_SOURCE = "SigwaldJobSyncRunner";
 
@@ -206,17 +207,18 @@ export async function runPeriodicIcalSyncs(): Promise<CaldavSyncRunStats> {
 }
 
 /**
- * Each module's jobs (src/modules/server.ts), for everyone who has that
- * module on. One person's failure is logged and doesn't stop the rest.
+ * Each module's jobs (src/modules/server.ts), for everyone the job's function
+ * is live for: a job whose function someone turned off doesn't run for them.
+ * One person's failure is logged and doesn't stop the rest.
  */
 export async function runModuleJobs(): Promise<{ ran: number; failed: number }> {
   let ran = 0;
   let failed = 0;
   for (const m of MODULES) {
-    const jobs = SERVER_MODULES[m.id].jobs ?? [];
-    if (jobs.length === 0) continue;
-    for (const userId of await usersWithModuleOn(m.id)) {
-      for (const job of jobs) {
+    for (const job of SERVER_MODULES[m.id].jobs ?? []) {
+      const fn = functionOfHook(m.id, job.id);
+      if (!fn) continue;
+      for (const userId of await usersWithLive(fn)) {
         try {
           await job.run(userId);
           ran += 1;

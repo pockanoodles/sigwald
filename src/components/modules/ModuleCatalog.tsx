@@ -329,10 +329,6 @@ function ModuleSections({ description: d }: { description: ModuleDescription }) 
           rows={[
             ...d.retained.off.kept.map((x): [string, React.ReactNode] => ["Kept", x]),
             ...d.retained.off.stops.map((x): [string, React.ReactNode] => ["Stops", x]),
-            ...d.retained.off.continues.map((x): [string, React.ReactNode] => [
-              "Continues",
-              x,
-            ]),
           ]}
         />
       </PaneSection>

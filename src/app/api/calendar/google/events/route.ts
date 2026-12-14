@@ -19,6 +19,8 @@ import getGoogleEvent, {
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 
+import { loadGate } from "@/modules/gate";
+
 const LOG_SOURCE = "GoogleEventsAPI";
 
 type GoogleEvent = calendar_v3.Schema$Event;
@@ -130,11 +132,12 @@ export async function POST(request: NextRequest) {
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const { feedId, ...eventData } = await request.json();
 
     // Check if the feed belongs to the current user
-    const feed = await prisma.calendarFeed.findUnique({
+    const feed = await gate.db.calendarFeed.findUnique({
       where: {
         id: feedId,
         userId,
@@ -214,13 +217,14 @@ export async function PUT(request: NextRequest) {
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const { eventId, mode, ...updates } = await request.json();
     if (!eventId) {
       return NextResponse.json({ error: "Event ID required" }, { status: 400 });
     }
 
-    const event = await getEvent(eventId);
+    const event = await getEvent(gate.db, eventId);
 
     // Check if the event belongs to a feed owned by the current user
     if (event && event.feed.userId !== userId) {
@@ -252,7 +256,7 @@ export async function PUT(request: NextRequest) {
     }
 
     // Delete existing event and any related instances from our database
-    deleteCalendarEvent(validatedEvent.id, mode);
+    deleteCalendarEvent(gate.db, validatedEvent.id, mode);
 
     // Get the updated event and its instances
     const { event: updatedEvent, instances } = await getGoogleEvent(
@@ -300,13 +304,14 @@ export async function DELETE(request: NextRequest) {
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const { eventId, mode } = await request.json();
     if (!eventId) {
       return NextResponse.json({ error: "Event ID required" }, { status: 400 });
     }
 
-    const event = await getEvent(eventId);
+    const event = await getEvent(gate.db, eventId);
 
     // Check if the event belongs to a feed owned by the current user
     if (event && event.feed.userId !== userId) {
@@ -329,7 +334,7 @@ export async function DELETE(request: NextRequest) {
     );
 
     // Delete from database using shared function
-    await deleteCalendarEvent(validatedEvent.id, mode);
+    await deleteCalendarEvent(gate.db, validatedEvent.id, mode);
 
     return NextResponse.json({ success: true });
   } catch (error) {

@@ -27,6 +27,8 @@ export const OWNED: Record<string, string[]> = {
     "src/app/api/sigwald/news/",
     "src/app/api/sigwald/activity/",
     "src/app/api/sigwald/tasks/[id]/materials/",
+    "src/lib/school/",
+    "src/app/api/sigwald/schedule/",
   ],
   ladder: [
     "src/modules/ladder/",

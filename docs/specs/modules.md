@@ -42,27 +42,60 @@ A module is split three ways so the browser bundle never pulls in server code.
 
 | Hook | What the core does with it |
 |---|---|
-| `jobs` | The background sync loop runs each one for everyone who has the module on, every tick. |
-| `afterTasksChange` | Called whenever tasks are created or changed (`tasksChanged`), on or off. |
+| `jobs` | The background sync loop runs each one, every tick, for everyone its function is live for. |
+| `afterTasksChange` | Called whenever tasks are created or changed (`tasksChanged`), while its function is live. |
 | `taskFacts` | Fields the module adds to tasks wherever the core hands them out (below). |
 | `rankSignals` | What it tells Focus's ranking about tasks (below). |
 | `claimKeys`, `claimOptions` | Keys a goal can claim a task by beyond its source and project, and the claims the goal form offers. |
 | `proofItems` | Things it keeps that a boss can name as its proof, and how each one stands. |
-| `search` | What the top bar's search finds among what it keeps (Courses: a course or a file; Work: a job or a shift), a group per kind of thing. Each hit links to the module's page opened on it, so the page reads its own param (`UrlAsk`). Asked only while it's on. |
+| `search` | What the top bar's search finds among what it keeps (Courses: a course or a file; Work: a job or a shift), a group per kind of thing. Each hit links to the module's page opened on it, so the page reads its own param (`UrlAsk`). |
+| `openTaskWhere` | What of its own tasks isn't open work (Courses: an ended course's assignments). |
+| `briefing` | What it adds to the daily briefing (Courses: today's classes and the next one). |
+
+Every hook is asked only while the function that names it is live.
 
 Which modules a person has on lives in the `UserModule` table, one row per module they've touched (`src/modules/state.ts`). No row means the module's default.
 
-## On and off
+## On and off: one gate
 
-Turning a module off deletes nothing. While it's off:
+Every function a module has carries a stable id (`courses.classes`), written by
+hand and never derived from its line's text, and declares what it owns: task
+sources, calendar feeds by URL prefix, and goal claim keys. Every slot, job and
+owned thing belongs to exactly one function (`src/modules/functions.ts`).
 
-- its rail entry is gone, and its page says it's off (`ModuleGate`);
-- its sources' tasks leave the task list, Focus and the scheduler (`visibleSourceWhere`);
-- its jobs don't run;
-- its API routes answer 409 `module_off` (`moduleOffResponse` in `src/modules/api.ts`), so a script calling them fails loudly instead of reading stale data;
-- its top bar and status count don't draw, and its task facts, rank signals and Tasks lens aren't asked.
+The gate (`src/modules/gate.ts`) works out which ids are live for a person:
+every function of a module that's on. Nothing else in the core asks who has
+what on.
 
-`afterTasksChange`, `claimKeys`, `claimOptions` and `proofItems` still run while a module is off, so its data stays consistent and turning it back on finds everything in step.
+- Server hooks and jobs run only while their function is live (`contributionsFor`).
+- The client draws a module's piece only through `useContribution`.
+- Owned reads go through `gate.db`, a database client that drops what a
+  non-live function owns from every read, update and delete: its tasks leave
+  Focus, Tasks, the scheduler, iCal and search, and its calendars leave the
+  calendar and busy time.
+- An input whose function is off answers 409 `module_off` (`moduleOffResponse`),
+  unless it's declared `whileOff: "stored"`: a sender that never sends the same
+  thing twice (code days) is kept, hidden, and fires nothing.
+
+**Off means off, and off never deletes.** Nothing a module stored is removed,
+and nothing it does keeps going.
+
+**Busy never goes beyond what you see.** The scheduler counts as busy the
+calendars chosen in Auto Schedule (or every shown one), plus a module's own
+calendar while it's shown. A hidden calendar is never busy.
+
+**One pause.** A goal claiming an off function's work, or a boss on proof an
+off function keeps, waits: nothing is filed under it or taken off it, a boss
+is neither felled nor missed, and it reads "Waiting on <module>". Once it's
+back on, it settles from the evidence as it then stands.
+
+**Back on, back current: past facts fill in, to-dos start from now.** Turning
+a module on files every task again (`functionsCameOn`), and its jobs
+reconcile from scratch on the next tick.
+
+These rules are tested: `src/modules/__tests__/gate-coverage.test.ts` and
+`functions.test.ts` in the code's text, and `npm run test:db` against a real
+Postgres (PGlite, built from the migrations) for the behaviour.
 
 ## How a module talks to the core
 

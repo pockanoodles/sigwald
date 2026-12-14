@@ -3,7 +3,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { formatInTimeZone, newDate } from "@/lib/date-utils";
-import { itemProof, selfProof, taskProof, type BossProof } from "@/lib/sigwald/boss-proof";
+import {
+  itemProof,
+  pausedProof,
+  selfProof,
+  taskProof,
+  type BossProof,
+} from "@/lib/sigwald/boss-proof";
 import { ensureCurrentHex, hexOfDay } from "@/lib/sigwald/hex";
 import { SOURCE_CLAIMS } from "@/lib/sigwald/goal-input";
 import { buildLadder } from "@/lib/sigwald/ladder";
@@ -11,9 +17,15 @@ import { openWorkWhere } from "@/lib/sigwald/open-work";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 
+import { labelOf, moduleById } from "@/modules";
 import { moduleOffResponse } from "@/modules/api";
-import { moduleClaimOptions, moduleProofItems, moduleTaskFacts } from "@/modules/hooks";
-import { moduleView } from "@/modules/state";
+import { loadGate } from "@/modules/gate";
+import {
+  moduleClaimOptions,
+  moduleProofItems,
+  moduleTaskFacts,
+  proofWaitsOn,
+} from "@/modules/hooks";
 
 const LOG_SOURCE = "SigwaldLadderAPI";
 
@@ -40,13 +52,12 @@ export async function GET(request: NextRequest) {
     if ("response" in auth) {
       return auth.response;
     }
-    const off = await moduleOffResponse(auth.userId, "ladder");
+    const gate = await loadGate(auth.userId);
+    const off = await moduleOffResponse(gate, "ladder");
     if (off) return off;
 
     const userId = auth.userId;
     const now = newDate();
-    const modules = await moduleView(userId);
-    const hidden = modules.hidden;
     const settings = await prisma.userSettings.findUnique({
       where: { userId },
       select: { timeZone: true },
@@ -88,7 +99,9 @@ export async function GET(request: NextRequest) {
         },
       }),
       // Subtasks are checklist items under a task, not work of their own.
-      prisma.task.findMany({
+      // Through the gate, as in the XP report: work an off function owns
+      // earns nothing while it's off, and counts again when it's back.
+      gate.db.task.findMany({
         where: { userId, parentTaskId: null, status: "completed", completedAt: { not: null } },
         select: {
           id: true,
@@ -97,9 +110,10 @@ export async function GET(request: NextRequest) {
           goalLinks: { select: { goalId: true } },
         },
       }),
-      // Open the way the top bar counts it: work you can act on now.
-      prisma.task.findMany({
-        where: openWorkWhere(userId, now, hidden),
+      // Open the way the top bar counts it: work you can act on now, and
+      // none an off function owns.
+      gate.db.task.findMany({
+        where: openWorkWhere(userId, now, gate.live),
         select: { id: true, goalLinks: { select: { goalId: true } } },
       }),
       prisma.goalCycle.findMany({
@@ -113,7 +127,7 @@ export async function GET(request: NextRequest) {
       prisma,
       userId,
       done.map((task) => ({ id: task.id })),
-      modules.isOn
+      gate.live
     );
     const courseOf = (id: string) => {
       const label = facts.get(id)?.courseLabel;
@@ -127,12 +141,12 @@ export async function GET(request: NextRequest) {
       !goal.canvasAssignmentId && goal.proofTaskId ? [goal.proofTaskId] : []
     );
     const [items, proofTasks, offered] = await Promise.all([
-      moduleProofItems(prisma, userId, canvasIds),
+      moduleProofItems(prisma, userId, gate.live, canvasIds),
       proofTaskIds.length
         ? prisma.task.findMany({ where: { id: { in: proofTaskIds }, userId }, select: { id: true, status: true } })
         : [],
       // What each goal's claims are called, for its "Fed by".
-      moduleClaimOptions(prisma, userId),
+      moduleClaimOptions(prisma, userId, gate.live),
     ]);
     // A whole source reads as its name ("Canvas"); the form's "All Canvas work" is a chip, not a column.
     const claimLabels = Object.fromEntries([
@@ -141,9 +155,22 @@ export async function GET(request: NextRequest) {
     ]);
     const itemOf = new Map(items.map((item) => [item.ref, item]));
     const taskOf = new Map(proofTasks.map((task) => [task.id, task]));
+    // While the function that keeps proof items is off, a boss that names
+    // one waits on its module instead of reading as unproven.
+    const waitsOn = proofWaitsOn(gate.live);
+    const waiting = waitsOn
+      ? pausedProof(
+          labelOf(
+            moduleById(waitsOn),
+            gate.states.find((s) => s.id === waitsOn)?.nickname
+          )
+        )
+      : null;
     const proofOf = (goal: (typeof goals)[number]): BossProof | null => {
       if (!goal.isBoss) return null;
-      if (goal.canvasAssignmentId) return itemProof(itemOf.get(goal.canvasAssignmentId));
+      if (goal.canvasAssignmentId) {
+        return waiting ?? itemProof(itemOf.get(goal.canvasAssignmentId));
+      }
       const task = goal.proofTaskId ? taskOf.get(goal.proofTaskId) : undefined;
       return task ? taskProof(task) : selfProof(goal.status);
     };

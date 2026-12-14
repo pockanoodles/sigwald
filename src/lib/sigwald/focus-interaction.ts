@@ -35,6 +35,7 @@ import {
 import { userTimeZone } from "@/lib/user-time-zone";
 
 import { canDrop } from "@/modules";
+import { loadGate } from "@/modules/gate";
 
 const bodySchema = z.object({
   taskId: z.string().min(1),
@@ -56,6 +57,7 @@ export async function handleSigwaldFocusInteraction(
   }
 
   const userId = auth.userId;
+    const gate = await loadGate(userId);
   let json: unknown;
   try {
     json = await request.json();
@@ -74,7 +76,7 @@ export async function handleSigwaldFocusInteraction(
   const { taskId, action, sessionId, clientTimezone, context } = parsed.data;
   const now = newDate();
 
-  const task = await prisma.task.findFirst({
+  const task = await gate.db.task.findFirst({
     where: { id: taskId, userId },
   });
 
@@ -138,7 +140,7 @@ export async function handleSigwaldFocusInteraction(
         })()
       : null;
 
-  const tasksCompletedToday = await prisma.task.count({
+  const tasksCompletedToday = await gate.db.task.count({
     where: {
       userId,
       status: "completed",
@@ -163,7 +165,7 @@ export async function handleSigwaldFocusInteraction(
   let transitioned: Transitioned | null = null;
 
   try {
-    await prisma.$transaction(async (tx) => {
+    await gate.db.$transaction(async (tx) => {
       const created = await tx.taskInteraction.create({
         data: {
           taskId,

@@ -5,8 +5,9 @@ import { RRule } from "rrule";
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { logger } from "@/lib/logger";
-import { prisma } from "@/lib/prisma";
 import { normalizeRecurrenceRule } from "@/lib/utils/normalize-recurrence-rules";
+
+import { loadGate } from "@/modules/gate";
 
 const LOG_SOURCE = "normalize-recurrence-route";
 
@@ -22,9 +23,10 @@ export async function POST(request: NextRequest) {
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     // Get all recurring tasks with recurrence rules for the current user
-    const recurringTasks = await prisma.task.findMany({
+    const recurringTasks = await gate.db.task.findMany({
       where: {
         isRecurring: true,
         recurrenceRule: {
@@ -63,7 +65,7 @@ export async function POST(request: NextRequest) {
           RRule.fromString(standardizedRule);
 
           // Update the task with the standardized rule
-          await prisma.task.update({
+          await gate.db.task.update({
             where: {
               id: task.id,
               userId,

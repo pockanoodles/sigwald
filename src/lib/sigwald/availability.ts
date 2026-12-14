@@ -14,6 +14,8 @@ import {
 import { prisma } from "@/lib/prisma";
 import type { TaskForRanking } from "@/lib/sigwald/rank-stage1";
 
+import type { Gate } from "@/modules/gate";
+
 type Interval = { start: Date; end: Date };
 
 function pad2(n: number): string {
@@ -228,9 +230,10 @@ export interface SigwaldAvailabilitySummary {
  * Loads calendar events and user schedule settings to compute free capacity during work hours.
  */
 export async function computeSigwaldAvailabilitySummary(
-  userId: string,
+  gate: Gate,
   now: Date = newDate()
 ): Promise<SigwaldAvailabilitySummary> {
+  const { userId } = gate;
   const [autoRow, userRow] = await Promise.all([
     prisma.autoScheduleSettings.findUnique({ where: { userId } }),
     prisma.userSettings.findUnique({ where: { userId } }),
@@ -256,8 +259,8 @@ export async function computeSigwaldAvailabilitySummary(
     workHourEnd
   );
 
-  // The calendars that block time, classes included even when hidden.
-  const busyIds = await busyFeedIds(userId, auto.selectedCalendars);
+  // The calendars that block time (lib/busy-time.ts).
+  const busyIds = await busyFeedIds(gate, auto.selectedCalendars);
   const feedCount = busyIds.length;
 
   if (feedCount === 0 || !inWork) {
@@ -273,7 +276,7 @@ export async function computeSigwaldAvailabilitySummary(
 
   const horizon = addDays(now, 14);
 
-  const events = await prisma.calendarEvent.findMany({
+  const events = await gate.db.calendarEvent.findMany({
     where: {
       feedId: { in: busyIds },
       start: { lt: horizon },

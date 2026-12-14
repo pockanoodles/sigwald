@@ -9,6 +9,8 @@ import {
   computeBriefingStripFromCore,
 } from "@/lib/sigwald/focus-queue-core";
 
+import { loadGate } from "@/modules/gate";
+
 const LOG_SOURCE = "SigwaldFocusQueueAPI";
 
 /**
@@ -30,7 +32,7 @@ export async function GET(request: NextRequest) {
     const userId = auth.userId;
     const now = newDate();
 
-    const core = await buildFocusQueueCore(userId);
+    const core = await buildFocusQueueCore(await loadGate(userId));
     const rowById = new Map(core.rows.map((r) => [r.id, r]));
 
     const toRow =

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { prisma } from "@/lib/prisma";
+import type { Db } from "@/lib/prisma";
 
 import {
   AttendeeStatus,
@@ -9,10 +9,12 @@ import {
   ValidatedEvent,
 } from "@/types/calendar";
 
+/** One event with its feed, read through `db` (the caller's `gate.db`). */
 export async function getEvent(
+  db: Db,
   eventId: string
 ): Promise<CalendarEventWithFeed | null> {
-  const event = await prisma.calendarEvent.findUnique({
+  const event = await db.calendarEvent.findUnique({
     where: { id: eventId },
     include: { feed: true },
   });
@@ -90,10 +92,11 @@ export async function validateEvent(
 }
 
 export async function deleteCalendarEvent(
+  db: Db,
   eventId: string,
   mode: "single" | "series" = "single"
 ) {
-  const event = await getEvent(eventId);
+  const event = await getEvent(db, eventId);
 
   if (!event) {
     throw new Error("Event not found");
@@ -103,19 +106,19 @@ export async function deleteCalendarEvent(
     // Delete the event and any related instances from our database
     if (event.isMaster || !event.masterEventId) {
       //deleting the master event will cascade to all instances
-      await prisma.calendarEvent.delete({
+      await db.calendarEvent.delete({
         where: {
           id: event.id,
         },
       });
     } else {
-      const masterEvent = await prisma.calendarEvent.findFirst({
+      const masterEvent = await db.calendarEvent.findFirst({
         where: {
           id: event.masterEventId,
         },
       });
       //deleting the master event will cascade to all instances
-      await prisma.calendarEvent.delete({
+      await db.calendarEvent.delete({
         where: {
           id: masterEvent?.id,
         },
@@ -123,7 +126,7 @@ export async function deleteCalendarEvent(
     }
   } else {
     //delete a single instance
-    await prisma.calendarEvent.delete({
+    await db.calendarEvent.delete({
       where: {
         id: event.id,
       },

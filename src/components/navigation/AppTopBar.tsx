@@ -26,13 +26,13 @@ import { brand } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
 import { MODULES } from "@/modules";
-import { CLIENT_MODULES } from "@/modules/client";
-import type { ModuleManifest } from "@/modules/types";
+import { CLIENT_MODULES, slotLive } from "@/modules/client";
+import type { FunctionId, ModuleManifest } from "@/modules/types";
 
 import { useIsMobile } from "@/hooks/use-media-query";
 
 import { useCommandPaletteStore } from "@/store/commandPalette";
-import { useModuleLabel, useOnModules } from "@/store/modules";
+import { useLiveFunctions, useModuleLabel } from "@/store/modules";
 import { useNavUIStore } from "@/store/navUi";
 
 /**
@@ -80,23 +80,23 @@ const CORE_ROUTES: readonly RouteChrome[] = [
 ];
 
 /** A module's page keeps its name in the bar while it's off (the page says
- *  so), but its controls only draw while it's on. */
+ *  so), but its controls only draw while the function behind them is live. */
 function moduleRoutes(
-  onIds: ReadonlySet<string>,
+  live: ReadonlySet<FunctionId> | null,
   labelOf: (m: ModuleManifest) => string
 ): RouteChrome[] {
   return MODULES.flatMap((m) => {
     if (!m.page) return [];
     const href = m.page.href;
-    const on = onIds.has(m.id);
     const chrome = CLIENT_MODULES[m.id];
+    const views = slotLive(m.id, "Views", live);
     return [
       {
         match: (p: string) => p === href || p.startsWith(`${href}/`),
         title: labelOf(m),
-        Views: on ? chrome.Views : undefined,
-        Actions: on ? chrome.Actions : undefined,
-        headingInViews: on && chrome.headingInViews,
+        Views: views ? chrome.Views : undefined,
+        Actions: slotLive(m.id, "Actions", live) ? chrome.Actions : undefined,
+        headingInViews: views && chrome.headingInViews,
       },
     ];
   });
@@ -108,15 +108,12 @@ export function AppTopBar() {
   const { isNavOpen, isDrawerOpen, isHydrated, setNavOpen, setDrawerOpen } =
     useNavUIStore();
   const openPalette = useCommandPaletteStore((s) => s.setOpen);
-  const modules = useOnModules();
+  const live = useLiveFunctions();
   const labelOf = useModuleLabel();
 
   const routes = useMemo(
-    () => [
-      ...CORE_ROUTES,
-      ...moduleRoutes(new Set(modules.map((m) => m.id)), labelOf),
-    ],
-    [modules, labelOf]
+    () => [...CORE_ROUTES, ...moduleRoutes(live, labelOf)],
+    [live, labelOf]
   );
   const route = routes.find((r) => r.match(pathname));
   const Views = route?.Views;

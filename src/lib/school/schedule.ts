@@ -8,7 +8,6 @@
  */
 import { z } from "zod";
 
-import { SCHOOL_FEED_TYPE } from "@/lib/feed-types";
 import { type Db as Client, type DbTransaction, prisma } from "@/lib/prisma";
 import {
   type ClassOccurrence,
@@ -21,6 +20,11 @@ import {
 type Db = Client | DbTransaction;
 
 const SCHOOL_FEED_URL = "school:classes";
+/**
+ * The classes feed's type: a projection of the meetings, so the core keeps
+ * its events read-only (lib/feed-types.ts) and nobody can add one by hand.
+ */
+export const SCHOOL_FEED_TYPE = "SCHOOL";
 
 const day = z.string().refine(isCalendarDay, "a calendar day, YYYY-MM-DD");
 const time = z.string().refine(isWallTime, "a wall-clock time, HH:mm");

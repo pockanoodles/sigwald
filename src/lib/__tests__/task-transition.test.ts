@@ -33,14 +33,17 @@ jest.mock("@/lib/logger", () => ({
     error: jest.fn(),
   },
 }));
-jest.mock("@/modules", () => ({ canDrop: () => true }));
+jest.mock("@/modules", () => ({
+  ...jest.requireActual("@/modules"),
+  canDrop: () => true,
+}));
 jest.mock("@/modules/hooks", () => ({
   moduleTaskFacts: jest.fn(async () => new Map()),
   tasksChanged: jest.fn(),
 }));
-jest.mock("@/modules/state", () => ({
-  moduleView: jest.fn(async () => ({ isOn: () => true })),
-}));
+jest.mock("@/modules/gate", () =>
+  jest.requireActual("@/modules/__tests__/test-gate").mockGateModule()
+);
 jest.mock("@/lib/prisma", () => {
   const task = {
     findFirst: jest.fn(),

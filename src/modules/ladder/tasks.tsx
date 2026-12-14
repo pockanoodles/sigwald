@@ -22,7 +22,6 @@ import {
   useGoalTabStore,
 } from "@/modules/ladder/goal-tabs";
 
-import { useModuleOn } from "@/store/modules";
 
 /** The Goal editor's "let the goal rules decide" choice. */
 const AUTO_GOALS = "__auto__";
@@ -79,13 +78,12 @@ export function goalColumn(topGoals: TopGoal[]): TaskColumn {
   };
 }
 
-export function useLadderTasksLens(): TasksLens | null {
-  const on = useModuleOn("ladder");
+export function useLadderTasksLens(live: boolean): TasksLens | null {
   const topGoals = useGoalTabStore((s) => s.topGoals);
   const activeId = useGoalTabStore((s) => s.activeId);
 
   return useMemo(() => {
-    if (on !== true) return null;
+    if (!live) return null;
     return {
       filter: (tasks) => filterTasksByGoal(tasks, topGoals, activeId),
       Tabs: GoalTabs,
@@ -97,5 +95,5 @@ export function useLadderTasksLens(): TasksLens | null {
       rowLabel: (task) => topGoalOf(task, topGoals)?.title ?? null,
       Control: GoalPicker,
     } satisfies TasksLens;
-  }, [on, topGoals, activeId]);
+  }, [live, topGoals, activeId]);
 }

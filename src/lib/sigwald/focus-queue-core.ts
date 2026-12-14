@@ -27,8 +27,8 @@ import {
 import { userTimeZone } from "@/lib/user-time-zone";
 
 import { moduleRankSignals, moduleTaskFacts } from "@/modules/hooks";
+import type { Gate } from "@/modules/gate";
 import type { TaskFacts } from "@/modules/server";
-import { moduleView } from "@/modules/state";
 
 /**
  * A task as the ranking reads it. Its due date is the moment it's due by
@@ -128,21 +128,20 @@ export interface FocusQueueCoreResult {
 }
 
 /**
- * Loads tasks, applies Stage 1 ranking with availability filtering.
+ * Loads tasks, applies Stage 1 ranking with availability filtering. Reads
+ * through the gate, so work an off function owns never ranks.
  */
 export async function buildFocusQueueCore(
-  userId: string
+  gate: Gate
 ): Promise<FocusQueueCoreResult> {
+  const { userId, live } = gate;
   const now = newDate();
-  const [modules, timeZone] = await Promise.all([
-    moduleView(userId),
-    userTimeZone(prisma, userId),
-  ]);
+  const timeZone = await userTimeZone(prisma, userId);
 
-  const rows = await prisma.task.findMany({
+  const rows = await gate.db.task.findMany({
     // Deferred tasks with a due date too: one due before its deferral ends
     // stays listed (filterTasksForRanking → deferralHides).
-    where: openWorkWhere(userId, now, modules.hidden, {
+    where: openWorkWhere(userId, now, live, {
       deferredWithDue: true,
     }),
     include: {
@@ -156,13 +155,13 @@ export async function buildFocusQueueCore(
   });
 
   const ids = rows.map((r) => r.id);
-  const signals = await moduleRankSignals(prisma, userId, ids, modules.isOn);
+  const signals = await moduleRankSignals(gate.db, userId, ids, live);
   const minimal = rows.map((r) =>
     toTaskForRanking(r, timeZone, signals.get(r.id), now)
   );
   const filtered = filterTasksForRanking(minimal, now);
 
-  const availability = await computeSigwaldAvailabilitySummary(userId, now);
+  const availability = await computeSigwaldAvailabilitySummary(gate, now);
   const slotAware = filterTasksByAvailabilityCapacity(
     filtered,
     availability.effectiveCapacityMinutes,
@@ -203,10 +202,10 @@ export async function buildFocusQueueCore(
     filtered.filter((t) => isDangerResolved(t, now)).map((t) => t.id)
   );
   const facts = await moduleTaskFacts(
-    prisma,
+    gate.db,
     userId,
     ids.map((id) => ({ id, danger: danger.has(id) })),
-    modules.isOn
+    live
   );
 
   return {

@@ -11,6 +11,9 @@ import { POST } from "../../route";
 import { PATCH } from "../route";
 
 jest.mock("@/lib/auth/api-auth", () => ({ authenticateRequest: jest.fn() }));
+jest.mock("@/modules/gate", () =>
+  jest.requireActual("@/modules/__tests__/test-gate").mockGateModule()
+);
 jest.mock("@/lib/prisma", () => ({
   prisma: { calendarFeed: { update: jest.fn(), create: jest.fn() } },
 }));
@@ -97,5 +100,42 @@ describe("POST /api/feeds", () => {
       type: "ICAL",
       userId: "u1",
     });
+  });
+});
+
+// A feed's URL and type say which module owns it (src/modules/functions.ts),
+// so nobody forges or moves one by hand.
+describe("a module's calendar can't be forged", () => {
+  function post(body: unknown) {
+    return POST(
+      new NextRequest("http://localhost/api/feeds", {
+        method: "POST",
+        body: JSON.stringify(body),
+      })
+    );
+  }
+
+  it("refuses a new feed under a module's URL", async () => {
+    const res = await post({ name: "Classes", url: "school:classes", type: "LOCAL" });
+    expect(res.status).toBe(400);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("refuses a new feed of a module's own type", async () => {
+    const res = await post({ name: "Classes", type: "SCHOOL" });
+    expect(res.status).toBe(400);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("refuses moving a feed under a module's URL", async () => {
+    const res = await patch({ url: "work:job-1" });
+    expect(res.status).toBe(400);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("still adds a person's own calendar", async () => {
+    create.mockResolvedValue({ id: "f3" });
+    const res = await post({ name: "Cal", url: "https://x/cal.ics", type: "ICAL" });
+    expect(res.status).toBe(200);
   });
 });

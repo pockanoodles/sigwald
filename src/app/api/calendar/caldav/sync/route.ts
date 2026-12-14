@@ -7,6 +7,8 @@ import { newDate } from "@/lib/date-utils";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 
+import { loadGate } from "@/modules/gate";
+
 const LOG_SOURCE = "CalDAVCalendarSyncAPI";
 
 /**
@@ -22,6 +24,7 @@ export async function PUT(req: NextRequest) {
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const body = await req.json();
     const { feedId } = body;
@@ -43,7 +46,7 @@ export async function PUT(req: NextRequest) {
     }
 
     // Get the calendar feed and account
-    const feed = await prisma.calendarFeed.findUnique({
+    const feed = await gate.db.calendarFeed.findUnique({
       where: {
         id: feedId,
         userId,
@@ -119,7 +122,7 @@ export async function PUT(req: NextRequest) {
     }
 
     // Update the feed's sync status
-    await prisma.calendarFeed.update({
+    await gate.db.calendarFeed.update({
       where: { id: feed.id, userId },
       data: {
         lastSync: newDate(),
@@ -163,6 +166,7 @@ export async function POST(request: NextRequest) {
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const body = await request.json();
     const { accountId, calendarId, name, color } = body;
@@ -190,7 +194,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Check if calendar already exists
-    const existingFeed = await prisma.calendarFeed.findFirst({
+    const existingFeed = await gate.db.calendarFeed.findFirst({
       where: {
         type: "CALDAV",
         url: calendarId,

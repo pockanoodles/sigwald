@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentType } from "react";
+import { type ComponentType, useMemo } from "react";
 
 import type { IconType } from "react-icons";
 import {
@@ -30,9 +30,10 @@ import type { TasksLens } from "@/components/tasks/lens";
 import type { FocusQueueTask } from "@/lib/sigwald/parse-task";
 
 import { moduleForSource } from "@/modules";
+import { functionOfHook } from "@/modules/functions";
 import { useCoursesTasksLens } from "@/modules/courses/tasks";
 import { useLadderTasksLens } from "@/modules/ladder/tasks";
-import type { ModuleId, ModuleManifest } from "@/modules/types";
+import type { FunctionId, ModuleId, ModuleManifest } from "@/modules/types";
 import {
   TimesheetTaskBody,
   TimesheetTaskPane,
@@ -42,6 +43,7 @@ import {
   WorkTopBarActions,
   WorkTopBarViews,
 } from "@/modules/work/components/WorkTopBar";
+import { useLiveFunctions } from "@/store/modules";
 
 /**
  * What each module puts into the browser's side of the core. The core reads
@@ -73,10 +75,11 @@ export interface ClientContributions {
   TaskPane?: ComponentType<{ taskId: string }>;
   /**
    * What it adds to the Tasks page (columns, tabs, row labels, pinned rows).
-   * A hook, called on every render whether the module is on or off: it hands
-   * back null while off. See components/tasks/lens.ts.
+   * A hook, so it's called on every render whatever's live: `live` says
+   * whether its function is, and it hands back null when it isn't. See
+   * components/tasks/lens.ts.
    */
-  useTasksLens?: () => TasksLens | null;
+  useTasksLens?: (live: boolean) => TasksLens | null;
 }
 
 export const CLIENT_MODULES: Record<ModuleId, ClientContributions> = {
@@ -108,6 +111,36 @@ export const CLIENT_MODULES: Record<ModuleId, ClientContributions> = {
     TaskPane: TimesheetTaskPane,
   },
 };
+
+/** Plumbing every module keeps whatever's live: what names it, not what it does. */
+const ALWAYS = new Set<keyof ClientContributions>(["command", "headingInViews"]);
+
+/** Whether the function behind a module's client slot is live in this set. */
+export function slotLive(
+  module: ModuleId,
+  slot: keyof ClientContributions,
+  live: ReadonlySet<FunctionId> | null
+): boolean {
+  if (ALWAYS.has(slot)) return true;
+  const fn = functionOfHook(module, slot);
+  return live !== null && fn !== undefined && live.has(fn);
+}
+
+/**
+ * A module's slot while the function behind it is live; undefined while it
+ * isn't, or before anyone knows. The core draws a module's piece only
+ * through this, so a function that's off draws nothing.
+ */
+export function useContribution<K extends keyof ClientContributions>(
+  module: ModuleId,
+  slot: K
+): ClientContributions[K] | undefined {
+  const live = useLiveFunctions();
+  return useMemo(
+    () => (slotLive(module, slot, live) ? CLIENT_MODULES[module][slot] : undefined),
+    [module, slot, live]
+  );
+}
 
 /**
  * The module that owns a task's source, with what it draws for that task.

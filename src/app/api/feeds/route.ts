@@ -3,8 +3,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { logger } from "@/lib/logger";
+import { ownedFeedRefusal } from "@/lib/owned-writes";
 import { pickFields } from "@/lib/pick-fields";
 import { prisma } from "@/lib/prisma";
+
+import { loadGate } from "@/modules/gate";
 
 const LOG_SOURCE = "calendar-feeds-route";
 
@@ -34,8 +37,9 @@ export async function GET(request: NextRequest) {
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
-    const feeds = await prisma.calendarFeed.findMany({
+    const feeds = await gate.db.calendarFeed.findMany({
       where: {
         // Filter by the current user's ID
         userId,
@@ -81,6 +85,11 @@ export async function POST(request: NextRequest) {
     const userId = auth.userId;
 
     const feedData = pickFields(await request.json(), NEW_FEED_FIELDS);
+    // A feed's URL and type say which module owns it, so nobody forges one.
+    const refused = ownedFeedRefusal(feedData);
+    if (refused) {
+      return NextResponse.json({ error: refused }, { status: 400 });
+    }
     const created = await prisma.calendarFeed.create({
       data: {
         ...(feedData as { name: string; type: string }),
@@ -113,13 +122,20 @@ export async function PUT(request: NextRequest) {
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const { feeds } = await request.json();
+    const refused = (feeds as Record<string, unknown>[])
+      .map((feed) => ownedFeedRefusal(feed))
+      .find(Boolean);
+    if (refused) {
+      return NextResponse.json({ error: refused }, { status: 400 });
+    }
 
     // Use transaction to ensure all updates succeed or none do
-    await prisma.$transaction(
+    await gate.db.$transaction(
       feeds.map((feed: CalendarFeedUpdate) =>
-        prisma.calendarFeed.update({
+        gate.db.calendarFeed.update({
           where: {
             id: feed.id,
             // Ensure the feed belongs to the current user
@@ -155,8 +171,14 @@ export async function PATCH(request: NextRequest) {
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
-    const { id, enabled, color } = await request.json();
+    const body = await request.json();
+    const { id, enabled, color } = body;
+    const refused = ownedFeedRefusal(body);
+    if (refused) {
+      return NextResponse.json({ error: refused }, { status: 400 });
+    }
 
     if (!id) {
       return NextResponse.json(
@@ -165,7 +187,7 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    const feed = await prisma.calendarFeed.update({
+    const feed = await gate.db.calendarFeed.update({
       where: {
         id,
         // Ensure the feed belongs to the current user
@@ -179,6 +201,9 @@ export async function PATCH(request: NextRequest) {
 
     return NextResponse.json(feed);
   } catch (error) {
+    if ((error as { code?: string } | null)?.code === "P2025") {
+      return NextResponse.json({ error: "Feed not found" }, { status: 404 });
+    }
     logger.error(
       "Failed to update calendar feed:",
       {
@@ -202,6 +227,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const { id } = await request.json();
 
@@ -212,7 +238,7 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    await prisma.calendarFeed.delete({
+    await gate.db.calendarFeed.delete({
       where: {
         id,
         // Ensure the feed belongs to the current user
@@ -222,6 +248,10 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
+    // Not theirs, or hidden by the gate: either way there's nothing to delete.
+    if ((error as { code?: string } | null)?.code === "P2025") {
+      return NextResponse.json({ error: "Feed not found" }, { status: 404 });
+    }
     logger.error(
       "Failed to delete calendar feed:",
       {

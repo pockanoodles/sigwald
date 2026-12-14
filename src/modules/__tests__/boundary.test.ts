@@ -56,7 +56,7 @@ function sourceFiles(dir: string): string[] {
     .flatMap((e) => {
       const rel = path.posix.join(dir, e.name);
       if (e.isDirectory())
-        return e.name === "__tests__" ? [] : sourceFiles(rel);
+        return e.name === "__tests__" || e.name === "__db__" ? [] : sourceFiles(rel);
       return /\.tsx?$/.test(e.name) ? [rel] : [];
     });
 }
