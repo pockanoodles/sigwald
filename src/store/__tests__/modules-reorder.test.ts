@@ -163,4 +163,37 @@ describe("reorder", () => {
     expect(order()).toEqual(["work", "ladder", "courses"]);
     expect(store().states.every((s) => s.saved !== false)).toBe(true);
   });
+
+  it("offline, a late reorder answer still doesn't undo a toggle that saved", async () => {
+    start(["work"]);
+    const a = store().reorder(["work", "ladder", "courses"]);
+    await tick();
+    const turnOn = store().setOn("work", true);
+    await tick();
+    calls[1].settle(true, rows(START)); // the toggle saves: Work on
+    await turnOn;
+    const b = store().reorder(["courses", "work", "ladder"]);
+    puts()[0].settle(true, rows(["work", "ladder", "courses"], ["work"])); // stale
+    await a;
+    await tick();
+    puts()[1].settle(false);
+    await tick();
+    gets()[0].settle(false);
+    expect(await b).toBe(false);
+    expect(order()).toEqual(["work", "ladder", "courses"]);
+    expect(isOn("work")).toBe(true);
+  });
+
+  it("a refused toggle puts back only its switch, not an older order", async () => {
+    start(["work"]);
+    const turnOn = store().setOn("work", true);
+    const a = store().reorder(["work", "ladder", "courses"]);
+    await tick();
+    puts()[0].settle(true, rows(["work", "ladder", "courses"], ["work"]));
+    await a;
+    calls[0].settle(false); // the toggle is refused after the drag saved
+    await turnOn;
+    expect(order()).toEqual(["work", "ladder", "courses"]);
+    expect(isOn("work")).toBe(false);
+  });
 });

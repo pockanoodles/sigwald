@@ -83,6 +83,28 @@ const reorders: {
   confirmed: ModuleState[] | null;
 } = { chain: Promise.resolve(), latest: 0, pending: 0, confirmed: null };
 
+/**
+ * Folds a server answer into `reorders.confirmed`, taking only what that
+ * answer speaks for: a reorder owns the order, a toggle or rename owns on/off
+ * and the nickname. Either can create a module's row, so `saved` only grows.
+ * A late answer then can't undo a newer one of the other kind.
+ */
+function confirm(answer: ModuleState[], owns: "order" | "settings") {
+  const was = reorders.confirmed;
+  if (!was) return;
+  const by = new Map(answer.map((s) => [s.id, s]));
+  reorders.confirmed = was
+    .map((s) => {
+      const a = by.get(s.id);
+      if (!a) return s;
+      const saved = s.saved || a.saved;
+      return owns === "order"
+        ? { ...s, position: a.position, saved }
+        : { ...s, on: a.on, nickname: a.nickname, saved };
+    })
+    .sort((a, b) => a.position - b.position);
+}
+
 /** The server's answer as states. Only the modules it says they've saved become rows, so `saved` survives. */
 function statesFrom(body: { modules: ModuleListing[] }): ModuleState[] {
   return resolveModuleStates(
@@ -135,18 +157,18 @@ export const useModulesStore = create<ModulesStore>()(
         });
         try {
           const states = await patchModule(id, { on });
-          if (reorders.pending > 0) reorders.confirmed = states;
+          confirm(states, "settings");
           set({ states, known: true });
           return true;
         } catch (e) {
+          // Only this module's switch goes back: the rest may have moved
+          // since (a drag), and the server refused nothing else.
           const was = before.find((s) => s.id === id)?.on ?? !on;
-          if (reorders.confirmed) {
-            reorders.confirmed = reorders.confirmed.map((s) =>
-              s.id === id ? { ...s, on: was } : s
-            );
-          }
+          const revert = (list: ModuleState[]) =>
+            list.map((s) => (s.id === id ? { ...s, on: was } : s));
+          if (reorders.confirmed) reorders.confirmed = revert(reorders.confirmed);
           set({
-            states: before,
+            states: revert(get().states),
             error: e instanceof Error ? e.message : "Couldn't change module",
           });
           return false;
@@ -173,7 +195,7 @@ export const useModulesStore = create<ModulesStore>()(
         reorders.chain = sent.catch(() => undefined);
         try {
           const states = await sent;
-          reorders.confirmed = states;
+          confirm(states, "order");
           if (mine === reorders.latest) set({ states, known: true });
           return true;
         } catch (e) {
@@ -186,7 +208,7 @@ export const useModulesStore = create<ModulesStore>()(
           } catch {
             states = fallback;
           }
-          if (mine === reorders.latest && states) set({ states, error });
+          if (mine === reorders.latest && states) set({ states, error, known: true });
           return false;
         } finally {
           reorders.pending--;
@@ -197,7 +219,7 @@ export const useModulesStore = create<ModulesStore>()(
       setNickname: async (id, nickname) => {
         try {
           const states = await patchModule(id, { nickname });
-          if (reorders.pending > 0) reorders.confirmed = states;
+          confirm(states, "settings");
           set({ states, known: true });
           return true;
         } catch (e) {
