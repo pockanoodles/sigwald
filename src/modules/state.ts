@@ -3,13 +3,21 @@
  * imports Prisma, so nothing the browser loads may import it). The gate
  * (src/modules/gate.ts) is built on it, and the core asks the gate.
  */
-import { prisma } from "@/lib/prisma";
+import { type Db, type DbTransaction, prisma } from "@/lib/prisma";
 
 import { isModuleOrder, moduleById, resolveModuleStates } from "@/modules";
 import type { ModuleId, ModuleState } from "@/modules/types";
 
-export async function loadModuleStates(userId: string): Promise<ModuleState[]> {
-  const rows = await prisma.userModule.findMany({
+/**
+ * Each module as this person has it. Pass the transaction a caller is inside
+ * (`db`): on the desktop's single connection, a read on the global client
+ * would wait on that transaction forever.
+ */
+export async function loadModuleStates(
+  userId: string,
+  db: Pick<Db, "userModule"> | Pick<DbTransaction, "userModule"> = prisma
+): Promise<ModuleState[]> {
+  const rows = await db.userModule.findMany({
     where: { userId },
     select: { moduleId: true, enabled: true, position: true, nickname: true },
   });

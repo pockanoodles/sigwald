@@ -74,7 +74,7 @@ export async function tasksChanged(
   taskIds?: string[]
 ): Promise<void> {
   if (taskIds && taskIds.length === 0) return;
-  const live = liveFunctionsOf(await loadModuleStates(userId));
+  const live = liveFunctionsOf(await loadModuleStates(userId, db));
   for (const m of MODULES) {
     await contributionsFor(m.id, live).afterTasksChange?.(db, userId, taskIds);
   }

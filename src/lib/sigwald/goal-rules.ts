@@ -166,7 +166,7 @@ export async function applyGoalRules(
     },
   });
 
-  const live = liveFunctionsOf(await loadModuleStates(userId));
+  const live = liveFunctionsOf(await loadModuleStates(userId, db));
   const frozen = frozenGoals(goals, live);
 
   // Settle each boss from its proof. A boss set aside, or one waiting, is left as it was.

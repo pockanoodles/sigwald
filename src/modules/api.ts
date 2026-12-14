@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 
 import { labelOf, moduleById } from "@/modules";
-import { functionById } from "@/modules/functions";
 import { type Gate, loadGate } from "@/modules/gate";
 import type { FunctionId, ModuleId } from "@/modules/types";
 
@@ -12,17 +11,15 @@ import type { FunctionId, ModuleId } from "@/modules/types";
  * live. An input declared `whileOff: "stored"` doesn't ask this: it keeps
  * what it's sent, hidden.
  */
-export async function moduleOffResponse(
+export async function moduleOffResponse<M extends ModuleId>(
   userIdOrGate: string | Gate,
-  module: ModuleId,
-  fn?: FunctionId
+  module: M,
+  /** One of this module's functions: the types refuse another's. */
+  fn?: `${M}.${string}` & FunctionId
 ): Promise<NextResponse | null> {
   const gate =
     typeof userIdOrGate === "string" ? await loadGate(userIdOrGate) : userIdOrGate;
   const state = gate.states.find((s) => s.id === module);
-  if (fn !== undefined && functionById(fn).module !== module) {
-    throw new Error(`${fn} isn't one of ${module}'s functions`);
-  }
   const live = fn !== undefined ? gate.isLive(fn) : state?.on === true;
   if (live) return null;
   const m = moduleById(module);
