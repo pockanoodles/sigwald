@@ -4,8 +4,6 @@ const work: ModuleManifest = {
   id: "work",
   name: "Northeastern Intramural Official",
   shortName: "NEU IM Official",
-  summary:
-    "Your shifts officiating Northeastern intramurals: every shift on the calendar, the hours and pay they add up to, and a reminder to hand in your timesheet.",
   defaultOn: false,
   page: {
     href: "/work",
@@ -27,15 +25,91 @@ const work: ModuleManifest = {
   },
   sources: ["WORK"],
   repeats: ["WORK"],
-  adds: [
-    "Your shifts on the calendar, so nothing gets planned on top of them",
-    'A "Submit hours" task each pay period, with the shifts and hours to enter',
-    "The shifts page: each job's shifts, hours against your weekly cap, pay so far and the people to call",
-    "The next shift in the top bar on every page",
-  ],
-  keeps:
-    "Your jobs, every shift (imported from a schedule or added by hand) and how it went, and the contacts you keep for each job. Contacts stay in Sigwald.",
-  egress: [],
+  description: {
+    synopsis:
+      "Your shifts officiating Northeastern intramurals: every shift on the calendar, the hours and pay they add up to, and a reminder to hand in your timesheet.",
+    functions: [
+      {
+        where: "Page",
+        does: "Shifts page: Shifts, Hours, Contacts and Jobs views; add a shift or a job by hand",
+        hooks: ["Views", "Actions"],
+      },
+      {
+        where: "Calendar",
+        does: "Each job's shifts as their own calendar; a shift deleted from the calendar comes back",
+        hooks: ["work.calendar"],
+      },
+      {
+        where: "Focus",
+        does: 'One "Submit hours" task per pay period, held until the period ends; it can be put off but not dropped',
+        hooks: ["work.timesheets"],
+      },
+      {
+        where: "Focus",
+        does: "The timesheet task shows the period's shifts, hours, pay and the timesheet link",
+        hooks: ["TaskBody", "TaskPane"],
+      },
+      {
+        where: "Top bar",
+        does: "The shift you're on, or the next one when it's within a day and a half",
+        hooks: ["Status"],
+      },
+      {
+        where: "Search",
+        does: "Finds jobs by name, and contacts by name or role",
+        hooks: ["search"],
+      },
+    ],
+    inputs: [
+      {
+        from: "A schedule import",
+        brings: "One week of shifts",
+        when: "Whenever it sends one",
+        via: { route: "/api/sigwald/shifts" },
+      },
+      {
+        from: "A contacts import",
+        brings: "The roster of people to call for a job",
+        when: "Whenever it sends one",
+        via: { route: "/api/sigwald/work/import/contacts" },
+      },
+      {
+        from: "You",
+        brings: "Jobs, shifts, pay periods and contacts",
+        when: "When you add or edit them on the Shifts page",
+        via: "you",
+      },
+    ],
+    outputs: {
+      inside: [
+        { to: "Calendar", what: "One calendar per job, holding its shifts" },
+        { to: "Tasks", what: 'A "Submit hours" task per pay period' },
+        { to: "Top bar", what: "The current or next shift" },
+      ],
+      outside: [],
+    },
+    retained: {
+      on: {
+        stored: [
+          { what: "Jobs and their pay periods", models: ["Job"] },
+          { what: "Every shift and how it went", models: ["Shift"] },
+          { what: "Contacts for each job", models: ["JobContact"] },
+          { what: "Shifts as calendar events", models: ["CalendarFeed", "CalendarEvent"] },
+        ],
+        derived: ["Hours against your weekly cap", "Pay so far"],
+      },
+      off: {
+        kept: ["Every job, shift and contact. Nothing is deleted"],
+        stops: [
+          "The Shifts page, the top-bar shift and search",
+          "New timesheet tasks, and bringing back deleted shift events",
+          "Timesheet tasks leave every list",
+          "Schedule and contact imports are refused until it's back on",
+        ],
+        continues: ["Shifts already on the calendar stay there"],
+      },
+    },
+  },
 };
 
 export default work;

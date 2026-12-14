@@ -5,7 +5,8 @@ import {
   listingsOf,
   moduleForPath,
   moduleForSource,
-  nextPosition,
+  isModuleOrder,
+  moveInOrder,
   resolveModuleStates,
   sourceClaims,
 } from "@/modules";
@@ -110,14 +111,19 @@ describe("lookups", () => {
     expect(isModuleId("settings")).toBe(false);
   });
 
-  it("puts a module turned on after everything already in the rail", () => {
-    expect(nextPosition([])).toBe(0);
-    expect(
-      nextPosition([
-        { id: "courses", on: true, position: 0, saved: true, nickname: null },
-        { id: "ladder", on: true, position: 3, saved: true, nickname: null },
-      ])
-    ).toBe(4);
+  it("takes an order only when it names every module once", () => {
+    expect(isModuleOrder(["work", "ladder", "courses"])).toBe(true);
+    expect(isModuleOrder(["work", "ladder"])).toBe(false);
+    expect(isModuleOrder(["work", "work", "courses"])).toBe(false);
+    expect(isModuleOrder(["work", "ladder", "settings"])).toBe(false);
+    expect(isModuleOrder(["work", "ladder", 3])).toBe(false);
+  });
+
+  it("moves a dragged module to where it was dropped", () => {
+    expect(moveInOrder(["a", "b", "c"], 0, 2)).toEqual(["b", "c", "a"]);
+    expect(moveInOrder(["a", "b", "c"], 2, 0)).toEqual(["c", "a", "b"]);
+    expect(moveInOrder(["a", "b", "c"], 1, 1)).toEqual(["a", "b", "c"]);
+    expect(moveInOrder(["a", "b", "c"], 0, 5)).toEqual(["a", "b", "c"]);
   });
 });
 

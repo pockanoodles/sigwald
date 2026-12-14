@@ -15,6 +15,7 @@ import type { ActivityItem, ActivityKind, NewsItem } from "@/types/course-activi
 import type { LibraryCourse } from "@/types/course-materials";
 import type { GradebookCourse } from "@/types/gradebook";
 
+import { isListed, selectionWhenUnseenOnly } from "./activity-filter";
 import { courseTab } from "./course-tab";
 import { SEEN_DWELL_MS } from "./LibrarySheet";
 import { MaterialPreview } from "./MaterialPreview";
@@ -91,7 +92,7 @@ export function ActivitySheet({
   }, [load]);
 
   const shown = useMemo(
-    () => items.filter((i) => (!courseKey || i.course.id === courseKey) && (!unseenOnly || !i.seenAt || i.id === selected)),
+    () => items.filter((i) => (!courseKey || i.course.id === courseKey) && isListed(i, unseenOnly, selected)),
     [items, courseKey, unseenOnly, selected]
   );
   const rows = useMemo(() => {
@@ -148,7 +149,17 @@ export function ActivitySheet({
   return (
     <>
       <FilterStrip>
-        <StripToggle pressed={unseenOnly} onClick={() => setUnseenOnly((v) => !v)} title="Hide what's already been seen">
+        <StripToggle
+          pressed={unseenOnly}
+          onClick={() => {
+            if (!unseenOnly) {
+              const keep = selectionWhenUnseenOnly(items, selected);
+              if (keep !== selected) onSelect(keep);
+            }
+            setUnseenOnly(!unseenOnly);
+          }}
+          title="Hide what's already been seen"
+        >
           Unseen only
         </StripToggle>
         <StripCount>

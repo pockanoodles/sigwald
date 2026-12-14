@@ -97,6 +97,22 @@ describe("PATCH /api/modules/:id", () => {
     );
   });
 
+  it("keeps a module's place when it's turned on", async () => {
+    (prisma.userModule.findMany as jest.Mock).mockResolvedValue([
+      { moduleId: "work", enabled: false, position: 0, nickname: null },
+    ]);
+    await patch("work", { on: true });
+    expect(prisma.userModule.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ update: { enabled: true } })
+    );
+  });
+
+  it("no longer takes a position: the order is PUT /api/modules/order's", async () => {
+    const res = await patch("work", { position: 2 });
+    expect(res.status).toBe(400);
+    expect(prisma.userModule.upsert).not.toHaveBeenCalled();
+  });
+
   it("answers 400 for a body that isn't an object", async () => {
     for (const body of [false, 1, "School", null]) {
       const res = await patch("courses", body);

@@ -66,7 +66,7 @@ export function FirstRun({
                   <p className="text-sm font-medium text-foreground">
                     {m.name}
                   </p>
-                  <p className="text-sm text-muted-foreground">{m.summary}</p>
+                  <p className="text-sm text-muted-foreground">{m.description.synopsis}</p>
                 </div>
                 {on ? (
                   Offer ? (

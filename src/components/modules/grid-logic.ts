@@ -27,9 +27,9 @@ export function writeView(storage: WriteStorage | null, view: ModulesView) {
   }
 }
 
-/** What a module exposes: one per line of what it adds to the core. */
-export function functionCount(m: Pick<ModuleManifest, "adds">): number {
-  return m.adds.length;
+/** What a module exposes: one per line of its Function section. */
+export function functionCount(m: Pick<ModuleManifest, "description">): number {
+  return m.description.functions.length;
 }
 
 /** "3 functions active", "1 function active", or null when there are none. */

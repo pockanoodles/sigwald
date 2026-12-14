@@ -37,7 +37,7 @@ export function ModuleGate({
   if (on === null) return null;
   if (on) return <>{children}</>;
 
-  const { name, summary } = moduleById(id);
+  const { name, description } = moduleById(id);
   const turnOn = async () => {
     if (!(await setOn(id, true))) {
       toast.error(`Couldn't turn ${name} on. Try again.`);
@@ -47,7 +47,7 @@ export function ModuleGate({
   return (
     <div className="max-w-xl space-y-5 p-6 md:p-10">
       <p className="er-label">{name} is off</p>
-      <p className="text-lg leading-relaxed text-foreground">{summary}</p>
+      <p className="text-lg leading-relaxed text-foreground">{description.synopsis}</p>
       <div className="flex flex-wrap items-center gap-3">
         <Button onClick={() => void turnOn()}>Turn on {name}</Button>
         <Button asChild variant="quiet">

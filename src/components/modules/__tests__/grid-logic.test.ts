@@ -6,6 +6,7 @@ import {
   readView,
   writeView,
 } from "../grid-logic";
+import type { ModuleDescription } from "@/modules/types";
 
 function memoryStorage() {
   const data = new Map<string, string>();
@@ -50,6 +51,8 @@ describe("functions label", () => {
     expect(functionsLabel(0)).toBeNull();
   });
   it("counts what a module adds", () => {
-    expect(functionCount({ adds: ["x", "y"] })).toBe(2);
+    expect(functionCount({
+        description: { functions: [{}, {}] } as unknown as ModuleDescription,
+      })).toBe(2);
   });
 });

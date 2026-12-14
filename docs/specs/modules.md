@@ -16,14 +16,14 @@ A module is split three ways so the browser bundle never pulls in server code.
 
 | Field | What it is |
 |---|---|
-| `id`, `name`, `summary` | How the catalog names it. The id is one of `ModuleId` in `src/modules/types.ts`. |
+| `id`, `name` | How the catalog names it. The id is one of `ModuleId` in `src/modules/types.ts`. |
 | `defaultOn` | Whether it's on for someone who never touched it. |
 | `page` | Its one entry in the rail: a path and the words ⌘K finds it by. |
 | `sources` | The `Task.source` values it owns. While it's off, those tasks leave every list. |
 | `repeats` | Its sources whose tasks it plans again on its own cadence (Work's timesheet). Nobody can drop one (`canDrop`): the module keeps one open task per routine, so a dropped one would stall it. |
 | `linkLabels` | What a task's link says, per source ("Open in Canvas"). |
 | `claimLabels` | What the goal form calls claiming every task of a source ("All Canvas work"). A source without one can't be claimed whole. |
-| `adds`, `keeps`, `egress` | What the catalog tells a person: what it adds, what it stores, and everything it sends out of Sigwald. |
+| `description` | Exactly what it does, in five fixed sections (below). |
 
 **The browser side** (`CLIENT_MODULES` in `src/modules/client.tsx`) holds its components. Each is optional and draws only while the module is on.
 
@@ -84,7 +84,23 @@ Two rules keep the bundles apart. `src/modules/index.ts` and the manifests are p
 
 ## The Modules page
 
-`/modules` lists the three modules as a card grid or a list (the choice is remembered), each with an on/off switch. Picking one opens it whole in a dialog, and `?module=<id>` links straight to that dialog. The dialog says what the module adds, what it keeps and what it sends out of Sigwald, takes a nickname, and holds its settings.
+`/modules` lists the three modules as a card grid or a list (the choice is remembered), each with an on/off switch, in the person's own order. Picking one opens it whole in a dialog, and `?module=<id>` links straight to that dialog. The dialog shows the module's description, takes a nickname, and holds its settings.
+
+**Order.** Dragging a card or a row moves the module; the keyboard drags by the grip (Space picks it up, the arrows move it, Space drops it, Escape puts it back). `PUT /api/modules/order` takes every module's id once, in order, and writes `UserModule.position` for all of them in one transaction, so a failed write never leaves the order half-moved. Off modules have a place too: the rail lists the ones that are on in this order, and turning one on keeps its place. On a phone the first also sits in the bottom bar. The order is per account, so every device shows the same rail. Focus and Calendar sit above the modules and don't move.
+
+## Descriptions
+
+Every module is described in the same five sections, as fields of `description` in its manifest (`ModuleDescription` in `src/modules/types.ts`), not as copy. The dialog draws them the same way for every module.
+
+| Section | Field | Shape |
+|---|---|---|
+| Synopsis | `synopsis` | One concrete line. The cards and the first-run offer use it too. |
+| Function | `functions` | One line per function, tagged with where it shows (Page, Focus, Tasks, Calendar, Top bar, Search, Goals, Modules, Background), each naming the slots and jobs that do it (`hooks`). |
+| Data inputs | `inputs` | Each source: what it brings, how often, and how it arrives (`via`: a job's id, an API route, or `you` for the page's forms). |
+| Data outputs | `outputs.inside`, `outputs.outside` | What it writes into the rest of Sigwald, and everything it sends out of Sigwald (`ModuleEgress`; empty means nothing leaves). |
+| Retained data | `retained.on`, `retained.off` | While on: what it stores, with the tables it lives in, and what it works out and never stores. While off: what's kept, what stops, and what continues. |
+
+`src/modules/__tests__/descriptions.test.ts` checks every part that can be checked against the code, so the text can't drift. Function must name every slot the module fills in `server.ts` and `client.tsx` and every job it runs, and nothing else (`jobs`, `command` and `headingInViews` are plumbing). Every input's job or route must exist. An empty `outside` holds only if no file the module owns (`OWNED`) calls `fetch` anywhere but Sigwald's own API; a call through a variable that reaches only Sigwald is read once and listed in `OWN_API`. Every stored table must exist in the schema. A description describes behavior and never changes it: a module that does something its description doesn't say is noted and fixed on its own.
 
 ## Code is part of Stats
 
@@ -97,7 +113,7 @@ Code (`src/modules/ladder/code/`) reads a person's commits as finished work: `PU
 3. Put its page under `src/app/(common)/` with a layout that wraps it in `ModuleGate`. Make its API routes call `moduleOffResponse` before anything else.
 4. Fill the slots and hooks it needs in `client.tsx` and `server.ts`. If it owns tasks, give them their own `source`, list it in `sources`, and set `impact` on them if they have stakes.
 5. Add its paths to `OWNED` in the boundary test.
-6. If it sends anything out of Sigwald, list it in the manifest's `egress` and in `DATAFLOW.md`.
+6. Write its `description`; the description test says what's missing. If it sends anything out of Sigwald, list it in `outputs.outside` and in `DATAFLOW.md`.
 
 Work (`src/modules/work/`) is a complete small module: a page, its own tables, jobs, tasks it owns, and a source goals can claim.
 

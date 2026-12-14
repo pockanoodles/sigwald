@@ -32,8 +32,8 @@ interface ModulesStore {
   load: (opts?: { force?: boolean }) => Promise<void>;
   /** Turns a module on or off now, and puts it back if the server refuses. */
   setOn: (id: ModuleId, on: boolean) => Promise<boolean>;
-  /** Moves a module one place up or down the rail. */
-  move: (id: ModuleId, direction: -1 | 1) => Promise<void>;
+  /** Puts every module in this order now, and puts it back if the server refuses. */
+  reorder: (ids: ModuleId[]) => Promise<boolean>;
   /** Sets what they call a module (null for its own name); false if the server refused. */
   setNickname: (id: ModuleId, nickname: string | null) => Promise<boolean>;
 }
@@ -42,7 +42,7 @@ const FRESH_MS = 60_000;
 
 async function patchModule(
   id: ModuleId,
-  change: { on?: boolean; position?: number; nickname?: string | null }
+  change: { on?: boolean; nickname?: string | null }
 ): Promise<ModuleState[]> {
   const res = await fetch(`/api/modules/${id}`, {
     method: "PATCH",
@@ -51,6 +51,58 @@ async function patchModule(
   });
   if (!res.ok) throw new Error(`Couldn't change ${id} (${res.status})`);
   return statesFrom(await res.json());
+}
+
+/** What the server holds now. */
+async function fetchStates(): Promise<ModuleState[]> {
+  const res = await fetch("/api/modules");
+  if (!res.ok) throw new Error(`Modules failed to load (${res.status})`);
+  return statesFrom(await res.json());
+}
+
+async function putOrder(ids: ModuleId[]): Promise<ModuleState[]> {
+  const res = await fetch("/api/modules/order", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ids }),
+  });
+  if (!res.ok) throw new Error(`Couldn't reorder (${res.status})`);
+  return statesFrom(await res.json());
+}
+
+/**
+ * Reorders in flight: they go out one at a time (`chain`), only the latest
+ * one's answer is drawn, and `confirmed` is the last state the server gave
+ * back while any are pending: the fallback when a failed reorder can't ask
+ * the server for the real state.
+ */
+const reorders: {
+  chain: Promise<unknown>;
+  latest: number;
+  pending: number;
+  confirmed: ModuleState[] | null;
+} = { chain: Promise.resolve(), latest: 0, pending: 0, confirmed: null };
+
+/**
+ * Folds a server answer into `reorders.confirmed`, taking only what that
+ * answer speaks for: a reorder owns the order, a toggle or rename owns on/off
+ * and the nickname. Either can create a module's row, so `saved` only grows.
+ * A late answer then can't undo a newer one of the other kind.
+ */
+function confirm(answer: ModuleState[], owns: "order" | "settings") {
+  const was = reorders.confirmed;
+  if (!was) return;
+  const by = new Map(answer.map((s) => [s.id, s]));
+  reorders.confirmed = was
+    .map((s) => {
+      const a = by.get(s.id);
+      if (!a) return s;
+      const saved = s.saved || a.saved;
+      return owns === "order"
+        ? { ...s, position: a.position, saved }
+        : { ...s, on: a.on, nickname: a.nickname, saved };
+    })
+    .sort((a, b) => a.position - b.position);
 }
 
 /** The server's answer as states. Only the modules it says they've saved become rows, so `saved` survives. */
@@ -104,40 +156,71 @@ export const useModulesStore = create<ModulesStore>()(
           states: before.map((s) => (s.id === id ? { ...s, on } : s)),
         });
         try {
-          set({ states: await patchModule(id, { on }), known: true });
+          const states = await patchModule(id, { on });
+          confirm(states, "settings");
+          set({ states, known: true });
           return true;
         } catch (e) {
+          // Only this module's switch goes back: the rest may have moved
+          // since (a drag), and the server refused nothing else.
+          const was = before.find((s) => s.id === id)?.on ?? !on;
+          const revert = (list: ModuleState[]) =>
+            list.map((s) => (s.id === id ? { ...s, on: was } : s));
+          if (reorders.confirmed) reorders.confirmed = revert(reorders.confirmed);
           set({
-            states: before,
+            states: revert(get().states),
             error: e instanceof Error ? e.message : "Couldn't change module",
           });
           return false;
         }
       },
 
-      move: async (id, direction) => {
-        // Only modules with a page sit in the rail, so only they trade places.
-        const on = get().states.filter((s) => s.on && moduleById(s.id).page);
-        const index = on.findIndex((s) => s.id === id);
-        const other = on[index + direction];
-        if (index < 0 || !other) return;
-        // Swap the two positions; equal positions would leave the order to
-        // the catalog, so the one moving gets a distinct slot.
-        const mine = on[index].position;
-        const theirs =
-          other.position === mine ? mine + direction : other.position;
+      reorder: async (ids) => {
+        // Drags can land faster than the server answers. Each order goes out
+        // only after the one before it has settled, so the server ends on the
+        // last one sent. A failure redraws what the server holds, so neither an
+        // earlier unsaved drag nor a refused toggle survives in the UI or the
+        // cache; offline, it falls back to the last state the server gave.
+        if (reorders.pending === 0) reorders.confirmed = get().states;
+        const mine = ++reorders.latest;
+        reorders.pending++;
+        const before = get().states;
+        set({
+          states: ids.map((id, position) => ({
+            ...(before.find((s) => s.id === id) as ModuleState),
+            position,
+          })),
+        });
+        const sent = reorders.chain.then(() => putOrder(ids));
+        reorders.chain = sent.catch(() => undefined);
         try {
-          await patchModule(other.id, { position: mine });
-          set({ states: await patchModule(id, { position: theirs }) });
+          const states = await sent;
+          confirm(states, "order");
+          if (mine === reorders.latest) set({ states, known: true });
+          return true;
         } catch (e) {
-          set({ error: e instanceof Error ? e.message : "Couldn't move" });
-          void get().load({ force: true });
+          const error = e instanceof Error ? e.message : "Couldn't reorder";
+          if (mine !== reorders.latest) return false;
+          const fallback = reorders.confirmed;
+          let states: ModuleState[] | null = null;
+          try {
+            states = await fetchStates();
+          } catch {
+            states = fallback;
+          }
+          if (mine === reorders.latest && states) set({ states, error, known: true });
+          return false;
+        } finally {
+          reorders.pending--;
+          if (reorders.pending === 0) reorders.confirmed = null;
         }
       },
 
       setNickname: async (id, nickname) => {
         try {
-          set({ states: await patchModule(id, { nickname }), known: true });
+          const states = await patchModule(id, { nickname });
+          confirm(states, "settings");
+          set({ states, known: true });
           return true;
         } catch (e) {
           set({ error: e instanceof Error ? e.message : "Couldn't rename" });
