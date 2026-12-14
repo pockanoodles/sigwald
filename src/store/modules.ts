@@ -53,6 +53,13 @@ async function patchModule(
   return statesFrom(await res.json());
 }
 
+/** What the server holds now. */
+async function fetchStates(): Promise<ModuleState[]> {
+  const res = await fetch("/api/modules");
+  if (!res.ok) throw new Error(`Modules failed to load (${res.status})`);
+  return statesFrom(await res.json());
+}
+
 async function putOrder(ids: ModuleId[]): Promise<ModuleState[]> {
   const res = await fetch("/api/modules/order", {
     method: "PUT",
@@ -63,21 +70,11 @@ async function putOrder(ids: ModuleId[]): Promise<ModuleState[]> {
   return statesFrom(await res.json());
 }
 
-/** `fields`' modules with `order`'s positions, sorted by them. */
-function withOrderOf(
-  fields: ModuleState[],
-  order: ModuleState[]
-): ModuleState[] {
-  const at = new Map(order.map((s) => [s.id, s.position]));
-  return fields
-    .map((s) => ({ ...s, position: at.get(s.id) ?? s.position }))
-    .sort((a, b) => a.position - b.position);
-}
-
 /**
  * Reorders in flight: they go out one at a time (`chain`), only the latest
  * one's answer is drawn, and `confirmed` is the last state the server gave
- * back while any are pending.
+ * back while any are pending: the fallback when a failed reorder can't ask
+ * the server for the real state.
  */
 const reorders: {
   chain: Promise<unknown>;
@@ -142,6 +139,12 @@ export const useModulesStore = create<ModulesStore>()(
           set({ states, known: true });
           return true;
         } catch (e) {
+          const was = before.find((s) => s.id === id)?.on ?? !on;
+          if (reorders.confirmed) {
+            reorders.confirmed = reorders.confirmed.map((s) =>
+              s.id === id ? { ...s, on: was } : s
+            );
+          }
           set({
             states: before,
             error: e instanceof Error ? e.message : "Couldn't change module",
@@ -153,8 +156,9 @@ export const useModulesStore = create<ModulesStore>()(
       reorder: async (ids) => {
         // Drags can land faster than the server answers. Each order goes out
         // only after the one before it has settled, so the server ends on the
-        // last one sent, and a failure goes back to the last order the server
-        // confirmed, never to a snapshot holding an earlier unsaved drag.
+        // last one sent. A failure redraws what the server holds, so neither an
+        // earlier unsaved drag nor a refused toggle survives in the UI or the
+        // cache; offline, it falls back to the last state the server gave.
         if (reorders.pending === 0) reorders.confirmed = get().states;
         const mine = ++reorders.latest;
         reorders.pending++;
@@ -169,18 +173,20 @@ export const useModulesStore = create<ModulesStore>()(
         reorders.chain = sent.catch(() => undefined);
         try {
           const states = await sent;
-          // A reorder speaks only for the order: on/off and nicknames confirmed
-          // by a toggle that answered first stay as they were.
-          reorders.confirmed = withOrderOf(reorders.confirmed ?? states, states);
+          reorders.confirmed = states;
           if (mine === reorders.latest) set({ states, known: true });
           return true;
         } catch (e) {
-          if (mine === reorders.latest && reorders.confirmed) {
-            set({
-              states: reorders.confirmed,
-              error: e instanceof Error ? e.message : "Couldn't reorder",
-            });
+          const error = e instanceof Error ? e.message : "Couldn't reorder";
+          if (mine !== reorders.latest) return false;
+          const fallback = reorders.confirmed;
+          let states: ModuleState[] | null = null;
+          try {
+            states = await fetchStates();
+          } catch {
+            states = fallback;
           }
+          if (mine === reorders.latest && states) set({ states, error });
           return false;
         } finally {
           reorders.pending--;
