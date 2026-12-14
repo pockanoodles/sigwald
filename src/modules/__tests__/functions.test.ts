@@ -66,10 +66,11 @@ describe("one owner", () => {
     expect(ownerOfClaim("project:p1")).toBeUndefined();
   });
 
-  it("ties every input to one of its module's functions", () => {
+  it("ties every input and output to one of its module's functions", () => {
     for (const m of MODULES) {
       const ids = m.description.functions.map((f) => f.id);
       for (const input of m.description.inputs) expect(ids).toContain(input.function);
+      for (const output of m.description.outputs.inside) expect(ids).toContain(output.function);
     }
   });
 });

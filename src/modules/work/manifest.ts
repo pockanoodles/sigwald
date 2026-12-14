@@ -94,9 +94,9 @@ const work: ModuleManifest = {
     ],
     outputs: {
       inside: [
-        { to: "Calendar", what: "One calendar per job, holding its shifts" },
-        { to: "Tasks", what: 'A "Submit hours" task per pay period' },
-        { to: "Top bar", what: "The current or next shift" },
+        { to: "Calendar", what: "One calendar per job, holding its shifts", function: "work.calendar" },
+        { to: "Tasks", what: 'A "Submit hours" task per pay period', function: "work.timesheets" },
+        { to: "Top bar", what: "The current or next shift", function: "work.status" },
       ],
       outside: [],
     },

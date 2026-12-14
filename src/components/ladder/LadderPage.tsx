@@ -79,19 +79,26 @@ export function LadderPage() {
     <div className="flex h-full flex-col overflow-y-auto xl:overflow-hidden">
       {ask}
       <HexBand data={data} />
-      <div className="er-layout-soft grid flex-1 grid-cols-1 xl:min-h-0 xl:grid-cols-[minmax(0,7fr)_minmax(0,6fr)]">
-        <div className="border-b border-border xl:min-h-0 xl:border-b-0 xl:border-r">
-          <StatSheet data={data} />
-        </div>
-        <div className="flex flex-col xl:min-h-0">
-          <div className="flex flex-col xl:max-h-[58%] xl:min-h-0">
-            <GoalSheet data={data} />
+      {data.game ? (
+          <div className="er-layout-soft grid flex-1 grid-cols-1 xl:min-h-0 xl:grid-cols-[minmax(0,7fr)_minmax(0,6fr)]">
+            <div className="border-b border-border xl:min-h-0 xl:border-b-0 xl:border-r">
+              <StatSheet data={data} />
+            </div>
+            <div className="flex flex-col xl:min-h-0">
+              <div className="flex flex-col xl:max-h-[58%] xl:min-h-0">
+                <GoalSheet data={data} />
+              </div>
+              <div className="flex min-h-[12rem] flex-1 flex-col xl:min-h-0">
+                <XpLog data={data} />
+              </div>
+            </div>
           </div>
-          <div className="flex min-h-[12rem] flex-1 flex-col xl:min-h-0">
-            <XpLog data={data} />
-          </div>
+      ) : (
+        // Goals without the game layer: no levels by stat, no XP log.
+        <div className="flex min-h-0 flex-1 flex-col">
+          <GoalSheet data={data} />
         </div>
-      </div>
+      )}
       <BuildDialog />
       <GoalDialog />
     </div>

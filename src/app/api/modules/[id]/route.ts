@@ -6,9 +6,11 @@ import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 
 import { cleanNickname, isModuleId, listingsOf } from "@/modules";
+import { FUNCTIONS } from "@/modules/functions";
 import { functionsCameOn } from "@/modules/hooks";
 import { NICKNAME_MAX } from "@/modules/names";
 import { updateModule } from "@/modules/state";
+import type { FunctionId, ModuleId } from "@/modules/types";
 
 const LOG_SOURCE = "ModulesAPI";
 
@@ -46,18 +48,22 @@ export async function PATCH(
     ) as {
       on?: unknown;
       nickname?: unknown;
+      functions?: unknown;
     } | null;
     const on = body?.on;
+    const functions =
+      body !== null && "functions" in body ? switchesOf(id, body.functions) : undefined;
     const hasNickname = body !== null && "nickname" in body;
     const nickname = hasNickname ? cleanNickname(body.nickname) : undefined;
     if (
       (on !== undefined && typeof on !== "boolean") ||
       (hasNickname && nickname === undefined) ||
-      (on === undefined && !hasNickname)
+      functions === null ||
+      (on === undefined && !hasNickname && functions === undefined)
     ) {
       return NextResponse.json(
         {
-          error: `Send on (true or false), nickname (up to ${NICKNAME_MAX} characters, or null), or both`,
+          error: `Send on (true or false), nickname (up to ${NICKNAME_MAX} characters, or null), functions ({ "<one of its switches>": true or false }), or any of them`,
         },
         { status: 400 }
       );
@@ -66,8 +72,9 @@ export async function PATCH(
     const states = await updateModule(auth.userId, id, {
       on: on as boolean | undefined,
       nickname,
+      functions,
     });
-    if (on === true) {
+    if (on === true || Object.values(functions ?? {}).some(Boolean)) {
       void functionsCameOn(prisma, auth.userId).catch((error: unknown) =>
         logger.error(
           "Catching up a module that came back on failed",
@@ -82,6 +89,7 @@ export async function PATCH(
         module: id,
         on: String(on),
         renamed: String(hasNickname),
+        functions: JSON.stringify(functions ?? {}),
       },
       LOG_SOURCE
     );
@@ -99,4 +107,23 @@ export async function PATCH(
       { status: 500 }
     );
   }
+}
+
+/**
+ * `functions` as sent: each key one of this module's switches, each value a
+ * boolean. Null when anything else is in it; a function that isn't a switch
+ * goes only with its module.
+ */
+function switchesOf(
+  module: ModuleId,
+  value: unknown
+): Partial<Record<FunctionId, boolean>> | null {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
+  const switches = new Set<string>(
+    FUNCTIONS.filter((f) => f.module === module && f.switch).map((f) => f.id)
+  );
+  const entries = Object.entries(value);
+  if (entries.length === 0) return null;
+  if (entries.some(([k, v]) => !switches.has(k) || typeof v !== "boolean")) return null;
+  return Object.fromEntries(entries) as Partial<Record<FunctionId, boolean>>;
 }

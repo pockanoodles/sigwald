@@ -131,11 +131,11 @@ const courses: ModuleManifest = {
     ],
     outputs: {
       inside: [
-        { to: "Tasks", what: "One task per Canvas assignment" },
-        { to: "Calendar", what: "A Classes calendar with every class meeting" },
-        { to: "Focus", what: "Each assignment's grade weight, for ranking" },
-        { to: "Top bar", what: "The count of new Canvas activity" },
-        { to: "Goals", what: "Gradebook items as proof for bosses" },
+        { to: "Tasks", what: "One task per Canvas assignment", function: "courses.canvas-sync" },
+        { to: "Calendar", what: "A Classes calendar with every class meeting", function: "courses.classes" },
+        { to: "Focus", what: "Each assignment's grade weight, for ranking", function: "courses.grade-rank" },
+        { to: "Top bar", what: "The count of new Canvas activity", function: "courses.status" },
+        { to: "Goals", what: "Gradebook items as proof for bosses", function: "courses.boss-proof" },
       ],
       outside: [
         {

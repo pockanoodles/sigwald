@@ -43,12 +43,20 @@ export function functionOfHook(
     ?.id;
 }
 
-/** The ids that are live for someone whose modules stand like this. */
+/**
+ * The ids that are live for someone whose modules stand like this: every
+ * function of a module that's on, but the switches they turned off in it.
+ */
 export function liveFunctionsOf(
-  states: readonly Pick<ModuleState, "id" | "on">[]
+  states: readonly (Pick<ModuleState, "id" | "on"> & {
+    functionsOff?: readonly FunctionId[];
+  })[]
 ): Set<FunctionId> {
   const on = new Set(states.filter((s) => s.on).map((s) => s.id));
-  return new Set(FUNCTIONS.filter((f) => on.has(f.module)).map((f) => f.id));
+  const off = new Set(states.flatMap((s) => s.functionsOff ?? []));
+  return new Set(
+    FUNCTIONS.filter((f) => on.has(f.module) && !(f.switch && off.has(f.id))).map((f) => f.id)
+  );
 }
 
 /** The function that owns a task source ("CANVAS"), if any: none means the core's. */

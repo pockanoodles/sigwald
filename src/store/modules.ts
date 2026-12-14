@@ -38,13 +38,19 @@ interface ModulesStore {
   reorder: (ids: ModuleId[]) => Promise<boolean>;
   /** Sets what they call a module (null for its own name); false if the server refused. */
   setNickname: (id: ModuleId, nickname: string | null) => Promise<boolean>;
+  /** Turns one switch inside a module on or off now, and puts it back if the server refuses. */
+  setFunction: (id: ModuleId, fn: FunctionId, on: boolean) => Promise<boolean>;
 }
 
 const FRESH_MS = 60_000;
 
 async function patchModule(
   id: ModuleId,
-  change: { on?: boolean; nickname?: string | null }
+  change: {
+    on?: boolean;
+    nickname?: string | null;
+    functions?: Partial<Record<FunctionId, boolean>>;
+  }
 ): Promise<ModuleState[]> {
   const res = await fetch(`/api/modules/${id}`, {
     method: "PATCH",
@@ -102,7 +108,7 @@ function confirm(answer: ModuleState[], owns: "order" | "settings") {
       const saved = s.saved || a.saved;
       return owns === "order"
         ? { ...s, position: a.position, saved }
-        : { ...s, on: a.on, nickname: a.nickname, saved };
+        : { ...s, on: a.on, nickname: a.nickname, functionsOff: a.functionsOff, saved };
     })
     .sort((a, b) => a.position - b.position);
 }
@@ -117,6 +123,7 @@ function statesFrom(body: { modules: ModuleListing[] }): ModuleState[] {
         enabled: m.on,
         position: m.position,
         nickname: m.nickname,
+        functionsOff: m.functionsOff,
       }))
   );
 }
@@ -215,6 +222,35 @@ export const useModulesStore = create<ModulesStore>()(
         } finally {
           reorders.pending--;
           if (reorders.pending === 0) reorders.confirmed = null;
+        }
+      },
+
+      setFunction: async (id, fn, on) => {
+        const flip = (list: ModuleState[], to: boolean) =>
+          list.map((s) =>
+            s.id === id
+              ? {
+                  ...s,
+                  functionsOff: to
+                    ? s.functionsOff.filter((f) => f !== fn)
+                    : [...s.functionsOff.filter((f) => f !== fn), fn],
+                }
+              : s
+          );
+        set({ states: flip(get().states, on) });
+        try {
+          const states = await patchModule(id, { functions: { [fn]: on } });
+          confirm(states, "settings");
+          set({ states, known: true });
+          return true;
+        } catch (e) {
+          // Only this switch goes back: nothing else was refused.
+          if (reorders.confirmed) reorders.confirmed = flip(reorders.confirmed, !on);
+          set({
+            states: flip(get().states, !on),
+            error: e instanceof Error ? e.message : "Couldn't change that",
+          });
+          return false;
         }
       },
 

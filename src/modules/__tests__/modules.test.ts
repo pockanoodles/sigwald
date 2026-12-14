@@ -1,5 +1,6 @@
 import {
   MODULES,
+  RENAMED_FUNCTIONS,
   isModuleId,
   listingsOf,
   moduleForPath,
@@ -9,7 +10,7 @@ import {
   resolveModuleStates,
   sourceClaims,
 } from "@/modules";
-import { hiddenSources, liveFunctionsOf } from "@/modules/functions";
+import { FUNCTIONS, hiddenSources, liveFunctionsOf } from "@/modules/functions";
 import { NICKNAME_MAX, cleanNickname, labelOf } from "@/modules/names";
 
 const IDS = ["ladder", "work", "courses"];
@@ -32,9 +33,9 @@ describe("resolveModuleStates", () => {
       { moduleId: "courses", enabled: true, position: 5 },
     ]);
     expect(states).toEqual([
-      { id: "ladder", on: false, position: 0, saved: true, nickname: null },
-      { id: "work", on: false, position: 1, saved: false, nickname: null },
-      { id: "courses", on: true, position: 5, saved: true, nickname: null },
+      { id: "ladder", on: false, position: 0, saved: true, nickname: null, functionsOff: [] },
+      { id: "work", on: false, position: 1, saved: false, nickname: null, functionsOff: [] },
+      { id: "courses", on: true, position: 5, saved: true, nickname: null, functionsOff: [] },
     ]);
   });
 
@@ -43,6 +44,31 @@ describe("resolveModuleStates", () => {
       { moduleId: "courses", enabled: true, position: 0, nickname: "School" },
     ]);
     expect(states.find((s) => s.id === "courses")?.nickname).toBe("School");
+  });
+
+  it("keeps only this module's switches from a row, once each", () => {
+    const states = resolveModuleStates([
+      {
+        moduleId: "courses",
+        enabled: true,
+        position: 0,
+        functionsOff: [
+          "courses.classes",
+          "courses.classes",
+          "courses.search", // part of School: not a switch
+          "work.calendar", // another module's
+          "courses.gone", // a function this build doesn't ship
+        ],
+      },
+    ]);
+    expect(states.find((s) => s.id === "courses")?.functionsOff).toEqual(["courses.classes"]);
+  });
+
+  it("carries a renamed switch forward to every function it became", () => {
+    for (const [old, now] of Object.entries(RENAMED_FUNCTIONS)) {
+      expect(FUNCTIONS.map((f) => f.id)).not.toContain(old);
+      for (const id of now) expect(FUNCTIONS.find((f) => f.id === id)?.switch).toBe(true);
+    }
   });
 
   it("ignores rows for modules this build doesn't ship", () => {

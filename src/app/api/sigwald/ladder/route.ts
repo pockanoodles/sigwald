@@ -20,6 +20,8 @@ import { prisma } from "@/lib/prisma";
 import { labelOf, moduleById } from "@/modules";
 import { moduleOffResponse } from "@/modules/api";
 import { loadGate } from "@/modules/gate";
+
+import type { LadderPayload } from "@/types/ladder";
 import {
   moduleClaimOptions,
   moduleProofItems,
@@ -175,8 +177,9 @@ export async function GET(request: NextRequest) {
       return task ? taskProof(task) : selfProof(goal.status);
     };
 
-    return NextResponse.json(
-      buildLadder({
+    // Stats without its game layer: goals and blocks, no XP, levels or bosses.
+    const game = gate.isLive("ladder.bosses");
+    const payload = buildLadder({
         today,
         hex,
         currentCycleId: running.id,
@@ -217,8 +220,8 @@ export async function GET(request: NextRequest) {
           buildProjected: cycle.buildProjected,
           first: dateOnly(cycle.startDate),
         })),
-      })
-    );
+      });
+    return NextResponse.json(game ? { ...payload, game } : withoutGame(payload));
   } catch (error) {
     logger.error(
       "Sigwald ladder failed",
@@ -227,4 +230,16 @@ export async function GET(request: NextRequest) {
     );
     return NextResponse.json({ error: "Failed to load the Ladder" }, { status: 500 });
   }
+}
+
+/** The payload with Stats' game layer taken out: no bosses, XP or levels. */
+function withoutGame(payload: Omit<LadderPayload, "game">): LadderPayload {
+  return {
+    ...payload,
+    game: false,
+    bosses: [],
+    nextBoss: null,
+    events: [],
+    goals: payload.goals.map((g) => ({ ...g, xp: 0, nextBoss: null })),
+  };
 }

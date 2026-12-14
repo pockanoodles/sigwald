@@ -113,7 +113,8 @@ const total = (xp: Record<StatKey, number>) => STAT_KEYS.reduce((sum, key) => su
 const byDay = <T extends { day: string; title: string }>(a: T, b: T) =>
   a.day.localeCompare(b.day) || a.title.localeCompare(b.title);
 
-export function buildLadder(input: LadderInput): LadderPayload {
+/** Everything on the Stats page; the route says whether its game layer is on. */
+export function buildLadder(input: LadderInput): Omit<LadderPayload, "game"> {
   const { today, hex: ref } = input;
   const current = hexOfDay(today);
   const { first, last } = hexDayRange(ref);
