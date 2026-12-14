@@ -295,11 +295,11 @@ export async function syncCanvasForUser(
   const news = await syncCanvasNews(
     client,
     liveCourses.map((course) => ({ rowId: rows.get(course.id)!.id, course })),
-    { now, selfId }
+    { now, selfId, onActivity: async (rowId, list) => record(rowId, list) }
   );
   stats.announcements = news.announcements;
   stats.conversations = news.conversations;
-  for (const [rowId, list] of news.activity) await record(rowId, list);
+  // Activity was recorded per item through onActivity; nothing is left to flush.
   stats.problems.push(...news.problems);
   for (const course of liveCourses) {
     if (news.incomplete.has(rows.get(course.id)!.id)) complete.delete(course.id);

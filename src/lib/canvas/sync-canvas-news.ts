@@ -57,14 +57,28 @@ function storedMessages(value: unknown): StoredMessage[] {
 export async function syncCanvasNews(
   client: CanvasClient,
   courses: NewsCourse[],
-  options: { now: Date; selfId: number | null }
+  options: {
+    now: Date;
+    selfId: number | null;
+    /**
+     * Records an item's drafts right after the item is saved, so a later
+     * refused token can't lose them. When given, those drafts are not also
+     * returned in `activity`.
+     */
+    onActivity?: (rowId: string, drafts: ActivityDraft[]) => Promise<void>;
+  }
 ): Promise<NewsSyncResult> {
-  const { now } = options;
+  const { now, onActivity } = options;
   const activity = new Map<string, ActivityDraft[]>();
-  const push = (rowId: string, draft: ActivityDraft) => {
+  const emit = async (rowId: string, drafts: ActivityDraft[]) => {
+    if (drafts.length === 0) return;
+    if (onActivity) {
+      await onActivity(rowId, drafts);
+      return;
+    }
     const list = activity.get(rowId);
-    if (list) list.push(draft);
-    else activity.set(rowId, [draft]);
+    if (list) list.push(...drafts);
+    else activity.set(rowId, drafts);
   };
   const byContext = new Map(courses.map((c) => [`course_${c.course.id}`, c]));
   let announcementCount = 0;
@@ -127,7 +141,7 @@ export async function syncCanvasNews(
         if (readInCanvas) readIds.push(canvasId);
         if (!known.has(canvasId)) {
           const text = excerpt(bodyText(a.message));
-          push(rowId, {
+          await emit(rowId, [{
             kind: "ANNOUNCEMENT",
             title: a.title,
             detail: author && text ? `${author}: ${text}` : text || author,
@@ -135,7 +149,7 @@ export async function syncCanvasNews(
             occurredAt: postedAt,
             target: { announcement: canvasId },
             readInCanvas,
-          });
+          }]);
         }
       }
       announcementCount += mine.length;
@@ -212,11 +226,12 @@ export async function syncCanvasNews(
         update: data,
       });
       const known = new Set(storedMessages(prev?.messages).map((m) => m.id));
+      const drafts: ActivityDraft[] = [];
       for (const m of messages) {
         if (m.mine || known.has(m.id)) {
           continue;
         }
-        push(owner.rowId, {
+        drafts.push({
           kind: "MESSAGE",
           title: data.subject,
           detail: `${m.author ?? "Canvas Inbox"}: ${excerpt(oneLine(m.body))}`,
@@ -226,6 +241,7 @@ export async function syncCanvasNews(
           readInCanvas,
         });
       }
+      await emit(owner.rowId, drafts);
     }
     if (readInCanvas) {
       await prisma.courseActivity.updateMany({
