@@ -7,6 +7,7 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import type { BriefingData } from "@/types/focus-briefing";
 
 import { DailyBriefing } from "./DailyBriefing";
+import { moveBriefing } from "./briefing-motion";
 
 interface CompactBriefingProps {
   data: BriefingData | null;
@@ -38,7 +39,9 @@ export function CompactBriefing({
         <button
           type="button"
           className="flex h-9 w-full items-center justify-between gap-3 px-4 text-left text-[13px] md:px-6"
-          onClick={() => setExpanded((e) => !e)}
+          onClick={() =>
+            void moveBriefing("enter", () => setExpanded((open) => !open))
+          }
         >
           <span className="text-muted-foreground">{summaryLine}</span>
           {expanded ? (
@@ -50,7 +53,10 @@ export function CompactBriefing({
       </div>
 
       {expanded && data ? (
-        <DailyBriefing data={data} onContinue={() => setExpanded(false)} />
+        <DailyBriefing
+          data={data}
+          onContinue={() => moveBriefing("leave", () => setExpanded(false))}
+        />
       ) : null}
     </>
   );

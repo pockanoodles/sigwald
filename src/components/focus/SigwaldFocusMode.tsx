@@ -31,6 +31,7 @@ import { DailyBriefing } from "./DailyBriefing";
 import { FocusDesk } from "./FocusDesk";
 import { QuickAdd } from "./QuickAdd";
 import { SettleSlipped } from "./SettleSlipped";
+import { moveBriefing } from "./briefing-motion";
 
 const STORAGE_LAST_BRIEFING = "sigwald-last-briefing";
 const STORAGE_FOCUS_BOOST = "sigwald-focus-boost";
@@ -430,8 +431,10 @@ export function SigwaldFocusMode() {
 
   const dismissBriefingAndPersist = useCallback(async () => {
     localStorage.setItem(STORAGE_LAST_BRIEFING, localDayKey());
-    setShowFullBriefing(false);
-    await loadQueue();
+    await moveBriefing("leave", () => setShowFullBriefing(false));
+    // In the background: a loading state would flash where the briefing
+    // just lifted off.
+    await loadQueue({ background: true });
   }, [loadQueue]);
 
   const summaryLine = useMemo(() => {
@@ -492,6 +495,7 @@ export function SigwaldFocusMode() {
         <DailyBriefing
           data={briefingData}
           onContinue={dismissBriefingAndPersist}
+          dropIn
         />
       ) : null}
 
