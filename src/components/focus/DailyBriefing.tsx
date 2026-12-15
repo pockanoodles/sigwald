@@ -4,17 +4,25 @@ import { AlertTriangle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
+import { cn } from "@/lib/utils";
+
 import type { BriefingData } from "@/types/focus-briefing";
 
 interface DailyBriefingProps {
   data: BriefingData;
   onContinue: () => void | Promise<void>;
+  /** Drops in from the top as it mounts: the day's first open. */
+  dropIn?: boolean;
 }
 
 /**
  * Full-screen first-open-of-day briefing (docs/focus-mode.md §1.4).
  */
-export function DailyBriefing({ data, onContinue }: DailyBriefingProps) {
+export function DailyBriefing({
+  data,
+  onContinue,
+  dropIn = false,
+}: DailyBriefingProps) {
   const plural = (n: number, one: string, many: string) =>
     `${n} ${n === 1 ? one : many}`;
   const readouts = [
@@ -24,7 +32,13 @@ export function DailyBriefing({ data, onContinue }: DailyBriefingProps) {
   ];
 
   return (
-    <div className="fixed inset-0 z-[100] flex flex-col overflow-y-auto bg-background px-4 pb-10 pt-12 md:px-8">
+    <div
+      className={cn(
+        "fixed inset-0 z-[100] flex flex-col overflow-y-auto bg-background px-4 pb-10 pt-12 md:px-8",
+        dropIn && "er-drop-in"
+      )}
+      data-briefing-sheet
+    >
       <div className="mx-auto w-full max-w-xl flex-1 space-y-8">
         {/* The morning readout: three numbers in Michroma, the way a dial
             shows only what it has to. */}
