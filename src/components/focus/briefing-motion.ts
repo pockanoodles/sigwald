@@ -24,6 +24,9 @@ const LIFT: Keyframe[] = [
 ];
 const FADE: Keyframe[] = [{ opacity: 1 }, { opacity: 0 }];
 
+/** One move at a time: a second tap mid-lift is ignored. */
+let moving = false;
+
 function briefingSheet(): HTMLElement | null {
   return document.querySelector<HTMLElement>("[data-briefing-sheet]");
 }
@@ -37,29 +40,44 @@ export async function moveBriefing(
   direction: "enter" | "leave",
   update: () => void
 ): Promise<void> {
-  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const frames = still ? FADE : LIFT;
+  if (moving) return;
+  moving = true;
+  try {
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const frames = still ? FADE : LIFT;
 
-  if (direction === "leave") {
-    const sheet = briefingSheet();
-    if (!sheet) {
-      update();
+    if (direction === "leave") {
+      const sheet = briefingSheet();
+      if (!sheet) {
+        update();
+        return;
+      }
+      const lift = sheet.animate(frames, {
+        duration: still ? FADE_LEAVE_MS : LEAVE_MS,
+        easing: EASE,
+        fill: "forwards",
+      });
+      try {
+        // Cancelled (the page went away mid-lift): the view still changes.
+        await lift.finished.catch(() => undefined);
+        flushSync(update);
+      } finally {
+        // Never leave an invisible sheet over Focus if it's still mounted.
+        lift.cancel();
+      }
       return;
     }
-    await sheet.animate(frames, {
-      duration: still ? FADE_LEAVE_MS : LEAVE_MS,
-      easing: EASE,
-      fill: "forwards",
-    }).finished;
-    flushSync(update);
-    return;
-  }
 
-  flushSync(update);
-  const sheet = briefingSheet();
-  if (!sheet) return;
-  await sheet.animate([...frames].reverse(), {
-    duration: still ? FADE_ENTER_MS : ENTER_MS,
-    easing: EASE,
-  }).finished;
+    flushSync(update);
+    const sheet = briefingSheet();
+    if (!sheet) return;
+    await sheet
+      .animate([...frames].reverse(), {
+        duration: still ? FADE_ENTER_MS : ENTER_MS,
+        easing: EASE,
+      })
+      .finished.catch(() => undefined);
+  } finally {
+    moving = false;
+  }
 }

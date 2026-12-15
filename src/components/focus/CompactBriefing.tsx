@@ -40,7 +40,9 @@ export function CompactBriefing({
           type="button"
           className="flex h-9 w-full items-center justify-between gap-3 px-4 text-left text-[13px] md:px-6"
           onClick={() =>
-            void moveBriefing("enter", () => setExpanded((open) => !open))
+            void moveBriefing(expanded ? "leave" : "enter", () =>
+              setExpanded((open) => !open)
+            )
           }
         >
           <span className="text-muted-foreground">{summaryLine}</span>

@@ -643,10 +643,10 @@
   }
 }
 .er-drop-in {
-  animation: er-drop-in 320ms var(--er-ease) both;
+  animation: er-drop-in 320ms var(--er-ease) backwards;
 }
 @media (prefers-reduced-motion: reduce) {
   .er-drop-in {
-    animation: er-fade-in 200ms var(--er-ease) both !important;
+    animation: er-fade-in 200ms var(--er-ease) backwards !important;
   }
 }
