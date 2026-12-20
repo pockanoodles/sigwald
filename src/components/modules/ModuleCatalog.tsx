@@ -14,11 +14,9 @@ import { Switch } from "@/components/ui/switch";
 import { isModuleId, labelOf, moduleById, shortNameOf } from "@/modules";
 import { CLIENT_MODULES } from "@/modules/client";
 import { NICKNAME_MAX } from "@/modules/names";
-import type {
-  ModuleDescription,
-  ModuleId,
-  ModuleManifest,
-} from "@/modules/types";
+import { cn } from "@/lib/utils";
+
+import type { FunctionId, ModuleId, ModuleManifest } from "@/modules/types";
 
 import { useModulesStore } from "@/store/modules";
 
@@ -158,7 +156,7 @@ function ModulePane({
         </PaneSection>
       ) : null}
 
-      <ModuleSections description={m.description} />
+      <ModuleSections module={m} on={known && on} />
 
       {Settings ? (
         <PaneSection label="Settings">
@@ -255,12 +253,47 @@ function NicknameField({
   );
 }
 
-/** A module's Function, Data inputs, Data outputs and Retained data, the same for every module. */
-function ModuleSections({ description: d }: { description: ModuleDescription }) {
+/**
+ * A module's Function, Data inputs, Data outputs and Retained data, the same
+ * for every module. While it's on, each switch can be turned off on its own;
+ * the other lines are part of the module and go only with it. What an off
+ * switch brings in or puts out is greyed, so the page stays true to what's live.
+ */
+function ModuleSections({ module: m, on }: { module: ModuleManifest; on: boolean }) {
+  const d = m.description;
+  const setFunction = useModulesStore((s) => s.setFunction);
+  const off = new Set(
+    useModulesStore((s) => s.states.find((x) => x.id === m.id)?.functionsOff ?? [])
+  );
+  const dim = (fn: FunctionId) => on && off.has(fn);
+  const flip = async (fn: FunctionId, next: boolean) => {
+    if (!(await setFunction(m.id, fn, next))) {
+      toast.error(`Couldn't turn that ${next ? "on" : "off"}. Try again.`);
+    }
+  };
   return (
     <>
       <PaneSection label="Function">
-        <Rows rows={d.functions.map((f) => [f.where, f.does])} />
+        <Rows
+          rows={d.functions.map((f) => [
+            f.where,
+            <span key={f.id} className="flex items-start justify-between gap-3">
+              <span className={cn(dim(f.id) && "text-muted-foreground")}>{f.does}</span>
+              {!on ? null : f.switch ? (
+                <Switch
+                  checked={!off.has(f.id)}
+                  onCheckedChange={(next) => void flip(f.id, next)}
+                  aria-label={`${f.does}: ${off.has(f.id) ? "off" : "on"}`}
+                  className="mt-0.5 shrink-0"
+                />
+              ) : (
+                <span className="er-label shrink-0 pt-0.5 text-muted-foreground">
+                  Part of {shortNameOf(m)}
+                </span>
+              )}
+            </span>,
+          ])}
+        />
       </PaneSection>
 
       <PaneSection label="Data inputs">
@@ -274,10 +307,15 @@ function ModuleSections({ description: d }: { description: ModuleDescription }) 
           </thead>
           <tbody className="align-top">
             {d.inputs.map((i) => (
-              <tr key={`${i.from}:${i.brings}`} className="border-t border-border">
+              <tr
+                key={`${i.from}:${i.brings}`}
+                className={cn("border-t border-border", dim(i.function) && "opacity-50")}
+              >
                 <td className="py-1.5 pr-3 font-medium text-foreground">{i.from}</td>
                 <td className="py-1.5 pr-3 text-foreground">{i.brings}</td>
-                <td className="py-1.5 text-muted-foreground">{i.when}</td>
+                <td className="py-1.5 text-muted-foreground">
+                  {dim(i.function) ? (i.whileOff === "stored" ? "Off: kept, hidden" : "Off") : i.when}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -286,7 +324,16 @@ function ModuleSections({ description: d }: { description: ModuleDescription }) 
 
       <PaneSection label="Data outputs">
         <SubLabel>Inside Sigwald</SubLabel>
-        <Rows rows={d.outputs.inside.map((o) => [o.to, o.what])} />
+        <Rows
+          rows={d.outputs.inside.map((o) => [
+            o.to,
+            dim(o.function) ? (
+              <span className="text-muted-foreground">{o.what} · off</span>
+            ) : (
+              o.what
+            ),
+          ])}
+        />
         <SubLabel>Out of Sigwald</SubLabel>
         {d.outputs.outside.length === 0 ? (
           <p className="text-sm text-foreground">Nothing leaves Sigwald.</p>

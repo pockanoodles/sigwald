@@ -23,7 +23,8 @@ import type { FunctionId } from "@/modules/types";
  *  - A goal that is done or set aside claims nothing new, but a finished
  *    task keeps its link to it: that link is the goal's history and its XP.
  *  - A goal that waits on a function that's off (one of its claims belongs to
- *    it, or it's a boss on proof it keeps) is frozen: nothing is filed under
+ *    it, it's a boss on proof it keeps, or it's any boss while Stats' bosses
+ *    and XP are off) is frozen: nothing is filed under
  *    it or taken off it, and a boss is neither felled nor moved. It shows
  *    "Waiting on <module>", and settles from the evidence as it then stands
  *    once the function is back.
@@ -94,11 +95,13 @@ export function frozenGoals(
   live: ReadonlySet<FunctionId>
 ): Set<string> {
   const proofWaits = proofPaused(live);
+  // Stats asks about its own switch: with bosses and XP off, no boss is settled.
+  const bossesOff = !live.has("ladder.bosses");
   return new Set(
     goals
       .filter((g) =>
         g.isBoss
-          ? proofWaits && !!g.canvasAssignmentId
+          ? bossesOff || (proofWaits && !!g.canvasAssignmentId)
           : g.taskSources.some((key) => claimPaused(key, live))
       )
       .map((g) => g.id)

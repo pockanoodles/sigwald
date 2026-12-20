@@ -55,7 +55,9 @@ export function GoalSheet({ data }: { data: LadderPayload }) {
       <FilterStrip>
         <span className="er-label pl-2">Goals</span>
         <StripCount>
-          {data.goals.length} · {earning} earned XP {data.hex.state === "current" ? "this hex" : "here"}
+          {data.game
+            ? `${data.goals.length} · ${earning} earned XP ${data.hex.state === "current" ? "this hex" : "here"}`
+            : data.goals.length}
         </StripCount>
         {data.managedExternally ? <Tag>Synced from your vault</Tag> : null}
         <span className="ml-auto flex items-center">
@@ -94,9 +96,13 @@ export function GoalSheet({ data }: { data: LadderPayload }) {
       >
         {data.goals.length === 0 ? (
           <p className="max-w-md px-4 py-6 text-[13px] leading-relaxed text-muted-foreground">
-            {data.hex.state === "past"
-              ? "No goal earned XP in this hex."
-              : "No goals yet. A goal names the stats its work develops, and every task you link to it on Focus › All earns XP for them."}
+            {!data.game
+              ? data.hex.state === "past"
+                ? "No goals in this hex."
+                : "No goals yet. A goal names the stats its work develops; link tasks to it on Focus › All."
+              : data.hex.state === "past"
+                ? "No goal earned XP in this hex."
+                : "No goals yet. A goal names the stats its work develops, and every task you link to it on Focus › All earns XP for them."}
           </p>
         ) : (
           <table className="w-full min-w-[600px] table-fixed select-none border-separate border-spacing-0 text-[13px]">
@@ -106,10 +112,10 @@ export function GoalSheet({ data }: { data: LadderPayload }) {
               <col style={{ width: 104 }} />
               <col style={{ width: 88 }} />
               <col style={{ width: 40 }} />
-              <col style={{ width: 48 }} />
+              {data.game ? <col style={{ width: 48 }} /> : null}
               <col style={{ width: 44 }} />
               <col style={{ width: 44 }} />
-              <col style={{ width: 64 }} />
+              {data.game ? <col style={{ width: 64 }} /> : null}
             </colgroup>
             <thead>
               <tr>
@@ -126,12 +132,16 @@ export function GoalSheet({ data }: { data: LadderPayload }) {
                 >
                   Imp
                 </th>
-                <th scope="col" className={cn(ROW, HEAD, "text-right")} title="XP it earned in this hex">XP</th>
+                {data.game ? (
+                  <th scope="col" className={cn(ROW, HEAD, "text-right")} title="XP it earned in this hex">XP</th>
+                ) : null}
                 <th scope="col" className={cn(ROW, HEAD, "text-right")} title="Tasks finished in this hex">Done</th>
                 <th scope="col" className={cn(ROW, HEAD, "text-right")} title="Tasks open now">Open</th>
-                <th scope="col" className={cn(ROW, HEAD, "border-r-0")} title="Its next boss still standing">
-                  Boss
-                </th>
+                {data.game ? (
+                  <th scope="col" className={cn(ROW, HEAD, "border-r-0")} title="Its next boss still standing">
+                    Boss
+                  </th>
+                ) : null}
               </tr>
             </thead>
             <tbody>
@@ -184,28 +194,32 @@ export function GoalSheet({ data }: { data: LadderPayload }) {
                     <td className={cn(cell, "text-right tabular-nums text-muted-foreground")}>
                       {goal.importance ?? "—"}
                     </td>
-                    <td className={cn(cell, "text-right tabular-nums", goal.xp > 0 ? "text-foreground" : "text-muted-foreground")}>
-                      {goal.xp > 0 ? `+${fmtXp(goal.xp)}` : "—"}
-                    </td>
+                    {data.game ? (
+                      <td className={cn(cell, "text-right tabular-nums", goal.xp > 0 ? "text-foreground" : "text-muted-foreground")}>
+                        {goal.xp > 0 ? `+${fmtXp(goal.xp)}` : "—"}
+                      </td>
+                    ) : null}
                     <td className={cn(cell, "text-right tabular-nums text-muted-foreground")}>{goal.done || "—"}</td>
                     <td className={cn(cell, "text-right tabular-nums text-muted-foreground")}>{goal.open || "—"}</td>
-                    <td
-                      className={cn(cell, "border-r-0 text-muted-foreground")}
-                      title={
-                        goal.nextBoss
-                          ? `${goal.nextBoss.title} · ${shortDay(goal.nextBoss.day, data.today)} · ${countdown(data.today, goal.nextBoss.day)}`
-                          : undefined
-                      }
-                    >
-                      {/* Just the date: the band's Next boss counts down to the nearest one, and the tooltip to this one. */}
-                      {goal.nextBoss ? (
-                        <span className="er-num text-[11px] text-foreground">
-                          {shortDay(goal.nextBoss.day, data.today)}
-                        </span>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
+                    {data.game ? (
+                      <td
+                        className={cn(cell, "border-r-0 text-muted-foreground")}
+                        title={
+                          goal.nextBoss
+                            ? `${goal.nextBoss.title} · ${shortDay(goal.nextBoss.day, data.today)} · ${countdown(data.today, goal.nextBoss.day)}`
+                            : undefined
+                        }
+                      >
+                        {/* Just the date: the band's Next boss counts down to the nearest one, and the tooltip to this one. */}
+                        {goal.nextBoss ? (
+                          <span className="er-num text-[11px] text-foreground">
+                            {shortDay(goal.nextBoss.day, data.today)}
+                          </span>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                    ) : null}
                   </tr>
                 );
               })}
@@ -244,8 +258,8 @@ function FedBy({ goal, cell }: { goal: LadderGoal; cell: string }) {
       className={cn(cell, "text-warning")}
       title={
         goal.managed
-          ? "Nothing feeds it, so it can't earn XP. Name the work it claims in your vault (sources: in its overview), or link tasks to it."
-          : "Nothing feeds it, so it can't earn XP. Edit it to claim a source, repo or course, or link tasks to it."
+          ? "Nothing feeds it, so no work counts toward it. Name the work it claims in your vault (sources: in its overview), or link tasks to it."
+          : "Nothing feeds it, so no work counts toward it. Edit it to claim a source, repo or course, or link tasks to it."
       }
     >
       Nothing

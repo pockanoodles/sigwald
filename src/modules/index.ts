@@ -2,6 +2,7 @@ import courses from "@/modules/courses/manifest";
 import ladder from "@/modules/ladder/manifest";
 import type {
   ClaimOption,
+  FunctionId,
   ModuleId,
   ModuleListing,
   ModuleManifest,
@@ -63,6 +64,21 @@ interface ModuleRow {
   enabled: boolean;
   position: number;
   nickname?: string | null;
+  functionsOff?: readonly string[];
+}
+
+/**
+ * Function ids a later build renamed or split, old to new. Someone who turned
+ * the old one off keeps the new ones off; without this an unknown id is
+ * ignored, which would quietly turn a split function back on.
+ */
+export const RENAMED_FUNCTIONS: Readonly<Record<string, readonly FunctionId[]>> = {};
+
+/** The switches a stored list turns off: this module's, renamed forward, once each. */
+export function cleanFunctionsOff(m: ModuleManifest, ids: readonly string[]): FunctionId[] {
+  const switches = new Set<string>(m.description.functions.filter((f) => f.switch).map((f) => f.id));
+  const forward = ids.flatMap((id) => RENAMED_FUNCTIONS[id] ?? [id]);
+  return [...new Set(forward)].filter((id): id is FunctionId => switches.has(id));
 }
 
 /**
@@ -80,6 +96,7 @@ export function resolveModuleStates(rows: readonly ModuleRow[]): ModuleState[] {
           position: row.position,
           saved: true,
           nickname: row.nickname ?? null,
+          functionsOff: cleanFunctionsOff(m, row.functionsOff ?? []),
         }
       : {
           id: m.id,
@@ -87,6 +104,7 @@ export function resolveModuleStates(rows: readonly ModuleRow[]): ModuleState[] {
           position: index,
           saved: false,
           nickname: null,
+          functionsOff: [],
         };
   }).sort(
     (a, b) =>

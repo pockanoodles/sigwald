@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
       return auth.response;
     }
     const gate = await loadGate(auth.userId);
-    const off = await moduleOffResponse(gate, "ladder");
+    const off = await moduleOffResponse(gate, "ladder", "ladder.bosses");
     if (off) return off;
 
     const userId = auth.userId;

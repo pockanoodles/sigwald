@@ -146,7 +146,7 @@ export interface ModuleDescription {
   inputs: ModuleInput[];
   outputs: {
     /** What it writes into the rest of Sigwald. */
-    inside: { to: ModuleSurface; what: string }[];
+    inside: { to: ModuleSurface; what: string; function: FunctionId }[];
     /** Everything it sends out of Sigwald. Empty means nothing leaves. */
     outside: ModuleEgress[];
   };
@@ -176,6 +176,8 @@ export interface ModuleState {
   saved: boolean;
   /** What they call it in the rail, top bar and ⌘K; null for the module's own short name. */
   nickname: string | null;
+  /** The switches they turned off inside it (only `switch` functions of this module). */
+  functionsOff: FunctionId[];
 }
 
 /** What GET /api/modules returns per module. */

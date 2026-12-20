@@ -87,3 +87,15 @@ export async function makeEvent(
     },
   });
 }
+
+/** Turns these switches off inside a module that's on (and every other one back on). */
+export async function setFunctionsOff(
+  userId: string,
+  id: ModuleId,
+  off: string[]
+): Promise<void> {
+  await prisma.userModule.update({
+    where: { userId_moduleId: { userId, moduleId: id } },
+    data: { functionsOff: off },
+  });
+}

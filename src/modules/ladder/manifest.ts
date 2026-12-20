@@ -106,9 +106,9 @@ const ladder: ModuleManifest = {
     ],
     outputs: {
       inside: [
-        { to: "Tasks", what: "One finished task per repo per day you commit" },
-        { to: "Tasks", what: "Which goals each task serves" },
-        { to: "Focus", what: "A rank lift for tasks that serve a goal" },
+        { to: "Tasks", what: "One finished task per repo per day you commit", function: "ladder.code-days" },
+        { to: "Tasks", what: "Which goals each task serves", function: "ladder.filing" },
+        { to: "Focus", what: "A rank lift for tasks that serve a goal", function: "ladder.lift" },
       ],
       outside: [],
     },

@@ -12,7 +12,7 @@ import {
 } from "@/lib/sigwald/boss-proof";
 import { ensureCurrentHex, hexOfDay } from "@/lib/sigwald/hex";
 import { SOURCE_CLAIMS } from "@/lib/sigwald/goal-input";
-import { buildLadder } from "@/lib/sigwald/ladder";
+import { buildLadder, withoutGame } from "@/lib/sigwald/ladder";
 import { openWorkWhere } from "@/lib/sigwald/open-work";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
@@ -20,6 +20,7 @@ import { prisma } from "@/lib/prisma";
 import { labelOf, moduleById } from "@/modules";
 import { moduleOffResponse } from "@/modules/api";
 import { loadGate } from "@/modules/gate";
+
 import {
   moduleClaimOptions,
   moduleProofItems,
@@ -175,8 +176,9 @@ export async function GET(request: NextRequest) {
       return task ? taskProof(task) : selfProof(goal.status);
     };
 
-    return NextResponse.json(
-      buildLadder({
+    // Stats without its game layer: goals and blocks, no XP, levels or bosses.
+    const game = gate.isLive("ladder.bosses");
+    const payload = buildLadder({
         today,
         hex,
         currentCycleId: running.id,
@@ -217,8 +219,8 @@ export async function GET(request: NextRequest) {
           buildProjected: cycle.buildProjected,
           first: dateOnly(cycle.startDate),
         })),
-      })
-    );
+      });
+    return NextResponse.json(game ? { ...payload, game } : withoutGame(payload));
   } catch (error) {
     logger.error(
       "Sigwald ladder failed",

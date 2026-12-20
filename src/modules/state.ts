@@ -3,10 +3,12 @@
  * imports Prisma, so nothing the browser loads may import it). The gate
  * (src/modules/gate.ts) is built on it, and the core asks the gate.
  */
+import { Prisma } from "@prisma/client";
+
 import { type Db, type DbTransaction, prisma } from "@/lib/prisma";
 
 import { isModuleOrder, moduleById, resolveModuleStates } from "@/modules";
-import type { ModuleId, ModuleState } from "@/modules/types";
+import type { FunctionId, ModuleId, ModuleState } from "@/modules/types";
 
 /**
  * Each module as this person has it. Pass the transaction a caller is inside
@@ -19,21 +21,32 @@ export async function loadModuleStates(
 ): Promise<ModuleState[]> {
   const rows = await db.userModule.findMany({
     where: { userId },
-    select: { moduleId: true, enabled: true, position: true, nickname: true },
+    select: {
+      moduleId: true,
+      enabled: true,
+      position: true,
+      nickname: true,
+      functionsOff: true,
+    },
   });
   return resolveModuleStates(rows);
 }
 
 /**
- * Turns a module on or off or renames it for this person (`nickname`: a
- * string sets it, null clears it, absent keeps it). A module keeps its place
- * either way: the modules page shows where it sits before it's on. Turning
- * one off never deletes anything it stored.
+ * Turns a module on or off, renames it for this person (`nickname`: a string
+ * sets it, null clears it, absent keeps it), or turns switches inside it on
+ * or off (`functions`: id to on). A module keeps its place either way: the
+ * modules page shows where it sits before it's on. Turning anything off never
+ * deletes what it stored.
  */
 export async function updateModule(
   userId: string,
   id: ModuleId,
-  change: { on?: boolean; nickname?: string | null }
+  change: {
+    on?: boolean;
+    nickname?: string | null;
+    functions?: Partial<Record<FunctionId, boolean>>;
+  }
 ): Promise<ModuleState[]> {
   const states = await loadModuleStates(userId);
   const current = states.find((s) => s.id === id);
@@ -55,6 +68,22 @@ export async function updateModule(
       ...(change.nickname !== undefined ? { nickname } : {}),
     },
   });
+  // The switches are one atomic edit of the list, never a rewrite of it:
+  // flips sent at once all land, or none do, and a flip racing another
+  // request's keeps both.
+  const flips = Object.entries(change.functions ?? {});
+  if (flips.length > 0) {
+    const list = flips.reduce<Prisma.Sql>(
+      (acc, [fn, on]) =>
+        on
+          ? Prisma.sql`array_remove(${acc}, ${fn})`
+          : Prisma.sql`array_append(array_remove(${acc}, ${fn}), ${fn})`,
+      Prisma.sql`"functionsOff"`
+    );
+    await prisma.$executeRaw`
+      UPDATE "UserModule" SET "updatedAt" = now(), "functionsOff" = ${list}
+      WHERE "userId" = ${userId} AND "moduleId" = ${id}`;
+  }
   return loadModuleStates(userId);
 }
 

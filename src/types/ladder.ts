@@ -136,6 +136,11 @@ export interface LadderSummary {
 }
 
 export interface LadderPayload {
+  /**
+   * Whether Stats' bosses and XP are on (`ladder.bosses`). Off, the page
+   * shows goals and blocks only: no hexes' XP, levels or bosses.
+   */
+  game: boolean;
   today: string;
   current: HexRef;
   hex: LadderHex;

@@ -38,13 +38,19 @@ interface ModulesStore {
   reorder: (ids: ModuleId[]) => Promise<boolean>;
   /** Sets what they call a module (null for its own name); false if the server refused. */
   setNickname: (id: ModuleId, nickname: string | null) => Promise<boolean>;
+  /** Turns one switch inside a module on or off now, and puts it back if the server refuses. */
+  setFunction: (id: ModuleId, fn: FunctionId, on: boolean) => Promise<boolean>;
 }
 
 const FRESH_MS = 60_000;
 
 async function patchModule(
   id: ModuleId,
-  change: { on?: boolean; nickname?: string | null }
+  change: {
+    on?: boolean;
+    nickname?: string | null;
+    functions?: Partial<Record<FunctionId, boolean>>;
+  }
 ): Promise<ModuleState[]> {
   const res = await fetch(`/api/modules/${id}`, {
     method: "PATCH",
@@ -85,6 +91,9 @@ const reorders: {
   confirmed: ModuleState[] | null;
 } = { chain: Promise.resolve(), latest: 0, pending: 0, confirmed: null };
 
+/** Flips in flight per switch (`<module>:<function>`), like `reorders`. */
+const switches = new Map<string, { chain: Promise<unknown>; latest: number }>();
+
 /**
  * Folds a server answer into `reorders.confirmed`, taking only what that
  * answer speaks for: a reorder owns the order, a toggle or rename owns on/off
@@ -102,7 +111,7 @@ function confirm(answer: ModuleState[], owns: "order" | "settings") {
       const saved = s.saved || a.saved;
       return owns === "order"
         ? { ...s, position: a.position, saved }
-        : { ...s, on: a.on, nickname: a.nickname, saved };
+        : { ...s, on: a.on, nickname: a.nickname, functionsOff: a.functionsOff, saved };
     })
     .sort((a, b) => a.position - b.position);
 }
@@ -117,6 +126,7 @@ function statesFrom(body: { modules: ModuleListing[] }): ModuleState[] {
         enabled: m.on,
         position: m.position,
         nickname: m.nickname,
+        functionsOff: m.functionsOff,
       }))
   );
 }
@@ -218,6 +228,62 @@ export const useModulesStore = create<ModulesStore>()(
         }
       },
 
+      setFunction: async (id, fn, on) => {
+        const flip = (list: ModuleState[], to: boolean) =>
+          list.map((s) =>
+            s.id === id
+              ? {
+                  ...s,
+                  functionsOff: to
+                    ? s.functionsOff.filter((f) => f !== fn)
+                    : [...s.functionsOff.filter((f) => f !== fn), fn],
+                }
+              : s
+          );
+        set({ states: flip(get().states, on) });
+        // Flips of one switch go out one at a time, so the server ends on the
+        // last one sent, and only the latest one's answer is drawn: an older
+        // answer arriving late can't put the switch back.
+        const key = `${id}:${fn}`;
+        const line = switches.get(key) ?? { chain: Promise.resolve(), latest: 0 };
+        switches.set(key, line);
+        const mine = ++line.latest;
+        const sent = line.chain.then(() =>
+          patchModule(id, { functions: { [fn]: on } })
+        );
+        line.chain = sent.catch(() => undefined);
+        try {
+          const states = await sent;
+          confirm(states, "settings");
+          if (mine !== line.latest) return true;
+          // Take only this switch from the answer: a flip of another switch
+          // may still be in flight, and the answer predates it.
+          const held = states.find((s) => s.id === id)?.functionsOff.includes(fn);
+          set({ states: flip(get().states, held === undefined ? on : !held), known: true });
+          return true;
+        } catch (e) {
+          if (mine !== line.latest) return false;
+          // Only this switch goes back, to what the server holds (an earlier
+          // flip may have failed too); offline, to the opposite of this flip.
+          let back = !on;
+          try {
+            const held = (await fetchStates())
+              .find((s) => s.id === id)
+              ?.functionsOff.includes(fn);
+            if (held !== undefined) back = !held;
+          } catch {
+            // keep !on
+          }
+          if (mine !== line.latest) return false;
+          if (reorders.confirmed) reorders.confirmed = flip(reorders.confirmed, back);
+          set({
+            states: flip(get().states, back),
+            error: e instanceof Error ? e.message : "Couldn't change that",
+          });
+          return false;
+        }
+      },
+
       setNickname: async (id, nickname) => {
         try {
           const states = await patchModule(id, { nickname });
@@ -254,6 +320,7 @@ export const useModulesStore = create<ModulesStore>()(
                 enabled: s.on,
                 position: s.position,
                 nickname: s.nickname,
+                functionsOff: s.functionsOff,
               }))
           ),
         };
