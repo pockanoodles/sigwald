@@ -1097,22 +1097,28 @@ model RankerState {
  * A module someone has turned on or off (src/modules). No row means the module's default. Turning one off never deletes its data.
  */
 model UserModule {
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  moduleId  String
-  enabled   Boolean
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  moduleId     String
+  enabled      Boolean
   /**
    * Order in the rail's module section, lowest first.
    */
-  position  Int      @default(0)
+  position     Int      @default(0)
   /**
    * What this person calls the module in the rail, top bar and ⌘K ("School"
    * for Northeastern Undergraduate). Null shows the module's own short name.
    * The Modules page always shows the real name.
    */
-  nickname  String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  nickname     String?
+  /**
+   * Function ids (src/modules/functions.ts) this person turned off with the
+   * module on. Empty means every function on, so a new one starts on for
+   * everyone; an id this build doesn't ship is ignored.
+   */
+  functionsOff String[] @default([])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   @@id([userId, moduleId])
 }
