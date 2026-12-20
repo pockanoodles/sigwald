@@ -3,8 +3,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { logger } from "@/lib/logger";
+import { ownedFeedRefusal } from "@/lib/owned-writes";
 import { pickFields } from "@/lib/pick-fields";
-import { prisma } from "@/lib/prisma";
+
+import { loadGate } from "@/modules/gate";
 
 const LOG_SOURCE = "calendar-feed-route";
 
@@ -23,9 +25,10 @@ export async function GET(
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const { id } = await params;
-    const feed = await prisma.calendarFeed.findUnique({
+    const feed = await gate.db.calendarFeed.findUnique({
       where: {
         id,
         // Ensure the feed belongs to the current user
@@ -66,10 +69,17 @@ export async function PATCH(
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const { id } = await params;
-    const updates = pickFields(await request.json(), EDITABLE_FEED_FIELDS);
-    const updated = await prisma.calendarFeed.update({
+    const body = await request.json();
+    // A feed's URL and type say which module owns it, so nobody moves one.
+    const refused = ownedFeedRefusal(body);
+    if (refused) {
+      return NextResponse.json({ error: refused }, { status: 400 });
+    }
+    const updates = pickFields(body, EDITABLE_FEED_FIELDS);
+    const updated = await gate.db.calendarFeed.update({
       where: {
         id,
         // Ensure the feed belongs to the current user
@@ -108,10 +118,11 @@ export async function DELETE(
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const { id } = await params;
     // The feed's events will be automatically deleted due to the cascade delete in the schema
-    await prisma.calendarFeed.delete({
+    await gate.db.calendarFeed.delete({
       where: {
         id,
         // Ensure the feed belongs to the current user
@@ -120,6 +131,10 @@ export async function DELETE(
     });
     return NextResponse.json({ success: true });
   } catch (error) {
+    // Not theirs, or hidden by the gate: either way there's nothing to delete.
+    if ((error as { code?: string } | null)?.code === "P2025") {
+      return NextResponse.json({ error: "Feed not found" }, { status: 404 });
+    }
     logger.error(
       "Failed to delete feed:",
       {

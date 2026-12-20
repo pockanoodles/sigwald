@@ -22,6 +22,15 @@ export interface TaskControlProps {
   variant: "toolbar" | "card";
 }
 
+/** Props of a module's field in the task dialog. */
+export interface TaskFormFieldProps {
+  /** Whether the dialog is open: a field loads what it offers only then. */
+  open: boolean;
+  /** The goal the task is linked to, as the dialog will save it. */
+  goalId: string | null;
+  onGoalChange: (goalId: string | null) => void;
+}
+
 export interface TasksLens {
   /** Narrows the list and the board (Ladder: to the open goal tab). */
   filter?: <T extends Task>(tasks: T[]) => T[];
@@ -37,6 +46,8 @@ export interface TasksLens {
   rowLabel?: (task: Task) => string | null;
   /** A control on a task's row toolbar and board card (Ladder: the goal picker). */
   Control?: ComponentType<TaskControlProps>;
+  /** A field in the task dialog (Ladder: the Goal field). */
+  FormField?: ComponentType<TaskFormFieldProps>;
 }
 
 /** A core registry with the modules' entries placed after their anchors, in

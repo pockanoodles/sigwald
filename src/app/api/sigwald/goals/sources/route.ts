@@ -8,6 +8,7 @@ import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 
 import { moduleOffResponse } from "@/modules/api";
+import { loadGate } from "@/modules/gate";
 import { moduleClaimOptions, moduleProofItems } from "@/modules/hooks";
 
 const LOG_SOURCE = "SigwaldGoalSourcesAPI";
@@ -30,7 +31,8 @@ export async function GET(request: NextRequest) {
     if ("response" in auth) {
       return auth.response;
     }
-    const off = await moduleOffResponse(auth.userId, "ladder");
+    const gate = await loadGate(auth.userId);
+    const off = await moduleOffResponse(gate, "ladder");
     if (off) return off;
     const userId = auth.userId;
     const settings = await prisma.userSettings.findUnique({ where: { userId }, select: { timeZone: true } });
@@ -38,20 +40,21 @@ export async function GET(request: NextRequest) {
     const since = new Date(Date.now() - RECENT_DAYS * 86_400_000);
 
     const [bySource, claimOptions, projects, items, bound, tasks] = await Promise.all([
-      prisma.task.groupBy({ by: ["source"], where: { userId, parentTaskId: null }, _count: true }),
-      moduleClaimOptions(prisma, userId),
+      // Through the gate: a source or task an off function owns isn't offered.
+      gate.db.task.groupBy({ by: ["source"], where: { userId, parentTaskId: null }, _count: true }),
+      moduleClaimOptions(prisma, userId, gate.live),
       prisma.project.findMany({
         where: { userId, status: "active" },
         select: { id: true, name: true },
         orderBy: { name: "asc" },
       }),
       // What a boss can name as proof: Courses' gradebook items.
-      moduleProofItems(prisma, userId),
+      moduleProofItems(prisma, userId, gate.live),
       prisma.goal.findMany({
         where: { userId, isBoss: true, status: { not: "dropped" }, canvasAssignmentId: { not: null } },
         select: { id: true, canvasAssignmentId: true },
       }),
-      prisma.task.findMany({
+      gate.db.task.findMany({
         where: {
           userId,
           parentTaskId: null,

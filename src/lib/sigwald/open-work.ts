@@ -10,7 +10,8 @@
  */
 import type { Prisma } from "@prisma/client";
 
-import { visibleSourceWhere } from "@/modules/state";
+import { moduleOpenTaskWhere } from "@/modules/hooks";
+import type { FunctionId } from "@/modules/types";
 
 /** Not done, not closed by its source, and not dropped by the person. */
 export function notClosedWhere(): Prisma.TaskWhereInput {
@@ -18,24 +19,11 @@ export function notClosedWhere(): Prisma.TaskWhereInput {
 }
 
 /**
- * Drops tasks whose Canvas course has ended (`Course.endedAt`), reached through
- * the course assignment. A task with no assignment stays. Only a filter: the
- * task isn't touched, and it comes back when the course is live again.
- */
-export function liveCourseWhere(): Prisma.TaskWhereInput {
-  return {
-    OR: [
-      { courseAssignment: null },
-      { courseAssignment: { course: { endedAt: null } } },
-    ],
-  };
-}
-
-/**
  * Work someone can act on now: not closed, a top-level task, not deferred,
- * and already unlocked. `hidden` is the task sources of the modules this
- * person has off (`hiddenTaskSources`): that work is still stored, it just
- * isn't theirs to act on while the module is off.
+ * already unlocked, and still open by the rules of every live function
+ * (`moduleOpenTaskWhere`: Courses drops an ended course's work). Work an
+ * off function owns isn't filtered here: read through `gate.db`, which
+ * hides it.
  *
  * `deferredWithDue` also loads deferred tasks that have a due date, for a
  * caller that applies `deferralHides` itself: a deferral that ends after the
@@ -45,7 +33,7 @@ export function liveCourseWhere(): Prisma.TaskWhereInput {
 export function openWorkWhere(
   userId: string,
   now: Date,
-  hidden: readonly string[] = [],
+  live: ReadonlySet<FunctionId>,
   { deferredWithDue = false }: { deferredWithDue?: boolean } = {}
 ): Prisma.TaskWhereInput {
   return {
@@ -61,8 +49,7 @@ export function openWorkWhere(
         ],
       },
       { OR: [{ unlockAt: null }, { unlockAt: { lte: now } }] },
-      visibleSourceWhere(hidden),
-      liveCourseWhere(),
+      ...moduleOpenTaskWhere(live),
     ],
   };
 }

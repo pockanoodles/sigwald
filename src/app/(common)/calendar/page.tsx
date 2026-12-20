@@ -4,7 +4,7 @@ import { NextRequest } from "next/server";
 
 import { Calendar } from "@/components/calendar/Calendar";
 
-import { prisma } from "@/lib/prisma";
+import { loadGate } from "@/modules/gate";
 
 import {
   AttendeeStatus,
@@ -30,8 +30,10 @@ export default async function HomePage() {
   let events: CalendarEvent[] = [];
 
   if (userId) {
+    // Through the gate: a calendar an off function owns isn't shown.
+    const gate = await loadGate(userId);
     // Fetch calendar feeds
-    const dbFeeds = await prisma.calendarFeed.findMany({
+    const dbFeeds = await gate.db.calendarFeed.findMany({
       where: {
         userId: userId,
       },
@@ -73,7 +75,7 @@ export default async function HomePage() {
     }));
 
     // Fetch calendar events
-    const dbEvents = await prisma.calendarEvent.findMany({
+    const dbEvents = await gate.db.calendarEvent.findMany({
       where: {
         feed: {
           userId: userId,

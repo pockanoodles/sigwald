@@ -5,6 +5,8 @@ import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 
+import { loadGate } from "@/modules/gate";
+
 const LOG_SOURCE = "export-tasks-api";
 
 export async function GET(request: NextRequest) {
@@ -15,13 +17,14 @@ export async function GET(request: NextRequest) {
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     // Get the includeCompleted parameter from the query string
     const includeCompleted =
       request.nextUrl.searchParams.get("includeCompleted") === "true";
 
     // Fetch all tasks for the user
-    const tasks = await prisma.task.findMany({
+    const tasks = await gate.db.task.findMany({
       where: {
         userId,
         // Filter out completed tasks if includeCompleted is false

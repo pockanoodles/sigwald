@@ -43,12 +43,14 @@ function dbWith(
 }
 
 describe("searchTasks", () => {
-  it("asks only for this person's tasks, without a module's that's off", async () => {
+  // A module's tasks leave through the db it's handed (the gate's), which is
+  // proven against a real database in src/__db__/.
+  it("asks only for this person's tasks, through the db it's handed", async () => {
     const { db, taskFind } = dbWith();
-    await searchTasks(db, "u1", q("netflix"), ["CANVAS"]);
+    await searchTasks(db, "u1", q("netflix"));
     const { where } = taskFind.mock.calls[0][0];
     expect(where.userId).toBe("u1");
-    expect(JSON.stringify(where)).toContain("CANVAS");
+    expect(JSON.stringify(where)).toContain("netflix");
   });
 
   it("puts title matches over notes, and open work over done among them", async () => {
@@ -62,7 +64,7 @@ describe("searchTasks", () => {
       taskRow({ id: "word", title: "Assignment 8 (Netflix)" }),
       taskRow({ id: "start", title: "Netflix memo draft" }),
     ]);
-    const group = await searchTasks(db, "u1", q("netflix"), []);
+    const group = await searchTasks(db, "u1", q("netflix"));
     expect(group.hits.map((h) => h.id)).toEqual([
       "start",
       "word",
@@ -81,7 +83,7 @@ describe("searchTasks", () => {
         parentTask: { title: "Essay" },
       }),
     ]);
-    const [hit] = (await searchTasks(db, "u1", q("outline"), [])).hits;
+    const [hit] = (await searchTasks(db, "u1", q("outline"))).hits;
     expect(hit.href).toBe("/focus?view=all&task=parent");
     expect(hit.detail).toBe("In Essay");
   });
@@ -95,7 +97,7 @@ describe("searchTasks", () => {
         dueDate: new Date("2026-11-08T00:00:00Z"),
       }),
     ]);
-    const [hit] = (await searchTasks(db, "u1", q("timesheet"), [])).hits;
+    const [hit] = (await searchTasks(db, "u1", q("timesheet"))).hits;
     // Still due today at 1 PM in New York, not overdue since 7 PM yesterday.
     expect(hit.when).toBe("10h left");
   });

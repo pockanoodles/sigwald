@@ -16,8 +16,9 @@ import {
   setMinutes,
   toZonedTime,
 } from "@/lib/date-utils";
-import { prisma } from "@/lib/prisma";
-import { liveCourseWhere } from "@/lib/sigwald/open-work";
+
+import type { Gate } from "@/modules/gate";
+import { moduleOpenTaskWhere } from "@/modules/hooks";
 
 import { useSettingsStore } from "@/store/settings";
 
@@ -55,7 +56,9 @@ export class TimeSlotManagerImpl implements TimeSlotManager {
   private timeZone: string;
   private busyFeeds = new Map<string, Promise<string[]>>();
 
+  /** `gate` is the person's: what an off function owns never blocks a slot. */
   constructor(
+    private gate: Gate,
     private settings: AutoScheduleSettings,
     private calendarService: CalendarService,
     timeZone?: string
@@ -69,14 +72,14 @@ export class TimeSlotManagerImpl implements TimeSlotManager {
 
   async updateScheduledTasks(userId: string): Promise<void> {
     // Fetch all scheduled tasks
-    const scheduledTasks = await prisma.task.findMany({
+    const scheduledTasks = await this.gate.db.task.findMany({
       where: {
         isAutoScheduled: true,
         scheduledStart: { not: null },
         scheduledEnd: { not: null },
         projectId: { not: null },
         userId,
-        AND: [liveCourseWhere()],
+        AND: moduleOpenTaskWhere(this.gate.live),
       },
     });
 
@@ -345,7 +348,7 @@ export class TimeSlotManagerImpl implements TimeSlotManager {
   private busyCalendars(userId: string): Promise<string[]> {
     let ids = this.busyFeeds.get(userId);
     if (!ids) {
-      ids = busyFeedIds(userId, this.settings.selectedCalendars);
+      ids = busyFeedIds(this.gate, this.settings.selectedCalendars);
       this.busyFeeds.set(userId, ids);
     }
     return ids;

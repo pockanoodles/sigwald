@@ -6,7 +6,9 @@ import { persist } from "zustand/middleware";
 import { ssrSafeJsonStorage } from "@/lib/storage/ssr-safe-json-storage";
 
 import { labelOf, moduleById, resolveModuleStates } from "@/modules";
+import { liveFunctionsOf } from "@/modules/functions";
 import type {
+  FunctionId,
   ModuleId,
   ModuleListing,
   ModuleManifest,
@@ -269,6 +271,16 @@ export function useOnModules(): ModuleManifest[] {
       known ? states.filter((s) => s.on).map((s) => moduleById(s.id)) : [],
     [states, known]
   );
+}
+
+/**
+ * Every function that's live for this person (the client's side of the gate,
+ * src/modules/gate.ts), or null until it's known.
+ */
+export function useLiveFunctions(): ReadonlySet<FunctionId> | null {
+  const states = useModulesStore((s) => s.states);
+  const known = useModulesStore((s) => s.known);
+  return useMemo(() => (known ? liveFunctionsOf(states) : null), [states, known]);
 }
 
 /** Whether a module is on: true or false once known, null before. */

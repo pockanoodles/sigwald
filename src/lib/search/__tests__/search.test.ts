@@ -2,6 +2,8 @@ import type { Db } from "@/lib/prisma";
 import { searchEverything } from "@/lib/search/search";
 import type { SearchGroup } from "@/lib/search/types";
 
+import type { Gate } from "@/modules/gate";
+
 const group = (id: string, ...ranks: number[]): SearchGroup => ({
   id,
   label: id,
@@ -22,9 +24,6 @@ jest.mock("@/lib/search/core", () => ({
 jest.mock("@/modules/hooks", () => ({
   moduleSearch: jest.fn(async () => found.modules),
 }));
-jest.mock("@/modules/state", () => ({
-  moduleView: jest.fn(async () => ({ hidden: [], isOn: () => true })),
-}));
 
 const db = {
   userSettings: {
@@ -34,6 +33,7 @@ const db = {
     })),
   },
 } as unknown as Db;
+const gate = { userId: "u", db, live: new Set(), states: [] } as unknown as Gate;
 
 describe("searchEverything", () => {
   it("puts the group with the best match first, and drops empty ones", async () => {
@@ -44,7 +44,7 @@ describe("searchEverything", () => {
       // A goal with the word in its title.
       modules: [group("goals", 2), group("people", 4)],
     };
-    const groups = await searchEverything(db, "u", "offer");
+    const groups = await searchEverything(gate, "offer");
     expect(groups.map((g) => g.id)).toEqual(["goals", "tasks", "people"]);
   });
 
@@ -56,7 +56,7 @@ describe("searchEverything", () => {
       // "Netflix: Streaming Away…": the name starts with it.
       modules: [group("materials", 1)],
     };
-    const groups = await searchEverything(db, "u", "netflix");
+    const groups = await searchEverything(gate, "netflix");
     expect(groups.map((g) => g.id)).toEqual(["tasks", "materials"]);
   });
 
@@ -66,7 +66,7 @@ describe("searchEverything", () => {
       events: group("events"),
       modules: [group("people", 0)],
     };
-    const groups = await searchEverything(db, "u", "ana");
+    const groups = await searchEverything(gate, "ana");
     expect(groups.map((g) => g.id)).toEqual(["people", "tasks"]);
   });
 
@@ -76,7 +76,7 @@ describe("searchEverything", () => {
       events: group("events", 1),
       modules: [group("people", 1)],
     };
-    const groups = await searchEverything(db, "u", "ana");
+    const groups = await searchEverything(gate, "ana");
     expect(groups.map((g) => g.id)).toEqual(["tasks", "events", "people"]);
   });
 });

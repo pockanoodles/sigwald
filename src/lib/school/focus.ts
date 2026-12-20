@@ -8,13 +8,12 @@ import {
   formatInTimeZone,
   startOfDayIn,
 } from "@/lib/date-utils";
+import type { Db } from "@/lib/prisma";
 import {
   type ClassToday,
   classesBetween,
   nextClass,
 } from "@/lib/school/schedule";
-
-import { isModuleOn } from "@/modules/state";
 
 import type { ClassBrief } from "@/types/focus-briefing";
 
@@ -42,12 +41,15 @@ function brief(c: ClassToday, now: Date, timeZone: string): ClassBrief {
   return { ...c, time, when };
 }
 
-export async function classBriefs(
+/**
+ * School's part of the Focus briefing (the `briefing` slot): today's classes
+ * and the next one. The gate asks it only while classes are live.
+ */
+export async function classBriefing(
+  _db: Db,
   userId: string,
-  now: Date,
-  timeZone: string
-): Promise<{ today: ClassBrief[]; next: ClassBrief | null }> {
-  if (!(await isModuleOn(userId, "courses"))) return { today: [], next: null };
+  { now, timeZone }: { now: Date; timeZone: string }
+): Promise<{ classesToday: ClassBrief[]; nextClass: ClassBrief | null }> {
   const day = dayIn(now, timeZone);
   const [today, next] = await Promise.all([
     classesBetween(
@@ -58,7 +60,7 @@ export async function classBriefs(
     nextClass(userId, now),
   ]);
   return {
-    today: today.map((c) => brief(c, now, timeZone)),
-    next: next ? brief(next, now, timeZone) : null,
+    classesToday: today.map((c) => brief(c, now, timeZone)),
+    nextClass: next ? brief(next, now, timeZone) : null,
   };
 }

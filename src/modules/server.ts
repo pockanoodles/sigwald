@@ -3,9 +3,13 @@
  * import Prisma). The core reads this list and never imports a module's
  * server code itself.
  */
+import type { Prisma } from "@prisma/client";
+
+import { classBriefing } from "@/lib/school/focus";
 import { reconcileClassEvents } from "@/lib/school/schedule";
 import type { Db, DbTransaction } from "@/lib/prisma";
 import type { SearchGroup, SearchQuery } from "@/lib/search/types";
+import type { AttentionGoal } from "@/lib/sigwald/attention";
 import type { RankSignals } from "@/lib/sigwald/rank-stage1";
 
 import {
@@ -14,14 +18,20 @@ import {
   courseRankSignals,
   courseTaskFacts,
 } from "@/modules/courses/facts";
+import { liveCourseWhere } from "@/modules/courses/open-tasks";
 import { courseProofItems } from "@/modules/courses/proof";
 import { searchCourses } from "@/modules/courses/search";
 import { syncCanvasIfDue } from "@/modules/courses/server";
-import { goalRankSignals, goalTaskFacts } from "@/modules/ladder/facts";
+import {
+  goalAttention,
+  goalRankSignals,
+  goalTaskFacts,
+} from "@/modules/ladder/facts";
 import { searchGoals } from "@/modules/ladder/search";
 import { linkChangedTasksToGoals } from "@/modules/ladder/server";
 import { codeClaimKeys, codeClaimOptions } from "@/modules/ladder/code/facts";
 import type { ClaimOption, ModuleId, ProofItem } from "@/modules/types";
+import type { ClassBrief } from "@/types/focus-briefing";
 import { restoreShiftEvents } from "@/modules/work/feed";
 import { searchWork } from "@/modules/work/search";
 import { reconcileTimesheets } from "@/modules/work/timesheet";
@@ -90,6 +100,33 @@ export interface ServerContributions {
    * thing, each hit linking to its page opened on it. Asked only while it's on.
    */
   search?: (db: Db, userId: string, q: SearchQuery) => Promise<SearchGroup[]>;
+  /**
+   * Which of its tasks still count as open work, beyond the core's own rules
+   * (Courses: none of an ended course). Every list of open work applies it
+   * while it's live.
+   */
+  openTaskWhere?: Prisma.TaskWhereInput;
+  /**
+   * The goals each task serves, for the attention list (Ladder's active
+   * goals and their children). Asked only while it's on.
+   */
+  attentionGoals?: (
+    db: Db,
+    userId: string,
+    taskIds: string[]
+  ) => Promise<Map<string, AttentionGoal[]>>;
+  /** What it adds to Focus's daily briefing (School: today's classes and the next one). */
+  briefing?: (
+    db: Db,
+    userId: string,
+    ctx: { now: Date; timeZone: string }
+  ) => Promise<Partial<BriefingParts>>;
+}
+
+/** The parts of Focus's briefing a module fills. */
+export interface BriefingParts {
+  classesToday: ClassBrief[];
+  nextClass: ClassBrief | null;
 }
 
 export const SERVER_MODULES: Record<ModuleId, ServerContributions> = {
@@ -104,6 +141,8 @@ export const SERVER_MODULES: Record<ModuleId, ServerContributions> = {
     claimOptions: courseClaimOptions,
     proofItems: courseProofItems,
     search: searchCourses,
+    openTaskWhere: liveCourseWhere,
+    briefing: classBriefing,
   },
   ladder: {
     afterTasksChange: linkChangedTasksToGoals,
@@ -112,6 +151,7 @@ export const SERVER_MODULES: Record<ModuleId, ServerContributions> = {
     claimKeys: codeClaimKeys,
     claimOptions: codeClaimOptions,
     taskFacts: goalTaskFacts,
+    attentionGoals: goalAttention,
     rankSignals: goalRankSignals,
     search: searchGoals,
   },

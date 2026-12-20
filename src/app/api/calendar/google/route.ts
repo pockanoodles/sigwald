@@ -16,6 +16,8 @@ import { finishOAuth } from "@/lib/oauth/finish";
 import { prisma } from "@/lib/prisma";
 import { TokenManager } from "@/lib/token-manager";
 
+import { loadGate } from "@/modules/gate";
+
 const LOG_SOURCE = "GoogleCalendarAPI";
 
 // Handle Google OAuth callback and account connection. Who it is for comes
@@ -40,6 +42,7 @@ export async function GET(request: NextRequest) {
     if (!app) throw new Error(`The ${pending.app} Google app isn't set up`);
     const oauth2Client = await createGoogleOAuthClient(app);
     const { userId } = pending;
+    const gate = await loadGate(userId);
 
     // Exchange code for tokens, on the exact redirect the sign-in left with
     const { tokens } = await oauth2Client.getToken({
@@ -91,7 +94,7 @@ export async function GET(request: NextRequest) {
       for (const cal of calendarList.data.items) {
         if (cal.id && cal.summary) {
           // Check if calendar feed already exists
-          const existingFeed = await prisma.calendarFeed.findFirst({
+          const existingFeed = await gate.db.calendarFeed.findFirst({
             where: {
               type: "GOOGLE",
               url: cal.id,
@@ -140,6 +143,7 @@ export async function POST(request: NextRequest) {
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const { accountId, calendarId, name, color } = await request.json();
 
@@ -163,7 +167,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Check if calendar already exists
-    const existingFeed = await prisma.calendarFeed.findFirst({
+    const existingFeed = await gate.db.calendarFeed.findFirst({
       where: {
         type: "GOOGLE",
         url: calendarId,
@@ -217,7 +221,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const fresh = await prisma.calendarFeed.findUnique({ where: { id: feed.id } });
+    const fresh = await gate.db.calendarFeed.findUnique({ where: { id: feed.id } });
     return NextResponse.json(fresh ?? feed);
   } catch (error) {
     logger.error(
@@ -248,7 +252,8 @@ export async function PUT(request: NextRequest) {
       );
     }
 
-    const feed = await prisma.calendarFeed.findUnique({
+    const gate = await loadGate(auth.userId);
+    const feed = await gate.db.calendarFeed.findUnique({
       where: { id: feedId, userId: auth.userId },
     });
     if (!feed || feed.type !== "GOOGLE" || !feed.accountId || !feed.url) {

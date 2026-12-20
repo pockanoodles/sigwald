@@ -9,6 +9,10 @@ import type { AutoScheduleSettings, Task } from "@prisma/client";
 import { formatInTimeZone } from "date-fns-tz";
 
 import { expandMeetings } from "@/lib/school/meetings";
+import { prisma } from "@/lib/prisma";
+
+import { openGate } from "@/modules/__tests__/test-gate";
+import { ownedFeedPrefixes } from "@/modules/functions";
 
 const TZ = "America/New_York";
 
@@ -80,7 +84,9 @@ jest.mock("@/lib/prisma", () => ({
     },
   },
 }));
-jest.mock("@/modules/state", () => ({ isModuleOn: jest.fn(async () => true) }));
+jest.mock("@/modules/gate", () =>
+  jest.requireActual("@/modules/__tests__/test-gate").mockGateModule()
+);
 jest.mock("@/lib/logger", () => ({
   logger: {
     debug: jest.fn(),
@@ -124,9 +130,11 @@ const task = {
 
 describe("auto-scheduling around a class", () => {
   it("offers only work-hour slots, none over the class, in New York time", async () => {
+    const gate = openGate("u1", prisma);
     const manager = new TimeSlotManagerImpl(
+      gate,
       settings,
-      new CalendarServiceImpl(),
+      new CalendarServiceImpl(gate),
       TZ
     );
     const slots = await manager.findAvailableSlots(
@@ -156,12 +164,18 @@ describe("auto-scheduling around a class", () => {
     ).toBe(true);
   });
 
-  it("checks every enabled calendar plus classes when none is chosen", async () => {
+  it("checks every enabled calendar plus the modules' own when none is chosen", async () => {
     expect(feedFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
           userId: "u1",
-          OR: [{ enabled: true }, { type: "SCHOOL" }],
+          OR: [
+            { enabled: true },
+            {
+              enabled: true,
+              OR: ownedFeedPrefixes().map((p) => ({ url: { startsWith: p } })),
+            },
+          ],
         },
       })
     );

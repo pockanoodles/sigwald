@@ -2,8 +2,9 @@ import { CalendarEvent } from "@prisma/client";
 
 import { isBusyEvent } from "@/lib/busy-time";
 import { areIntervalsOverlapping } from "@/lib/date-utils";
-import { prisma } from "@/lib/prisma";
-import { liveCourseWhere } from "@/lib/sigwald/open-work";
+
+import type { Gate } from "@/modules/gate";
+import { moduleOpenTaskWhere } from "@/modules/hooks";
 
 import { Conflict, TimeSlot } from "@/types/scheduling";
 
@@ -17,9 +18,31 @@ interface EventCache {
   timestamp: number;
 }
 
+/**
+ * Reads through the gate: a task or calendar an off function owns never
+ * blocks a slot.
+ */
 export class CalendarServiceImpl implements CalendarService {
   private cache: EventCache | null = null;
   private readonly CACHE_TTL = 30 * 60 * 1000; // 30 minutes in milliseconds
+
+  constructor(private gate: Gate) {}
+
+  /** Scheduled tasks that hold their slot (`excludeTaskId` aside). */
+  private scheduledTasks(userId: string, excludeTaskId?: string) {
+    return this.gate.db.task.findMany({
+      where: {
+        isAutoScheduled: true,
+        scheduledStart: { not: null },
+        scheduledEnd: { not: null },
+        id: excludeTaskId ? { not: excludeTaskId } : undefined,
+        userId,
+        // A task the modules no longer count as open (its course ended) has
+        // left scheduling; its old slot frees up.
+        AND: moduleOpenTaskWhere(this.gate.live),
+      },
+    });
+  }
 
   private getDayTimestamp(date: Date): number {
     return new Date(
@@ -104,17 +127,7 @@ export class CalendarServiceImpl implements CalendarService {
     }
 
     // Only check task conflicts if there are no calendar conflicts
-    const scheduledTasks = await prisma.task.findMany({
-      where: {
-        isAutoScheduled: true,
-        scheduledStart: { not: null },
-        scheduledEnd: { not: null },
-        id: excludeTaskId ? { not: excludeTaskId } : undefined,
-        userId,
-        // A task whose course ended has left scheduling; its old slot frees up.
-        AND: [liveCourseWhere()],
-      },
-    });
+    const scheduledTasks = await this.scheduledTasks(userId, excludeTaskId);
 
     for (const task of scheduledTasks) {
       if (
@@ -165,7 +178,7 @@ export class CalendarServiceImpl implements CalendarService {
 
     // Only what blocks time: not all-day, cancelled or marked free.
     const events = (
-      await prisma.calendarEvent.findMany({
+      await this.gate.db.calendarEvent.findMany({
         where: {
           feedId: {
             in: selectedCalendarIds,
@@ -234,17 +247,7 @@ export class CalendarServiceImpl implements CalendarService {
     );
 
     // Fetch all scheduled tasks once
-    const scheduledTasks = await prisma.task.findMany({
-      where: {
-        isAutoScheduled: true,
-        scheduledStart: { not: null },
-        scheduledEnd: { not: null },
-        id: excludeTaskId ? { not: excludeTaskId } : undefined,
-        userId,
-        // A task whose course ended has left scheduling; its old slot frees up.
-        AND: [liveCourseWhere()],
-      },
-    });
+    const scheduledTasks = await this.scheduledTasks(userId, excludeTaskId);
 
     // Check conflicts for each slot
     return slots.map(({ slot, taskId }) => {

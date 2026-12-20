@@ -7,7 +7,15 @@ import {
   moduleTaskFacts,
 } from "@/modules/hooks";
 import type { FactsRequest } from "@/modules/server";
-import type { ModuleId } from "@/modules/types";
+import type { FunctionId, ModuleId } from "@/modules/types";
+
+// Each stand-in slot below is its own function, live when its module is
+// named in `on`, so these tests don't depend on how the real manifests split
+// a module into functions.
+jest.mock("@/modules/functions", () => ({
+  ...jest.requireActual("@/modules/functions"),
+  functionOfHook: (module: string, hook: string) => `${module}.${hook}`,
+}));
 
 // Stand-in contributions, so these tests pin the merging, not the modules.
 // Any module not named here contributes nothing.
@@ -70,10 +78,9 @@ jest.mock("@/modules/server", () => ({
 }));
 
 const db = {} as Db;
-const on =
-  (...ids: ModuleId[]) =>
-  (id: ModuleId) =>
-    ids.includes(id);
+const SLOTS = ["taskFacts", "rankSignals", "claimKeys", "search"];
+const on = (...ids: ModuleId[]): ReadonlySet<FunctionId> =>
+  new Set(ids.flatMap((m) => SLOTS.map((slot) => `${m}.${slot}` as FunctionId)));
 
 describe("moduleTaskFacts", () => {
   it("merges what each module that's on adds, per task", async () => {
@@ -125,10 +132,18 @@ describe("moduleRankSignals", () => {
 });
 
 describe("moduleClaimKeys", () => {
-  it("asks every module, on or off, and keeps every key", async () => {
-    const keys = await moduleClaimKeys(db, "u", ["a", "b"]);
+  it("asks every live module and keeps every key", async () => {
+    const keys = await moduleClaimKeys(db, "u", ["a", "b"], on("ladder", "courses"));
     expect(keys.get("a")).toEqual(["venture:x", "course:a"]);
     expect(keys.get("b")).toEqual(["course:b"]);
+  });
+
+  // A goal holding an off function's key waits on it (`claimPaused`), so a
+  // key missing here never unfiles anything.
+  it("leaves out a module that's off", async () => {
+    const keys = await moduleClaimKeys(db, "u", ["a", "b"], on("ladder"));
+    expect(keys.get("a")).toEqual(["venture:x"]);
+    expect(keys.get("b")).toBeUndefined();
   });
 });
 

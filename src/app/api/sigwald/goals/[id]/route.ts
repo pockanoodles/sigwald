@@ -9,6 +9,7 @@ import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 
 import { moduleOffResponse } from "@/modules/api";
+import { loadGate } from "@/modules/gate";
 
 const LOG_SOURCE = "SigwaldGoalAPI";
 
@@ -72,7 +73,8 @@ export async function PUT(
     if ("response" in auth) {
       return auth.response;
     }
-    const off = await moduleOffResponse(auth.userId, "ladder");
+    const gate = await loadGate(auth.userId);
+    const off = await moduleOffResponse(gate, "ladder");
     if (off) return off;
 
     const userId = auth.userId;
@@ -95,9 +97,9 @@ export async function PUT(
       return new NextResponse("status must be active, done or dropped", { status: 400 });
     }
 
-    const claims = await checkClaims(prisma, userId, json.taskSources);
+    const claims = await checkClaims(prisma, userId, json.taskSources, gate.live);
     if (!claims.ok) return new NextResponse(claims.error, { status: 400 });
-    const proof = await checkProof(prisma, userId, json);
+    const proof = await checkProof(prisma, userId, json, gate.live);
     if (!proof.ok) return new NextResponse(proof.error, { status: 400 });
     const boss = json.isBoss ?? existing.isBoss;
 

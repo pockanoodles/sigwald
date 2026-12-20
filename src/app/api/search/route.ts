@@ -3,13 +3,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { logger } from "@/lib/logger";
-import { prisma } from "@/lib/prisma";
 import { searchEverything } from "@/lib/search/search";
 import {
   SEARCH_MAX_LENGTH,
   SEARCH_MIN_LENGTH,
   type SearchResponse,
 } from "@/lib/search/types";
+
+import { loadGate } from "@/modules/gate";
 
 const LOG_SOURCE = "SearchAPI";
 
@@ -29,7 +30,10 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const groups = await searchEverything(prisma, auth.userId, text);
+    const groups = await searchEverything(
+      await loadGate(auth.userId),
+      text
+    );
     return NextResponse.json<SearchResponse>({ groups });
   } catch (error) {
     logger.error(

@@ -4,7 +4,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 import { newDate, normalizeAllDayDate } from "@/lib/date-utils";
-import { isReadOnlyFeedType } from "@/lib/feed-types";
+import { isReadOnlyFeed } from "@/lib/feed-types";
 import { ssrSafeJsonStorage } from "@/lib/storage/ssr-safe-json-storage";
 import { DEFAULT_TASK_COLOR } from "@/lib/task-utils";
 
@@ -627,7 +627,7 @@ export const useCalendarStore = create<CalendarStore>()((set, get) => ({
         if (!response.ok) {
           throw new Error("Failed to delete event from CalDAV Calendar");
         }
-      } else if (isReadOnlyFeedType(feed.type)) {
+      } else if (isReadOnlyFeed(feed)) {
         // An iCal subscription mirrors someone else's document, and the next
         // sync would bring a deleted event back.
         throw new Error("This calendar is read-only");

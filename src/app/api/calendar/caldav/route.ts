@@ -9,6 +9,8 @@ import { newDate } from "@/lib/date-utils";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 
+import { loadGate } from "@/modules/gate";
+
 import {
   classifyCalDAVError,
   createCalDAVClient,
@@ -31,6 +33,7 @@ export async function POST(request: NextRequest) {
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const json = await request.json();
     const { accountId, calendarId } = json;
@@ -167,7 +170,7 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const existingCalendar = await prisma.calendarFeed.findFirst({
+      const existingCalendar = await gate.db.calendarFeed.findFirst({
         where: {
           url: calendarId,
           userId,
@@ -233,7 +236,7 @@ export async function POST(request: NextRequest) {
         });
 
         // Update the last sync time
-        await prisma.calendarFeed.update({
+        await gate.db.calendarFeed.update({
           where: { id: newCalendar.id, userId },
           data: {
             lastSync: newDate(),

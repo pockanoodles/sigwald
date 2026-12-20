@@ -7,8 +7,6 @@ import type { Db } from "@/lib/prisma";
 import { dueBy, dueDay } from "@/lib/sigwald/due";
 import { humanCountdown } from "@/lib/sigwald/human-countdown";
 
-import { visibleSourceWhere } from "@/modules/state";
-
 import { OTHER_FIELD_RANK, matchRank, topByKeys } from "./rank";
 import {
   SEARCH_CANDIDATES,
@@ -26,23 +24,18 @@ const contains = (text: string) => ({
 /**
  * Tasks by title or notes, open work first and soonest due first within it.
  * A subtask opens its parent, since the sheet nests children under theirs.
- * Tasks of a module that's off stay out, as they do from every list.
+ * `db` is the gate's, so tasks of a function that's off stay out, as they
+ * do from every list.
  */
 export async function searchTasks(
   db: Db,
   userId: string,
-  q: SearchQuery,
-  hiddenSources: readonly string[]
+  q: SearchQuery
 ): Promise<SearchGroup> {
   const rows = await db.task.findMany({
     where: {
       userId,
-      AND: [
-        visibleSourceWhere(hiddenSources),
-        {
-          OR: [{ title: contains(q.text) }, { description: contains(q.text) }],
-        },
-      ],
+      OR: [{ title: contains(q.text) }, { description: contains(q.text) }],
     },
     select: {
       id: true,

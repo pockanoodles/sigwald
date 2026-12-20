@@ -4,33 +4,15 @@ import { authenticateRequest } from "@/lib/auth/api-auth";
 import { dayIn, newDate, startOfDayIn } from "@/lib/date-utils";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
-import { type AttentionGoal, computeAttention } from "@/lib/sigwald/attention";
+import { computeAttention } from "@/lib/sigwald/attention";
 import { aimedDue, dueBy } from "@/lib/sigwald/due";
 import { openWorkWhere } from "@/lib/sigwald/open-work";
 import { userTimeZone } from "@/lib/user-time-zone";
 
-import { moduleView } from "@/modules/state";
+import { loadGate } from "@/modules/gate";
+import { moduleAttentionGoals } from "@/modules/hooks";
 
 const LOG_SOURCE = "SigwaldFocusAttentionAPI";
-
-type GoalRow = {
-  title: string;
-  externalId: string | null;
-  isBoss: boolean;
-  targetDate: Date | null;
-};
-
-function toAttentionGoal(
-  goal: GoalRow & { childLinks: Array<{ child: GoalRow }> }
-): AttentionGoal {
-  return {
-    title: goal.title,
-    externalId: goal.externalId,
-    isBoss: goal.isBoss,
-    targetDate: goal.targetDate,
-    children: goal.childLinks.map(({ child }) => ({ ...child, children: [] })),
-  };
-}
 
 /**
  * GET /api/sigwald/focus/attention
@@ -52,38 +34,28 @@ export async function GET(request: NextRequest) {
     }
 
     const now = newDate();
-    const [modules, timeZone] = await Promise.all([
-      moduleView(auth.userId),
+    const [gate, timeZone] = await Promise.all([
+      loadGate(auth.userId),
       userTimeZone(prisma, auth.userId),
     ]);
-    const goalFields = {
-      title: true,
-      externalId: true,
-      isBoss: true,
-      targetDate: true,
-    } as const;
 
-    const rows = await prisma.task.findMany({
-      where: openWorkWhere(auth.userId, now, modules.hidden),
+    const rows = await gate.db.task.findMany({
+      where: openWorkWhere(auth.userId, now, gate.live),
       select: {
         id: true,
         title: true,
         source: true,
         dueDate: true,
         aimBy: true,
-        goalLinks: {
-          where: { goal: { status: "active" } },
-          select: {
-            goal: {
-              select: {
-                ...goalFields,
-                childLinks: { select: { child: { select: goalFields } } },
-              },
-            },
-          },
-        },
       },
     });
+    // With Stats off, the attention list doesn't speak of goals.
+    const goals = await moduleAttentionGoals(
+      gate.db,
+      auth.userId,
+      rows.map((r) => r.id),
+      gate.live
+    );
 
     const result = computeAttention(
       rows.map((r) => {
@@ -96,10 +68,7 @@ export async function GET(request: NextRequest) {
             r.dueDate && dueBy(r.dueDate, r.source, timeZone),
             r.aimBy
           ),
-          // With Ladder off, the attention list doesn't speak of goals.
-          goals: modules.isOn("ladder")
-            ? r.goalLinks.map((l) => toAttentionGoal(l.goal))
-            : [],
+          goals: goals.get(r.id) ?? [],
         };
       }),
       now,

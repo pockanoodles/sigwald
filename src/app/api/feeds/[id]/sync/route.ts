@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { SESSION_ONLY } from "@/lib/auth/scopes";
-import { isReadOnlyFeedType } from "@/lib/feed-types";
+import { isReadOnlyFeed } from "@/lib/feed-types";
 import { newDate } from "@/lib/date-utils";
 import { logger } from "@/lib/logger";
-import { prisma } from "@/lib/prisma";
+
+import { loadGate } from "@/modules/gate";
 
 const LOG_SOURCE = "FeedSyncAPI";
 
@@ -28,12 +29,13 @@ export async function POST(
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const { events } = await request.json();
     const { id: feedId } = await params;
 
     // Verify the feed belongs to the current user
-    const feed = await prisma.calendarFeed.findUnique({
+    const feed = await gate.db.calendarFeed.findUnique({
       where: {
         id: feedId,
         userId,
@@ -47,7 +49,7 @@ export async function POST(
     // This route replaces a feed's events with whatever the caller sends. An
     // iCal feed is synced by the server from its URL, so taking a body here
     // would let a caller wipe or forge it. Refuse before anything is deleted.
-    if (isReadOnlyFeedType(feed.type)) {
+    if (isReadOnlyFeed(feed)) {
       return NextResponse.json(
         { error: "This calendar is read-only" },
         { status: 403 }
@@ -55,7 +57,7 @@ export async function POST(
     }
 
     // Start a transaction to ensure data consistency
-    await prisma.$transaction(async (tx) => {
+    await gate.db.$transaction(async (tx) => {
       // Delete existing events for this feed
       await tx.calendarEvent.deleteMany({
         where: { feedId },

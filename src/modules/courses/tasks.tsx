@@ -19,7 +19,6 @@ import {
   SUBMISSION_FILTER,
 } from "@/modules/courses/task-filters";
 
-import { useModuleOn } from "@/store/modules";
 
 import type { Task } from "@/types/task";
 
@@ -61,17 +60,16 @@ export const MATERIALS_COLUMN: TaskColumn = {
   sortValue: (t) => t.materialCount?.total || null,
 };
 
-export function useCoursesTasksLens(): TasksLens | null {
-  const on = useModuleOn("courses");
+export function useCoursesTasksLens(live: boolean): TasksLens | null {
   return useMemo(
     () =>
-      on === true
+      live
         ? {
             columns: [MATERIALS_COLUMN],
             filters: [COURSE_FILTER, SUBMISSION_FILTER],
             rowLabel: (task: Task) => task.courseLabel ?? null,
           }
         : null,
-    [on]
+    [live]
   );
 }

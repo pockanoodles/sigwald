@@ -18,7 +18,9 @@ import { logger } from "@/lib/logger";
 // import { CalDAVTaskProvider } from "./providers/caldav-provider";
 // Import utility to get Microsoft Graph client
 import { getMsGraphClient } from "@/lib/outlook-utils";
-import { prisma } from "@/lib/prisma";
+import { type Db, prisma } from "@/lib/prisma";
+
+import { loadGate } from "@/modules/gate";
 
 import { TaskStatus } from "@/types/task";
 
@@ -170,8 +172,15 @@ export class TaskSyncManager {
       // Get the tracker instance
       const tracker = new TaskChangeTracker();
 
+      // Every task read goes through the owner's gate: a task an off function
+      // owns isn't pushed out, linked or matched while it's off. Nothing
+      // remote is deleted for it either: remote deletes come only from a
+      // tracked DELETE, and a change for a hidden task stays queued.
+      const gate = await loadGate(mapping.provider.userId);
+
       // Implement true bidirectional sync
       await this.syncBidirectional(
+        gate.db,
         provider,
         mapping,
         result,
@@ -296,6 +305,7 @@ export class TaskSyncManager {
    * Bidirectional sync implementation that compares timestamps
    * to determine which version (local or external) is more recent
    *
+   * @param db The owner's gated client (`gate.db`)
    * @param provider The task provider
    * @param mapping The task list mapping
    * @param result The sync result tracker
@@ -303,6 +313,7 @@ export class TaskSyncManager {
    * @param tracker The change tracker
    */
   private async syncBidirectional(
+    db: Db,
     provider: TaskProviderInterface,
     mapping: TaskListMapping & { provider: DbTaskProvider },
     result: SyncResult,
@@ -312,7 +323,7 @@ export class TaskSyncManager {
     try {
       // Step 1: Fetch tasks from both sources
       const localTasks = (
-        await prisma.task.findMany({
+        await db.task.findMany({
           where: {
             projectId: mapping.projectId,
           },
@@ -355,6 +366,7 @@ export class TaskSyncManager {
           try {
             if (change.changeType === "CREATE") {
               await this.processCreateChange(
+                db,
                 change.taskId,
                 provider,
                 mapping,
@@ -364,6 +376,7 @@ export class TaskSyncManager {
               result.imported++;
             } else if (change.changeType === "UPDATE") {
               await this.processUpdateChange(
+                db,
                 change.taskId,
                 provider,
                 mapping,
@@ -393,7 +406,7 @@ export class TaskSyncManager {
         // Refresh local tasks data if we processed any changes
         if (processedTaskIds.size > 0) {
           // Get the updated task data for tasks we just processed
-          const refreshedTasks = await prisma.task.findMany({
+          const refreshedTasks = await db.task.findMany({
             where: {
               id: {
                 in: Array.from(processedTaskIds),
@@ -439,6 +452,7 @@ export class TaskSyncManager {
           if (localTask) {
             // Task exists in both systems - resolve based on update timestamps
             await this.resolveTaskConflict(
+              db,
               localTask,
               externalTask,
               provider,
@@ -456,6 +470,7 @@ export class TaskSyncManager {
             if (matchedTask) {
               // Link the local task to the external one
               await this.linkTasks(
+                db,
                 matchedTask,
                 externalTask,
                 mapping,
@@ -476,7 +491,7 @@ export class TaskSyncManager {
                 mapping.projectId
               );
 
-              await prisma.task.create({
+              await db.task.create({
                 data: {
                   title: internalTask.title || "Untitled Task",
                   description: internalTask.description,
@@ -541,7 +556,7 @@ export class TaskSyncManager {
           );
 
           // Update local task with external reference
-          await prisma.task.update({
+          await db.task.update({
             where: { id: localTask.id },
             data: {
               externalTaskId: createdTask.id,
@@ -603,7 +618,7 @@ export class TaskSyncManager {
           }
 
           // Delete the local task only if no recent changes
-          await prisma.task.delete({
+          await db.task.delete({
             where: { id: localTask.id },
           });
 
@@ -634,6 +649,7 @@ export class TaskSyncManager {
    * Process a CREATE change
    */
   private async processCreateChange(
+    db: Db,
     taskId: string,
     provider: TaskProviderInterface,
     mapping: TaskListMapping & { provider: DbTaskProvider },
@@ -641,7 +657,7 @@ export class TaskSyncManager {
   ): Promise<void> {
     if (taskId === null) return; // This can happen if the task was deleted
     // Get the task details
-    const task = await prisma.task.findUnique({
+    const task = await db.task.findUnique({
       where: { id: taskId },
       include: {
         tags: true,
@@ -650,6 +666,7 @@ export class TaskSyncManager {
     });
 
     if (!task) {
+      // Gone, or hidden while its function is off: the change stays queued.
       throw new Error(`Task ${taskId} not found for CREATE change`);
     }
 
@@ -681,7 +698,7 @@ export class TaskSyncManager {
     );
 
     // Update the local task with the external ID
-    await prisma.task.update({
+    await db.task.update({
       where: { id: task.id },
       data: {
         externalTaskId: createdTask.id,
@@ -703,6 +720,7 @@ export class TaskSyncManager {
    * Process an UPDATE change
    */
   private async processUpdateChange(
+    db: Db,
     taskId: string,
     provider: TaskProviderInterface,
     mapping: TaskListMapping & { provider: DbTaskProvider },
@@ -710,7 +728,7 @@ export class TaskSyncManager {
   ): Promise<void> {
     if (taskId === null) return; // This can happen if the task was deleted
     // Get the task details
-    const task = await prisma.task.findUnique({
+    const task = await db.task.findUnique({
       where: { id: taskId },
       include: {
         tags: true,
@@ -719,6 +737,7 @@ export class TaskSyncManager {
     });
 
     if (!task) {
+      // Gone, or hidden while its function is off: the change stays queued.
       throw new Error(`Task ${taskId} not found for UPDATE change`);
     }
 
@@ -751,7 +770,7 @@ export class TaskSyncManager {
     );
 
     // Update the local task with sync metadata
-    await prisma.task.update({
+    await db.task.update({
       where: { id: task.id },
       data: {
         externalUpdatedAt: updatedTask.lastModified
@@ -837,12 +856,13 @@ export class TaskSyncManager {
    * Link a local task to an external task
    */
   private async linkTasks(
+    db: Db,
     localTask: TaskWithSync,
     externalTask: ExternalTask,
     mapping: TaskListMapping & { provider: DbTaskProvider },
     providerType: string
   ): Promise<void> {
-    await prisma.task.update({
+    await db.task.update({
       where: { id: localTask.id },
       data: {
         externalTaskId: externalTask.id,
@@ -863,6 +883,7 @@ export class TaskSyncManager {
    * Resolve conflicts between local and external task versions
    */
   private async resolveTaskConflict(
+    db: Db,
     localTask: TaskWithSync,
     externalTask: ExternalTask,
     provider: TaskProviderInterface,
@@ -902,7 +923,7 @@ export class TaskSyncManager {
       const { tags, project, goalLinks, ...updateData } = mergedData;
 
       // Update local task with the merged data
-      await prisma.task.update({
+      await db.task.update({
         where: { id: localTask.id },
         data: {
           // Use type assertion to handle the TaskUpdateInput type
@@ -934,7 +955,7 @@ export class TaskSyncManager {
       );
 
       // Update local task's external metadata
-      await prisma.task.update({
+      await db.task.update({
         where: { id: localTask.id },
         data: {
           externalUpdatedAt: updatedTask.lastModified

@@ -36,8 +36,6 @@ export interface ModuleManifest {
   defaultOn: boolean;
   /** Its one entry in the rail. Other views of it live in the top bar. */
   page?: { href: string; keywords: string[] };
-  /** The `Task.source` values it owns. When it's off, those tasks leave every list. */
-  sources: string[];
   /**
    * Its sources whose tasks it plans again on its own cadence (a timesheet). Nobody can drop one: the module keeps exactly
    * one open task per routine, so a dropped one would stall it. Skip and
@@ -77,6 +75,41 @@ export type ModuleSurface =
  */
 export type ModuleHook = string;
 
+/**
+ * A function's stable key: its module's id, a dot, a name ("courses.classes").
+ * Written by hand and never derived from the line's text, so rewording a line
+ * never moves its wiring or anyone's switch.
+ */
+export type FunctionId = `${ModuleId}.${string}`;
+
+/**
+ * One thing a module does. Everything below it (its hooks, jobs, inputs and
+ * owned data) is live exactly when the function is (src/modules/gate.ts).
+ */
+export interface ModuleFunction {
+  id: FunctionId;
+  where: ModuleSurface;
+  does: string;
+  hooks: ModuleHook[];
+  /**
+   * A person can turn it off on its own, with the module on. The rest go
+   * only with their module.
+   */
+  switch?: boolean;
+  /** What it owns: hidden everywhere whenever it isn't live, never deleted. */
+  owns?: {
+    /** `Task.source` values ("CANVAS"). */
+    sources?: string[];
+    /** `CalendarFeed.url` prefixes ("school:"). */
+    feeds?: string[];
+    /**
+     * Claim keys a goal can hold, exact or by prefix ending in ":"
+     * ("CANVAS", "course:"). A goal holding one pauses while it isn't live.
+     */
+    claims?: string[];
+  };
+}
+
 /** One way data comes into a module. */
 export interface ModuleInput {
   /** Who or what it comes from: "Canvas", "You", "A schedule import". */
@@ -88,6 +121,15 @@ export interface ModuleInput {
   /** How it arrives in code, checked by the description test: a background
    *  job's id, an API route's path, or "you" for a page's own forms. */
   via: { job: string } | { route: string } | "you";
+  /** The function it feeds. */
+  function: FunctionId;
+  /**
+   * What happens when it arrives while that function is off. "refused" (the
+   * default) answers 409: right for a sender that sends everything again,
+   * since the gap fills in once it's back on. "stored" keeps it, hidden and
+   * firing nothing: for a sender that never sends the same thing twice.
+   */
+  whileOff?: "refused" | "stored";
 }
 
 /**
@@ -99,7 +141,7 @@ export interface ModuleDescription {
   /** What it is, in one concrete line. */
   synopsis: string;
   /** One line per function, tagged with where it shows. */
-  functions: { where: ModuleSurface; does: string; hooks: ModuleHook[] }[];
+  functions: ModuleFunction[];
   /** Every way data comes in. */
   inputs: ModuleInput[];
   outputs: {
@@ -118,10 +160,8 @@ export interface ModuleDescription {
     off: {
       /** What stays stored. Turning a module off deletes nothing. */
       kept: string[];
-      /** What stops or hides. */
+      /** What stops or hides. Nothing keeps going: off means off. */
       stops: string[];
-      /** What keeps going anyway. */
-      continues: string[];
     };
   };
 }

@@ -19,6 +19,7 @@
     "format:check": "prettier --check \"**/*.{js,jsx,ts,tsx,json,md}\"",
     "type-check": "tsc --noEmit",
     "test:unit": "NODE_OPTIONS=--max-old-space-size=1536 jest",
+    "test:db": "NODE_OPTIONS=--max-old-space-size=1536 jest -c jest.db.config.js",
     "test:e2e": "playwright test",
     "credentials:encrypt": "tsx scripts/encrypt-credentials.ts",
     "prisma:generate": "prisma generate",

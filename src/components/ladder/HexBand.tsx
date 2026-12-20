@@ -359,6 +359,7 @@ function TrackDay({
 function bossState(boss: LadderBoss, gone: boolean) {
   if (boss.felled) return `felled · ${boss.proof.label}`;
   if (boss.proof.state === "missed") return "missed";
+  if (boss.proof.state === "paused") return boss.proof.label;
   return gone ? `date passed · ${boss.proof.label}` : boss.proof.label;
 }
 
@@ -375,7 +376,7 @@ function BossMark({ boss, gone, onOpen }: { boss: LadderBoss; gone: boolean; onO
         "block h-[7px] w-[7px] rotate-45",
         boss.felled
           ? "bg-foreground"
-          : gone
+          : gone && boss.proof.state !== "paused"
             ? "border border-ink-faint"
             : "border-[1.5px] border-foreground bg-background"
       )}

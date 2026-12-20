@@ -32,10 +32,9 @@ jest.mock("@/modules/hooks", () => ({
   moduleTaskFacts: jest.fn(async () => new Map()),
   tasksChanged: jest.fn(),
 }));
-jest.mock("@/modules/state", () => ({
-  moduleView: jest.fn(async () => ({ isOn: () => true })),
-  visibleSourceWhere: jest.fn(() => ({})),
-}));
+jest.mock("@/modules/gate", () =>
+  jest.requireActual("@/modules/__tests__/test-gate").mockGateModule()
+);
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = prisma as any;

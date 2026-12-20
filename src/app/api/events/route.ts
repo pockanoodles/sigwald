@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { SESSION_ONLY } from "@/lib/auth/scopes";
-import { isReadOnlyFeedType } from "@/lib/feed-types";
+import { isReadOnlyFeed } from "@/lib/feed-types";
 import { newDate } from "@/lib/date-utils";
 import { logger } from "@/lib/logger";
-import { prisma } from "@/lib/prisma";
+
+import { loadGate } from "@/modules/gate";
 
 const LOG_SOURCE = "events-route";
 
@@ -18,11 +19,12 @@ export async function GET(request: NextRequest) {
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     logger.debug("Fetching events from database...", {}, LOG_SOURCE);
 
     // Get events from feeds that belong to the current user
-    const events = await prisma.calendarEvent.findMany({
+    const events = await gate.db.calendarEvent.findMany({
       where: {
         feed: {
           userId,
@@ -64,6 +66,7 @@ export async function POST(request: NextRequest) {
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const {
       feedId,
@@ -85,7 +88,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Check if the feed belongs to the current user
-    const feed = await prisma.calendarFeed.findUnique({
+    const feed = await gate.db.calendarFeed.findUnique({
       where: {
         id: feedId,
         userId,
@@ -105,7 +108,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (isReadOnlyFeedType(feed.type)) {
+    if (isReadOnlyFeed(feed)) {
       return NextResponse.json(
         { error: "This calendar is read-only" },
         { status: 403 }
@@ -113,7 +116,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Create event in database
-    const event = await prisma.calendarEvent.create({
+    const event = await gate.db.calendarEvent.create({
       data: {
         feedId,
         title,
@@ -152,6 +155,7 @@ export async function PATCH(request: NextRequest) {
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const {
       id,
@@ -173,7 +177,7 @@ export async function PATCH(request: NextRequest) {
     }
 
     // Check if the event belongs to a feed owned by the current user
-    const existingEvent = await prisma.calendarEvent.findUnique({
+    const existingEvent = await gate.db.calendarEvent.findUnique({
       where: { id },
       include: {
         feed: true,
@@ -187,14 +191,14 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    if (isReadOnlyFeedType(existingEvent.feed.type)) {
+    if (isReadOnlyFeed(existingEvent.feed)) {
       return NextResponse.json(
         { error: "This calendar is read-only" },
         { status: 403 }
       );
     }
 
-    const event = await prisma.calendarEvent.update({
+    const event = await gate.db.calendarEvent.update({
       where: { id },
       data: {
         title,
@@ -233,6 +237,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const { id } = await request.json();
 
@@ -244,7 +249,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     // Check if the event belongs to a feed owned by the current user
-    const existingEvent = await prisma.calendarEvent.findUnique({
+    const existingEvent = await gate.db.calendarEvent.findUnique({
       where: { id },
       include: {
         feed: true,
@@ -258,14 +263,14 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    if (isReadOnlyFeedType(existingEvent.feed.type)) {
+    if (isReadOnlyFeed(existingEvent.feed)) {
       return NextResponse.json(
         { error: "This calendar is read-only" },
         { status: 403 }
       );
     }
 
-    await prisma.calendarEvent.delete({
+    await gate.db.calendarEvent.delete({
       where: { id },
     });
 

@@ -8,6 +8,7 @@ import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 
 import { moduleOffResponse } from "@/modules/api";
+import { loadGate } from "@/modules/gate";
 
 const LOG_SOURCE = "SigwaldXpAPI";
 
@@ -35,7 +36,8 @@ export async function GET(request: NextRequest) {
     if ("response" in auth) {
       return auth.response;
     }
-    const off = await moduleOffResponse(auth.userId, "ladder");
+    const gate = await loadGate(auth.userId);
+    const off = await moduleOffResponse(gate, "ladder");
     if (off) return off;
 
     const userId = auth.userId;
@@ -76,7 +78,9 @@ export async function GET(request: NextRequest) {
         },
       }),
       // Subtasks are checklist items under a task, not work of their own.
-      prisma.task.findMany({
+      // Through the gate, as on the Stats page: work an off function owns
+      // earns nothing while it's off, and counts again when it's back.
+      gate.db.task.findMany({
         where: { userId, parentTaskId: null, status: "completed", completedAt: { not: null } },
         select: { id: true, completedAt: true, source: true, goalLinks: { select: { goalId: true } } },
       }),

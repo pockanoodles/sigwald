@@ -12,7 +12,8 @@
 
 import type { ProofItem } from "@/modules/types";
 
-export type ProofState = "open" | "done" | "missed";
+/** "paused": the function that keeps the proof is off, so the boss waits on it. */
+export type ProofState = "open" | "done" | "missed" | "paused";
 
 export interface BossProof {
   /** Where Sigwald looks. Null: nowhere, so the boss is marked by hand. */
@@ -27,6 +28,14 @@ export function itemProof(item: ProofItem | undefined): BossProof {
   return item
     ? { source: "canvas", state: item.state, label: item.label }
     : { source: "canvas", state: "open", label: "Not in your gradebook yet" };
+}
+
+/**
+ * A boss whose proof is kept by a function that's off: neither felled nor
+ * missed, and its day passing doesn't count against it.
+ */
+export function pausedProof(waitingOn: string): BossProof {
+  return { source: "canvas", state: "paused", label: `Waiting on ${waitingOn}` };
 }
 
 export function taskProof(task: { status: string }): BossProof {

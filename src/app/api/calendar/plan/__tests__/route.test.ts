@@ -3,6 +3,9 @@ import { createHash } from "node:crypto";
 import { hashToken } from "@/lib/ical-out";
 import { prisma } from "@/lib/prisma";
 
+jest.mock("@/modules/gate", () =>
+  jest.requireActual("@/modules/__tests__/test-gate").mockGateModule()
+);
 jest.mock("@/lib/prisma", () => ({
   prisma: {
     calendarSubscription: {

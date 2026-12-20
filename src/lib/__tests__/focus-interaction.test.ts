@@ -22,6 +22,9 @@ jest.mock("@/lib/date-utils", () => ({
   // Wednesday 2 Dec 2026, 10:00 in New York.
   newDate: () => new Date("2026-12-02T15:00:00.000Z"),
 }));
+jest.mock("@/modules/gate", () =>
+  jest.requireActual("@/modules/__tests__/test-gate").mockGateModule()
+);
 jest.mock("@/lib/prisma", () => {
   const tx = {
     taskInteraction: { create: jest.fn().mockResolvedValue({ id: "i1" }) },

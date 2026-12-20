@@ -5,6 +5,8 @@ import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 
+import { loadGate } from "@/modules/gate";
+
 const LOG_SOURCE = "accounts-route";
 
 export async function GET(request: NextRequest) {
@@ -62,6 +64,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const { accountId } = await request.json();
     if (!accountId) {
@@ -89,7 +92,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     // First delete all calendar feeds associated with this account
-    await prisma.calendarFeed.deleteMany({
+    await gate.db.calendarFeed.deleteMany({
       where: {
         accountId,
         userId,

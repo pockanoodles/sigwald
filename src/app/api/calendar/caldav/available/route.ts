@@ -5,6 +5,8 @@ import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 
+import { loadGate } from "@/modules/gate";
+
 import {
   classifyCalDAVError,
   createCalDAVClient,
@@ -26,6 +28,7 @@ export async function GET(request: NextRequest) {
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const { searchParams } = new URL(request.url);
     const accountId = searchParams.get("accountId");
@@ -160,7 +163,7 @@ export async function GET(request: NextRequest) {
       }));
 
       // Get existing calendars for this account
-      const existingCalendars = await prisma.calendarFeed.findMany({
+      const existingCalendars = await gate.db.calendarFeed.findMany({
         where: {
           accountId: account.id,
           type: "CALDAV",

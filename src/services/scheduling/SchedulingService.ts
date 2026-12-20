@@ -2,8 +2,9 @@ import { AutoScheduleSettings, Task } from "@prisma/client";
 
 import { addDays, newDate } from "@/lib/date-utils";
 import { logger } from "@/lib/logger";
-import { prisma } from "@/lib/prisma";
 import { aimedDue } from "@/lib/sigwald/due";
+
+import type { Gate } from "@/modules/gate";
 
 import { useSettingsStore } from "@/store/settings";
 
@@ -40,8 +41,13 @@ export class SchedulingService {
   private timeZone: string | undefined;
   private metrics: PerformanceMetrics[] = [];
 
-  constructor(settings?: AutoScheduleSettings, timeZone?: string) {
-    this.calendarService = new CalendarServiceImpl();
+  /** Reads and writes through `gate`, the person's: their off functions' work stays put. */
+  constructor(
+    private gate: Gate,
+    settings?: AutoScheduleSettings,
+    timeZone?: string
+  ) {
+    this.calendarService = new CalendarServiceImpl(gate);
     this.settings = settings || null;
     this.timeZone = timeZone;
   }
@@ -119,6 +125,7 @@ export class SchedulingService {
     }
 
     const manager = new TimeSlotManagerImpl(
+      this.gate,
       settings,
       this.calendarService,
       this.timeZone
@@ -238,7 +245,7 @@ export class SchedulingService {
 
     // Get all tasks (including locked ones) to return
     const finalFetchStart = this.startMetric("fetchFinalTasks");
-    const allTasks = await prisma.task.findMany({
+    const allTasks = await this.gate.db.task.findMany({
       where: {
         id: {
           in: tasks.map((t) => t.id),
@@ -301,7 +308,7 @@ export class SchedulingService {
         });
 
         // Update the task with the selected slot
-        const updatedTask = await prisma.task.update({
+        const updatedTask = await this.gate.db.task.update({
           where: { id: task.id },
           data: {
             scheduledStart: bestSlot.start,

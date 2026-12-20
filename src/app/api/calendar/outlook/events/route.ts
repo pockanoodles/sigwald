@@ -16,7 +16,8 @@ import {
 } from "@/lib/outlook-calendar";
 import { getOutlookClient } from "@/lib/outlook-calendar";
 import { syncOutlookCalendar } from "@/lib/outlook-sync";
-import { prisma } from "@/lib/prisma";
+
+import { loadGate } from "@/modules/gate";
 
 const LOG_SOURCE = "OutlookCalendarEventsAPI";
 
@@ -31,11 +32,12 @@ export async function POST(request: NextRequest) {
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const { feedId, ...eventData } = await request.json();
 
     // Check if the feed belongs to the current user
-    const feed = await prisma.calendarFeed.findUnique({
+    const feed = await gate.db.calendarFeed.findUnique({
       where: {
         id: feedId,
         userId,
@@ -83,7 +85,7 @@ export async function POST(request: NextRequest) {
     );
 
     // Get the created event from database
-    const createdEvent = await prisma.calendarEvent.findFirst({
+    const createdEvent = await gate.db.calendarEvent.findFirst({
       where: {
         feedId: feed.id,
         externalEventId: outlookEvent.id,
@@ -119,13 +121,14 @@ export async function PUT(request: NextRequest) {
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const { eventId, mode, ...updates } = await request.json();
     if (!eventId) {
       return NextResponse.json({ error: "Event ID required" }, { status: 400 });
     }
 
-    const event = await getEvent(eventId);
+    const event = await getEvent(gate.db, eventId);
 
     // Check if the event belongs to a feed owned by the current user
     if (event && event.feed.userId !== userId) {
@@ -157,7 +160,7 @@ export async function PUT(request: NextRequest) {
     }
 
     // Delete existing event and any related instances from our database
-    await prisma.calendarEvent.deleteMany({
+    await gate.db.calendarEvent.deleteMany({
       where: {
         OR: [
           { id: validatedEvent.id },
@@ -177,7 +180,7 @@ export async function PUT(request: NextRequest) {
       validatedEvent.feed.syncToken
     );
 
-    const record = await prisma.calendarEvent.findFirst({
+    const record = await gate.db.calendarEvent.findFirst({
       where: {
         externalEventId: outlookEvent.id,
       },
@@ -207,13 +210,14 @@ export async function DELETE(request: NextRequest) {
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const { eventId, mode } = await request.json();
     if (!eventId) {
       return NextResponse.json({ error: "Event ID required" }, { status: 400 });
     }
 
-    const event = await getEvent(eventId);
+    const event = await getEvent(gate.db, eventId);
 
     // Check if the event belongs to a feed owned by the current user
     if (event && event.feed.userId !== userId) {
@@ -236,7 +240,7 @@ export async function DELETE(request: NextRequest) {
     );
 
     // Delete from database using shared function
-    await deleteCalendarEvent(validatedEvent.id, mode);
+    await deleteCalendarEvent(gate.db, validatedEvent.id, mode);
 
     return NextResponse.json({ success: true });
   } catch (error) {

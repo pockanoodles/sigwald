@@ -5,6 +5,8 @@ import { SESSION_ONLY } from "@/lib/auth/scopes";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 
+import { loadGate } from "@/modules/gate";
+
 const LOG_SOURCE = "project-route";
 
 export async function GET(
@@ -130,8 +132,10 @@ export async function DELETE(
       return new NextResponse("Project not found", { status: 404 });
     }
 
-    // Use transaction to ensure atomic deletion
-    await prisma.$transaction(async (tx) => {
+    // Use transaction to ensure atomic deletion. Through the gate: a task an
+    // off function owns isn't deleted; it outlives the project, unfiled.
+    const gate = await loadGate(userId);
+    await gate.db.$transaction(async (tx) => {
       // Delete all tasks associated with the project
       await tx.task.deleteMany({
         where: {

@@ -10,7 +10,8 @@ import {
   subDays,
 } from "@/lib/date-utils";
 import { computeSigwaldAvailabilitySummary } from "@/lib/sigwald/availability";
-import { prisma } from "@/lib/prisma";
+
+import type { Gate } from "@/modules/gate";
 
 /**
  * Sums overlap of free intervals with the user&apos;s local calendar day.
@@ -39,14 +40,14 @@ export function minutesFreeTodayFromIntervals(
 }
 
 export async function getBriefingCalendarHints(
-  userId: string,
+  gate: Gate,
   now: Date,
   timeZone: string
 ): Promise<{
   freeHoursToday: number | null;
   nextEvent: { title: string; startsIn: string } | null;
 }> {
-  const summary = await computeSigwaldAvailabilitySummary(userId, now);
+  const summary = await computeSigwaldAvailabilitySummary(gate, now);
 
   let freeHoursToday: number | null = null;
   if (
@@ -62,9 +63,9 @@ export async function getBriefingCalendarHints(
     freeHoursToday = Math.round((mins / 60) * 10) / 10;
   }
 
-  const upcoming = await prisma.calendarEvent.findMany({
+  const upcoming = await gate.db.calendarEvent.findMany({
     where: {
-      feed: { userId, enabled: true },
+      feed: { userId: gate.userId, enabled: true },
       start: { gt: now },
     },
     orderBy: { start: "asc" },
@@ -98,19 +99,20 @@ export async function getBriefingCalendarHints(
   return { freeHoursToday, nextEvent };
 }
 
-export async function getBriefingProgressStats(userId: string, now: Date) {
+export async function getBriefingProgressStats(gate: Gate, now: Date) {
+  const { userId } = gate;
   const dayStart = startOfDay(now);
   const weekStart = subDays(dayStart, 7);
 
   const [tasksCompletedToday, weekCompleted] = await Promise.all([
-    prisma.task.count({
+    gate.db.task.count({
       where: {
         userId,
         status: "completed",
         completedAt: { gte: dayStart },
       },
     }),
-    prisma.task.count({
+    gate.db.task.count({
       where: {
         userId,
         status: "completed",

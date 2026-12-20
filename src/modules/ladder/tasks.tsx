@@ -12,6 +12,7 @@ import { useMemo } from "react";
 import { EMPTY, type TaskColumn } from "@/components/tasks/datasheet/columns";
 import type { TasksLens } from "@/components/tasks/lens";
 
+import { GoalField } from "@/modules/ladder/components/GoalField";
 import { GoalPicker } from "@/modules/ladder/components/GoalPicker";
 import { GoalTabs } from "@/modules/ladder/components/GoalTabs";
 import {
@@ -22,7 +23,6 @@ import {
   useGoalTabStore,
 } from "@/modules/ladder/goal-tabs";
 
-import { useModuleOn } from "@/store/modules";
 
 /** The Goal editor's "let the goal rules decide" choice. */
 const AUTO_GOALS = "__auto__";
@@ -79,13 +79,12 @@ export function goalColumn(topGoals: TopGoal[]): TaskColumn {
   };
 }
 
-export function useLadderTasksLens(): TasksLens | null {
-  const on = useModuleOn("ladder");
+export function useLadderTasksLens(live: boolean): TasksLens | null {
   const topGoals = useGoalTabStore((s) => s.topGoals);
   const activeId = useGoalTabStore((s) => s.activeId);
 
   return useMemo(() => {
-    if (on !== true) return null;
+    if (!live) return null;
     return {
       filter: (tasks) => filterTasksByGoal(tasks, topGoals, activeId),
       Tabs: GoalTabs,
@@ -96,6 +95,7 @@ export function useLadderTasksLens(): TasksLens | null {
       columns: [goalColumn(topGoals)],
       rowLabel: (task) => topGoalOf(task, topGoals)?.title ?? null,
       Control: GoalPicker,
+      FormField: GoalField,
     } satisfies TasksLens;
-  }, [on, topGoals, activeId]);
+  }, [live, topGoals, activeId]);
 }

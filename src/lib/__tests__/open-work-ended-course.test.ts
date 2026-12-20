@@ -4,7 +4,12 @@ import { GET } from "@/app/api/tasks/route";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { prisma } from "@/lib/prisma";
-import { liveCourseWhere, openWorkWhere } from "@/lib/sigwald/open-work";
+import { openWorkWhere } from "@/lib/sigwald/open-work";
+
+import { liveCourseWhere } from "@/modules/courses/open-tasks";
+import { openGate } from "@/modules/__tests__/test-gate";
+import { functionById } from "@/modules/functions";
+import { moduleOpenTaskWhere } from "@/modules/hooks";
 
 jest.mock("@/lib/auth/api-auth", () => ({ authenticateRequest: jest.fn() }));
 jest.mock("@/lib/prisma", () => ({
@@ -19,13 +24,13 @@ jest.mock("@/lib/logger", () => ({
   },
 }));
 jest.mock("@/modules/hooks", () => ({
+  ...jest.requireActual("@/modules/hooks"),
   moduleTaskFacts: jest.fn(async () => new Map()),
   tasksChanged: jest.fn(),
 }));
-jest.mock("@/modules/state", () => ({
-  moduleView: jest.fn(async () => ({ isOn: () => true, hidden: [] })),
-  visibleSourceWhere: jest.fn(() => ({})),
-}));
+jest.mock("@/modules/gate", () =>
+  jest.requireActual("@/modules/__tests__/test-gate").mockGateModule()
+);
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = prisma as any;
@@ -37,13 +42,22 @@ const live = {
   ],
 };
 
+const everything = openGate("u1", db).live;
+
 describe("tasks of an ended course", () => {
-  it("liveCourseWhere keeps hand-made tasks and live courses only", () => {
-    expect(liveCourseWhere()).toEqual(live);
+  it("Courses' rule keeps hand-made tasks and live courses only", () => {
+    expect(liveCourseWhere).toEqual(live);
+  });
+
+  it("is Canvas sync's to give, and only while it's live", () => {
+    expect(moduleOpenTaskWhere(everything)).toContainEqual(live);
+    const off = new Set(everything);
+    off.delete(functionById("courses.canvas-sync").id);
+    expect(moduleOpenTaskWhere(off)).not.toContainEqual(live);
   });
 
   it("openWorkWhere (ranked queue, next task, attention) applies it", () => {
-    const where = openWorkWhere("u1", new Date());
+    const where = openWorkWhere("u1", new Date(), everything);
     expect(where.AND).toContainEqual(live);
   });
 

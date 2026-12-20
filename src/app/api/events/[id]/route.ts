@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { SESSION_ONLY } from "@/lib/auth/scopes";
-import { isReadOnlyFeedType } from "@/lib/feed-types";
+import { isReadOnlyFeed } from "@/lib/feed-types";
 import { getEvent } from "@/lib/calendar-db";
 import { logger } from "@/lib/logger";
-import { prisma } from "@/lib/prisma";
+
+import { loadGate } from "@/modules/gate";
 
 const LOG_SOURCE = "event-route";
 
@@ -21,9 +22,10 @@ export async function GET(
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const { id } = await params;
-    const event = await getEvent(id);
+    const event = await getEvent(gate.db, id);
 
     if (!event) {
       return NextResponse.json({ error: "Event not found" }, { status: 404 });
@@ -70,11 +72,12 @@ export async function PATCH(
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const { id } = await params;
 
     // Check if the event belongs to a feed owned by the current user
-    const existingEvent = await prisma.calendarEvent.findUnique({
+    const existingEvent = await gate.db.calendarEvent.findUnique({
       where: { id },
       include: {
         feed: true,
@@ -93,7 +96,7 @@ export async function PATCH(
       );
     }
 
-    if (isReadOnlyFeedType(existingEvent.feed.type)) {
+    if (isReadOnlyFeed(existingEvent.feed)) {
       return NextResponse.json(
         { error: "This calendar is read-only" },
         { status: 403 }
@@ -119,7 +122,7 @@ export async function PATCH(
     for (const field of allowedFields) {
       if (field in body) updates[field] = body[field];
     }
-    const updated = await prisma.calendarEvent.update({
+    const updated = await gate.db.calendarEvent.update({
       where: { id },
       data: updates,
     });
@@ -152,11 +155,12 @@ export async function DELETE(
     }
 
     const userId = auth.userId;
+    const gate = await loadGate(userId);
 
     const { id } = await params;
 
     // Check if the event belongs to a feed owned by the current user
-    const existingEvent = await prisma.calendarEvent.findUnique({
+    const existingEvent = await gate.db.calendarEvent.findUnique({
       where: { id },
       include: {
         feed: true,
@@ -175,14 +179,14 @@ export async function DELETE(
       );
     }
 
-    if (isReadOnlyFeedType(existingEvent.feed.type)) {
+    if (isReadOnlyFeed(existingEvent.feed)) {
       return NextResponse.json(
         { error: "This calendar is read-only" },
         { status: 403 }
       );
     }
 
-    await prisma.calendarEvent.delete({
+    await gate.db.calendarEvent.delete({
       where: { id },
     });
 
