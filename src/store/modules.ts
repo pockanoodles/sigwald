@@ -91,6 +91,9 @@ const reorders: {
   confirmed: ModuleState[] | null;
 } = { chain: Promise.resolve(), latest: 0, pending: 0, confirmed: null };
 
+/** Flips in flight per switch (`<module>:<function>`), like `reorders`. */
+const switches = new Map<string, { chain: Promise<unknown>; latest: number }>();
+
 /**
  * Folds a server answer into `reorders.confirmed`, taking only what that
  * answer speaks for: a reorder owns the order, a toggle or rename owns on/off
@@ -238,19 +241,43 @@ export const useModulesStore = create<ModulesStore>()(
               : s
           );
         set({ states: flip(get().states, on) });
+        // Flips of one switch go out one at a time, so the server ends on the
+        // last one sent, and only the latest one's answer is drawn: an older
+        // answer arriving late can't put the switch back.
+        const key = `${id}:${fn}`;
+        const line = switches.get(key) ?? { chain: Promise.resolve(), latest: 0 };
+        switches.set(key, line);
+        const mine = ++line.latest;
+        const sent = line.chain.then(() =>
+          patchModule(id, { functions: { [fn]: on } })
+        );
+        line.chain = sent.catch(() => undefined);
         try {
-          const states = await patchModule(id, { functions: { [fn]: on } });
+          const states = await sent;
           confirm(states, "settings");
-          // Take only this switch from the answer: another flip may still be
-          // in flight, and the answer predates it.
+          if (mine !== line.latest) return true;
+          // Take only this switch from the answer: a flip of another switch
+          // may still be in flight, and the answer predates it.
           const held = states.find((s) => s.id === id)?.functionsOff.includes(fn);
           set({ states: flip(get().states, held === undefined ? on : !held), known: true });
           return true;
         } catch (e) {
-          // Only this switch goes back: nothing else was refused.
-          if (reorders.confirmed) reorders.confirmed = flip(reorders.confirmed, !on);
+          if (mine !== line.latest) return false;
+          // Only this switch goes back, to what the server holds (an earlier
+          // flip may have failed too); offline, to the opposite of this flip.
+          let back = !on;
+          try {
+            const held = (await fetchStates())
+              .find((s) => s.id === id)
+              ?.functionsOff.includes(fn);
+            if (held !== undefined) back = !held;
+          } catch {
+            // keep !on
+          }
+          if (mine !== line.latest) return false;
+          if (reorders.confirmed) reorders.confirmed = flip(reorders.confirmed, back);
           set({
-            states: flip(get().states, !on),
+            states: flip(get().states, back),
             error: e instanceof Error ? e.message : "Couldn't change that",
           });
           return false;
@@ -293,6 +320,7 @@ export const useModulesStore = create<ModulesStore>()(
                 enabled: s.on,
                 position: s.position,
                 nickname: s.nickname,
+                functionsOff: s.functionsOff,
               }))
           ),
         };
